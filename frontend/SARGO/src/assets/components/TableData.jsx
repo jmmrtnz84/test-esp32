@@ -1,9 +1,16 @@
 import Table from '../images/DashboardTable.png'
+import { useNavigate } from 'react-router-dom';
 
-function TableContent({name, time, status}) {
+function TableContent({tableID, name, time, status}) {
+
+  const navigation = useNavigate();
+
+  const salesPageNavigation = () => {
+    navigation(`/sales/${tableID}`)
+  }
 
   return (
-    <div className='relative w-90 sm:w-130 group'>
+    <div className='relative w-90 sm:w-130 group' id={`${tableID}`}>
       <img src={Table} className='object-cover w-full h-full'/>
 
       <div className='absolute inset-0 flex flex-col items-center justify-center gap-2 sm:gap-5 opacity-100 group-hover:opacity-0 transition-opacity duration-300'>
@@ -17,7 +24,7 @@ function TableContent({name, time, status}) {
         <p className='text-white text-[0.9em] font-[sans-serif] font-bold'>{name}</p>
 
         <div>
-          <button class="relative h-10.5 w-30 sm:w-39 overflow-hidden border bg-[#18230F] border-[#D4AC54] text-white rounded-[5px] text-[0.9em] transition-all duration-200 before:absolute before:bottom-0 before:left-0 before:right-0 before:top-0 before:m-auto before:h-0 before:w-0 before:rounded-sm before:bg-[#D4AC54] before:duration-300 before:ease-ou hover:before:h-40 hover:before:w-40 hover:before:opacity-80 font-[sans-serif] font-bold cursor-pointer me-5">
+          <button onClick={salesPageNavigation} class="relative h-10.5 w-30 sm:w-39 overflow-hidden border bg-[#18230F] border-[#D4AC54] text-white rounded-[5px] text-[0.9em] transition-all duration-200 before:absolute before:bottom-0 before:left-0 before:right-0 before:top-0 before:m-auto before:h-0 before:w-0 before:rounded-sm before:bg-[#D4AC54] before:duration-300 before:ease-ou hover:before:h-40 hover:before:w-40 hover:before:opacity-80 font-[sans-serif] font-bold cursor-pointer me-5">
             <span class="relative z-10">SALES</span>
           </button>
 

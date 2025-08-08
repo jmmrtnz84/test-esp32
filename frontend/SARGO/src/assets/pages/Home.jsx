@@ -43,7 +43,8 @@ function Home () {
         <div className='grid grid-cols-1 lg:grid-cols-2 gap-7'>
           {tableData.map((table) => (
             <TableContent
-              key={table.id}
+              key={table.id} // Cannot use for assigning to the component. Exclusively for internal use
+              tableID = {table.id}
               name={table.name}
               time={table.session}
               status={table.status}

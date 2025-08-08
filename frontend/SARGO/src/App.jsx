@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import './index.css'
 import Login from './assets/pages/login'
 import Home from "./assets/pages/Home";
+import SalesPage from "./assets/pages/Sales";
 
 function App() {
   return (
@@ -9,6 +10,7 @@ function App() {
       <Routes>
         <Route path="/" element={<Login />} />
         <Route path="/home" element={<Home />} />
+        <Route path="/sales/:id" element={<SalesPage />} />
       </Routes>
     </BrowserRouter>
   )
