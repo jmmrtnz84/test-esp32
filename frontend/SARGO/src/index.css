@@ -1,1 +1,9 @@
 @import "tailwindcss";
+
+body {
+  background: linear-gradient(to bottom, #06141C, #0F2C39, #486A79, #0F2C39, #06141C);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  min-height: 100vh;
+}
