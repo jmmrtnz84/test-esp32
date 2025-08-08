@@ -1,0 +1,7 @@
+@import "tailwindcss";
+
+body{
+  background-image: url('../images/login-wallpaper.jpg');
+  background-size: cover;
+  background-position: center;
+}
