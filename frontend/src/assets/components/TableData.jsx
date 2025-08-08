@@ -1,4 +1,6 @@
 import Table from '../images/DashboardTable.png'
+// Same concept as 'Link'. However, it is used only if you want to navigate based on LOGIC.
+// 'Link' on the other hand is the same as <a> element in HTML.
 import { useNavigate } from 'react-router-dom';
 
 function TableContent({tableID, name, time, status}) {
