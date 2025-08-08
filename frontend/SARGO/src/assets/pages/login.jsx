@@ -1,7 +1,12 @@
+import React, {useEffect} from 'react'
 import './login.css'
 import RJLogo from '../images/RJ-Logo.png'
 
 function Login(){
+
+  useEffect(() => {
+    document.title = "SARGO";
+  }, []);
 
   return(
     <>
