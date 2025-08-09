@@ -2,6 +2,8 @@ import { useParams } from 'react-router-dom';
 import RJLogo from '../images/RJ-Logo.png'
 import { useState } from 'react';
 import DailyTable from '../components/DailyRecord';
+import WeeklyTable from '../components/WeeklyRecords';
+import MonthlyTable from '../components/MonthlyRecords';
 
 function SalesPage () {
    const { tableID } = useParams();
@@ -14,14 +16,14 @@ function SalesPage () {
    return(
     <>
      <header className='mb-7'>
-        <div className='flex justify-between pt-10 pb-3 px-15'>
+        <div className='flex justify-center gap-3 sm:gap-0 sm:justify-between pt-10 pb-3 px-15'>
           <div>
             <img src={RJLogo} className='inline-block w-25 me-2'/>
             <p className='inline-block text-white text-xl font-[sans-serif]'>Billiards</p>
           </div>
 
           <div>
-            <h1 className='text-[#E0A02F] font-[sans-serif] font-bold text-3xl mt-8'>TABLE {tableID} RECORD</h1>
+            <h1 className='text-[#E0A02F] font-[sans-serif] font-bold text-2xl sm:text-3xl mt-8'>TABLE {tableID} RECORD</h1>
           </div>
         </div>
       </header>
@@ -41,8 +43,9 @@ function SalesPage () {
         </div>
 
         <div className=''>
-          {console.log("viewTable:", viewTable)}
           {viewTable === 'Daily' && <DailyTable tableID={tableID} />}
+          {viewTable === 'Weekly' && <WeeklyTable tableID={tableID} />}
+          {viewTable === 'Monthly' && <MonthlyTable tableID={tableID} />}
         </div>
       </section>
     </>
