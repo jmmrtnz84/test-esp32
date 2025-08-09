@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+@layer utilities {
+  .CustomScroll::-webkit-scrollbar {
+    width: 8px;
+  }
+  .CustomScroll::-webkit-scrollbar-track {
+    background: #13394A;
+  }
+  .CustomScroll::-webkit-scrollbar-thumb {
+    background-color: #D4AC54;
+    border-radius: 10px;
+  }
+}
