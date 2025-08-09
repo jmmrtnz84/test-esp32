@@ -14,8 +14,6 @@ docker/
 ├── frontend/Dockerfile        - Frontend container configuration
 ├── docker-compose.yml         - Multi-container orchestration
 ├── .dockerignore              - Files to exclude from builds
-├── test-script.bat            - Windows testing script
-├── test-script.sh             - Linux/macOS testing script
 └── GUIDE.txt                  - This file
 
 TESTING METHODS:
