@@ -11,6 +11,10 @@ function TableContent({tableID, name, time, status}) {
     navigation(`/sales/${tableID}`)
   }
 
+  const paymentPageNavigation = () => {
+    navigation(`/payment/${tableID}`)
+  }
+
   return (
     <div className='relative w-90 sm:w-130 group' id={`${tableID}`}>
       <img src={Table} className='object-cover w-full h-full'/>
@@ -30,7 +34,7 @@ function TableContent({tableID, name, time, status}) {
             <span class="relative z-10">SALES</span>
           </button>
 
-          <button class="relative h-10.5 w-30 sm:w-39 overflow-hidden border bg-[#18230F] border-[#D4AC54] text-white rounded-[5px] text-[0.9em] transition-all duration-200 before:absolute before:bottom-0 before:left-0 before:right-0 before:top-0 before:m-auto before:h-0 before:w-0 before:rounded-sm before:bg-[#D4AC54] before:duration-300 before:ease-ou hover:before:h-40 hover:before:w-40 hover:before:opacity-80 font-[sans-serif] font-bold cursor-pointer">
+          <button onClick={paymentPageNavigation} class="relative h-10.5 w-30 sm:w-39 overflow-hidden border bg-[#18230F] border-[#D4AC54] text-white rounded-[5px] text-[0.9em] transition-all duration-200 before:absolute before:bottom-0 before:left-0 before:right-0 before:top-0 before:m-auto before:h-0 before:w-0 before:rounded-sm before:bg-[#D4AC54] before:duration-300 before:ease-ou hover:before:h-40 hover:before:w-40 hover:before:opacity-80 font-[sans-serif] font-bold cursor-pointer">
             <span class="relative z-10">PAYMENT</span>
           </button>
         </div>

@@ -3,6 +3,7 @@ import './index.css'
 import Login from './assets/pages/login'
 import Home from "./assets/pages/Home";
 import SalesPage from "./assets/pages/Sales";
+import PaymentPage from "./assets/pages/Payment";
 
 function App() {
   return (
@@ -11,6 +12,7 @@ function App() {
         <Route path="/" element={<Login />} />
         <Route path="/home" element={<Home />} />
         <Route path="/sales/:tableID" element={<SalesPage />} />
+        <Route path="/payment/:tableID" element={<PaymentPage />} />
       </Routes>
     </BrowserRouter>
   )
