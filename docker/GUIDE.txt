@@ -1,0 +1,89 @@
+SARGO Project Containerization Guide
+
+ORIGINAL PROJECT STATE:
+- Backend: Python script (app.py) that prints SQLite version
+- Frontend: React app displaying "Ready Na" text with Tailwind CSS
+- Dependencies: Flask/flask-cors for backend, React/Vite/Tailwind for frontend
+
+CONTAINERIZATION STRUCTURE:
+
+All Docker files are in the "docker" folder to avoid cluttering developers' workspaces.
+
+docker/
+├── backend/Dockerfile         - Backend container configuration
+├── frontend/Dockerfile        - Frontend container configuration
+├── docker-compose.yml         - Multi-container orchestration
+├── .dockerignore              - Files to exclude from builds
+├── test-script.bat            - Windows testing script
+├── test-script.sh             - Linux/macOS testing script
+└── GUIDE.txt                  - This file
+
+TESTING METHODS:
+
+Method 1: Local Development Testing
+Prerequisites: Python 3.7+, Node.js 16+, npm
+
+Backend Testing:
+cd backend
+python -m venv venv
+venv\Scripts\activate
+pip install -r requirements.txt
+python app.py
+Expected Output: SQLite version (e.g., "3.39.5")
+
+Frontend Testing:
+cd frontend/SARGO
+npm install
+npm run dev
+Expected Result: Server at http://localhost:5173, "Ready Na" in large blue text
+
+Method 2: Containerized Testing (Recommended)
+Prerequisites: Docker Desktop installed
+
+Quick Start:
+cd docker
+docker-compose up --build
+
+Access Points:
+- Frontend: http://localhost:5173
+- Backend logs: Check Docker output for SQLite version
+
+Stop Testing:
+docker-compose down
+
+USAGE FOR TEAM MEMBERS:
+
+Zero-setup testing:
+1. Install Docker Desktop
+2. Clone repository
+3. cd docker
+4. docker-compose up --build
+5. Open http://localhost:5173
+6. Verify "Ready Na" appears in large blue text
+
+VERIFICATION CHECKLIST:
+
+Backend Tests:
+- [ ] Python script runs without errors
+- [ ] SQLite version prints successfully
+- [ ] Container builds and runs
+
+Frontend Tests:
+- [ ] React app loads at localhost:5173
+- [ ] "Ready Na" text displays correctly
+- [ ] Tailwind CSS styling works
+- [ ] Container builds and serves app
+
+Integration Tests:
+- [ ] Both containers start simultaneously
+- [ ] Frontend accessible from host machine
+- [ ] Backend logs show SQLite version
+
+COMMANDS REFERENCE:
+
+From docker folder:
+- Start: docker-compose up --build
+- Start in background: docker-compose up -d --build
+- Stop: docker-compose down
+- View logs: docker logs [container-name]
+- List containers: docker ps 
