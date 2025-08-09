@@ -10,8 +10,10 @@ function SalesPage () {
    const [viewTable, setViewTable] = useState('Daily');
 
    const handleTableChange = (salesTable) => {
-    setViewTable(salesTable)
+    setViewTable(salesTable);
    }
+
+   document.title = `Table ${tableID} Record`;
 
    return(
     <>
