@@ -1,6 +1,7 @@
 import { useParams } from 'react-router-dom';
 import RJLogo from '../images/RJ-Logo.png'
 import { useState } from 'react';
+import PaymentContent from '../components/PaymentComponent';
 
 function PaymentPage () {
   const { tableID } = useParams();
@@ -19,6 +20,10 @@ function PaymentPage () {
           </div>
         </div>
       </header>
+
+      <div>
+        <PaymentContent tableID={tableID}/>
+      </div>
     </>
   )
 }

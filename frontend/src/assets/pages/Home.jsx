@@ -2,24 +2,13 @@ import { Link } from 'react-router-dom'
 import RJLogo from '../images/RJ-Logo.png'
 import React, {useState, useEffect} from 'react'
 import TableContent from '../components/TableData';
+import { staticData } from '../components/StaticData';
 
 function Home () {
   const [tableData, setTableData] = useState([]);
 
   useEffect(() => {
-    const staticData = [
-      {id: 1, name: 'Table 1', session: '1:00:00', status: "Done"},
-      {id: 2, name: 'Table 2', session: '0:00:00', status: "Vacant"},
-      {id: 3, name: 'Table 3', session: '0:35:20', status: "In Session"},
-      {id: 4, name: 'Table 4', session: '0:00:00', status: "Not Available"},
-      {id: 5, name: 'Table 5', session: '0:00:00', status: "Not Available"},
-      {id: 6, name: 'Table 6', session: '0:00:00', status: "Not Available"}
-    ];
     setTableData(staticData);
-    }, []);
-
-
-  useEffect(() => {
     document.title = "Dashboard";
   }, []);
 
