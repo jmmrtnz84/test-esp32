@@ -1,9 +1,48 @@
 ## Setup Instructions
 
-Follow these steps to set up the project environment:
+Follow these steps to set up the project environment for the backend:
 
-### 1. Create a virtual environment
+### 1. Go to the backend folder
+```bash
+cd backend
+```
+
+### 2. Create a virtual environment there
 ```bash
 python -m venv venv
+```
+
+### 3. Activate the virtual environment
+
+```bash
 venv\Scripts\activate
+```
+
+### 4. Install the dependencies and packages inside the virtual environment
+
+```bash
 pip install -r requirements.txt
+```
+
+### 5. Create your own local database
+
+Run the following Python script to create the database and initial accounts:
+
+```bash
+python create_accounts.py
+```
+
+### 6. Environment setup for session handling
+
+1. In the `backend` directory, create `.env` file (not folder).
+
+2. Run this command in your terminal to generate a random 64-character hex string:
+
+```bash
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+3. Open the .env file and add this line, replacing the placeholder with the generated string:
+
+```bash
+SECRET_KEY=the_generated_secret_key_here
+```
