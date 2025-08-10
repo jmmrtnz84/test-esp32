@@ -15,14 +15,14 @@ const AdminChoiceModal = ({ onChoice }) => {
         <div className="flex flex-col gap-4">
           <button
             onClick={() => onChoice('home')}
-            className="bg-[#D4AC54] py-3 px-6 rounded-[5px] text-[0.9em] text-white font-bold font-[sans-serif] hover:opacity-75 transition-opacity duration-300"
+            className="bg-[#D4AC54] py-3 px-6 rounded-[5px] text-[0.9em] text-white font-bold font-[sans-serif] hover:opacity-75 transition-opacity duration-300 cursor-pointer"
           >
             Go to Home Page
           </button>
           
           <button
             onClick={() => onChoice('reset')}
-            className="bg-[#4B4A4A] py-3 px-6 rounded-[5px] text-[0.9em] text-white font-bold font-[sans-serif] hover:bg-[#5A5959] transition-colors duration-300"
+            className="bg-[#4B4A4A] py-3 px-6 rounded-[5px] text-[0.9em] text-white font-bold font-[sans-serif] hover:bg-[#5A5959] transition-colors duration-300 cursor-pointer"
           >
             Reset Password
           </button>
