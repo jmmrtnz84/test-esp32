@@ -17,12 +17,8 @@ function PaymentContent ({tableID}) {
     navigation(`/sales/${tableID}`)
   }
 
-  const handleGCashNaviagation = () => {
-    navigation(`/gcash/${tableID}`)
-  }
-
-  const handleMayaNaviagation = () => {
-    navigation(`/maya/${tableID}`)
+  const handlePaymentMethodNavigation = (method) => {
+    navigation(`/qr-payment/${tableID}/${method}`)
   }
 
   return(
@@ -59,9 +55,9 @@ function PaymentContent ({tableID}) {
               <p className='flex justify-start text-[#E0A02F] ms-10 text-[1.1em] mb-6'>Payment Method:</p>
 
               <div className='flex flex-row justify-center gap-3 md:gap-10'>
-                <img onClick={handleGCashNaviagation} src={GCash} alt="Cash" className="bg-[#3285DA] px-3 md:px-9 w-33 md:w-42 CustomInset rounded-[7px] "/>
+                <img onClick={() => handlePaymentMethodNavigation('GCash')} id='GCash' src={GCash} alt="GCash" className="bg-[#3285DA] px-3 md:px-9 w-33 md:w-42 CustomInset rounded-[7px] "/>
 
-                <img onClick={handleMayaNaviagation} src={Maya} alt="Cash" className="bg-[#026B04] px-6 md:px-12 w-30 md:w-39 py-5 MayaCustomInset rounded-[7px]"/>
+                <img onClick={() => handlePaymentMethodNavigation('Maya')} src={Maya} alt="Maya" className="bg-[#026B04] px-6 md:px-12 w-30 md:w-39 py-5 MayaCustomInset rounded-[7px]"/>
 
                 <img src={Cash} alt="Cash" className="bg-white px-6 md:px-12 w-33 md:w-39 py-5 MayaCustomInset rounded-[7px]"/>
               </div>

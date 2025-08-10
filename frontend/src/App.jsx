@@ -4,8 +4,7 @@ import Login from './assets/pages/login'
 import Home from "./assets/pages/Home";
 import SalesPage from "./assets/pages/Sales";
 import PaymentPage from "./assets/pages/Payment";
-import GCash from "./assets/pages/GCashPayment";
-import Maya from "./assets/pages/MayaPayment";
+import PaymentMethod from "./assets/pages/QRPayment";
 
 function App() {
   return (
@@ -15,8 +14,7 @@ function App() {
         <Route path="/home" element={<Home />} />
         <Route path="/sales/:tableID" element={<SalesPage />} />
         <Route path="/payment/:tableID" element={<PaymentPage />} />
-        <Route path="/gcash/:tableID" element={<GCash />} />
-        <Route path="/maya/:tableID" element={<Maya />} />
+        <Route path="/qr-payment/:tableID/:method" element={<PaymentMethod />} />
       </Routes>
     </BrowserRouter>
   )
