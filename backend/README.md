@@ -27,7 +27,13 @@ pip install -r requirements.txt
 
 ### 5. Create your own local database
 
-Run the following Python script to create the database and initial accounts:
+1. Create the `database folder` first by using this command:
+
+```bash
+mkdir "database"
+```
+
+2. Run the following Python script to create the `database file` and initial accounts:
 
 ```bash
 python create_accounts.py
