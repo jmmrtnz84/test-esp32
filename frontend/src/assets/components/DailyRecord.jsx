@@ -1,7 +1,7 @@
 import './Components.css'
 import { Link } from 'react-router-dom'
 
-function DailyTable ({tableID}) {
+function DailyTable() {
   return (
     <>
 
@@ -19,31 +19,31 @@ function DailyTable ({tableID}) {
 
             <tbody className="text-center bg-[#13394A] text-white border font-[sans-serif]">
               <tr>
-                <td className="py-6 rounded-tl-md rounded-bl-md border-2 border-[#D4AC54] border-r-0"> {tableID} </td>
-                <td className="py-6 border-2 border-[#D4AC54] border-l-0 border-r-0">Singkamas</td>
-                <td className="py-6 border-2 border-[#D4AC54] border-l-0 border-r-0">Ni</td>
-                <td className="py-6 rounded-tr-md rounded-br-md border-2 border-[#D4AC54] border-l-0">Alucard</td>
+                <td className="py-6 rounded-tl-md rounded-bl-md border-2 border-[#D4AC54] border-r-0">0:00:00</td>
+                <td className="py-6 border-2 border-[#D4AC54] border-l-0 border-r-0">₱ 0.00</td>
+                <td className="py-6 border-2 border-[#D4AC54] border-l-0 border-r-0">GCash</td>
+                <td className="py-6 rounded-tr-md rounded-br-md border-2 border-[#D4AC54] border-l-0">01/01/2025</td>
               </tr>
 
               <tr>
-                <td className="py-6 rounded-tl-md rounded-bl-md border-2 border-[#D4AC54] border-r-0"> {tableID} </td>
-                <td className="py-6 border-2 border-[#D4AC54] border-l-0 border-r-0">Singkamas</td>
-                <td className="py-6 border-2 border-[#D4AC54] border-l-0 border-r-0">Ni</td>
-                <td className="py-6 rounded-tr-md rounded-br-md border-2 border-[#D4AC54] border-l-0">Alucard</td>
+                <td className="py-6 rounded-tl-md rounded-bl-md border-2 border-[#D4AC54] border-r-0">0:00:00</td>
+                <td className="py-6 border-2 border-[#D4AC54] border-l-0 border-r-0">₱ 0.00</td>
+                <td className="py-6 border-2 border-[#D4AC54] border-l-0 border-r-0">Maya</td>
+                <td className="py-6 rounded-tr-md rounded-br-md border-2 border-[#D4AC54] border-l-0">01/01/2025</td>
               </tr>
 
               <tr>
-                <td className="py-6 rounded-tl-md rounded-bl-md border-2 border-[#D4AC54] border-r-0"> {tableID} </td>
-                <td className="py-6 border-2 border-[#D4AC54] border-l-0 border-r-0">Singkamas</td>
-                <td className="py-6 border-2 border-[#D4AC54] border-l-0 border-r-0">Ni</td>
-                <td className="py-6 rounded-tr-md rounded-br-md border-2 border-[#D4AC54] border-l-0">Alucard</td>
+                <td className="py-6 rounded-tl-md rounded-bl-md border-2 border-[#D4AC54] border-r-0">0:00:00</td>
+                <td className="py-6 border-2 border-[#D4AC54] border-l-0 border-r-0">₱ 0.00</td>
+                <td className="py-6 border-2 border-[#D4AC54] border-l-0 border-r-0">Cash</td>
+                <td className="py-6 rounded-tr-md rounded-br-md border-2 border-[#D4AC54] border-l-0">01/01/2025</td>
               </tr>
 
               <tr>
-                <td className="py-6 rounded-tl-md rounded-bl-md border-2 border-[#D4AC54] border-r-0"> {tableID} </td>
-                <td className="py-6 border-2 border-[#D4AC54] border-l-0 border-r-0">Singkamas</td>
-                <td className="py-6 border-2 border-[#D4AC54] border-l-0 border-r-0">Ni</td>
-                <td className="py-6 rounded-tr-md rounded-br-md border-2 border-[#D4AC54] border-l-0">Alucard</td>
+                <td className="py-6 rounded-tl-md rounded-bl-md border-2 border-[#D4AC54] border-r-0">0:00:00</td>
+                <td className="py-6 border-2 border-[#D4AC54] border-l-0 border-r-0">₱ 0.00</td>
+                <td className="py-6 border-2 border-[#D4AC54] border-l-0 border-r-0">Cash</td>
+                <td className="py-6 rounded-tr-md rounded-br-md border-2 border-[#D4AC54] border-l-0">01/01/2025</td>
               </tr>
 
               

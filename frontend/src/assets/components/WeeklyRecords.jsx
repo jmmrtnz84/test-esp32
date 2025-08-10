@@ -18,22 +18,22 @@ function WeeklyTable ({tableID}) {
             <tbody className="text-center bg-[#13394A] text-white border font-[sans-serif] text-[1.1em]">
               <tr>
                 <td className="py-6 rounded-tl-md rounded-bl-md border-2 border-[#D4AC54] border-r-0"> {tableID} </td>
-                <td className="py-6 rounded-tr-md rounded-br-md border-2 border-[#D4AC54] border-l-0">Alucard</td>
+                <td className="py-6 rounded-tr-md rounded-br-md border-2 border-[#D4AC54] border-l-0">₱ 0.00</td>
               </tr>
 
               <tr>
                 <td className="py-6 rounded-tl-md rounded-bl-md border-2 border-[#D4AC54] border-r-0"> {tableID} </td>
-                <td className="py-6 rounded-tr-md rounded-br-md border-2 border-[#D4AC54] border-l-0">Alucard</td>
+                <td className="py-6 rounded-tr-md rounded-br-md border-2 border-[#D4AC54] border-l-0">₱ 0.00</td>
               </tr>
 
               <tr>
                 <td className="py-6 rounded-tl-md rounded-bl-md border-2 border-[#D4AC54] border-r-0"> {tableID} </td>
-                <td className="py-6 rounded-tr-md rounded-br-md border-2 border-[#D4AC54] border-l-0">Alucard</td>
+                <td className="py-6 rounded-tr-md rounded-br-md border-2 border-[#D4AC54] border-l-0">₱ 0.00</td>
               </tr>
 
               <tr>
                 <td className="py-6 rounded-tl-md rounded-bl-md border-2 border-[#D4AC54] border-r-0"> {tableID} </td>
-                <td className="py-6 rounded-tr-md rounded-br-md border-2 border-[#D4AC54] border-l-0">Alucard</td>
+                <td className="py-6 rounded-tr-md rounded-br-md border-2 border-[#D4AC54] border-l-0">₱ 0.00</td>
               </tr>
 
               
