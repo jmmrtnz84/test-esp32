@@ -1,6 +1,7 @@
 import { useParams } from 'react-router-dom';
 import RJLogo from '../images/RJ-Logo.png'
 import GCashComponent from '../components/GCashContent';
+import MayaComponent from '../components/MayaComponent';
 
 function PaymentMethod () {
   const {tableID, method} = useParams();
@@ -22,7 +23,7 @@ function PaymentMethod () {
 
       <div>
         {method === "GCash" && <GCashComponent tableID={tableID}/>}
-        {method === "Maya" && <p>Show Maya QR here</p>}
+        {method === "Maya" && <MayaComponent tableID={tableID}/>}
       </div>
     </>
   )
