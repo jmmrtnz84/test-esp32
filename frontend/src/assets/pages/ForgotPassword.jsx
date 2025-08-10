@@ -19,6 +19,8 @@ function ForgotPassword() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   useEffect(() => {
     document.title = "Reset Password - SARGO";
@@ -252,25 +254,44 @@ function ForgotPassword() {
         </select>
       )}
       
-      <input 
-        type="password"
-        name="newPassword"
-        placeholder='New Password' 
-        value={formData.newPassword}
-        onChange={handleInputChange}
-        className='bg-[#4B4A4A99] block text-white ps-4 pt-2 pb-2 rounded-[4px] w-70 border focus:border-[#D4AC54] outline-none font-[sans-serif] text-[0.9em] mb-4'
-        disabled={loading}
-      />
+      <div className='relative w-70'>
+        <input 
+          type={showPassword ? "text" : "password"}
+          name="newPassword"
+          placeholder='New Password' 
+          value={formData.newPassword}
+          onChange={handleInputChange}
+          className='bg-[#4B4A4A99] block text-white ps-4 pt-2 pb-2 rounded-[4px] w-70 border focus:border-[#D4AC54] outline-none font-[sans-serif] text-[0.9em] mb-4'
+          disabled={loading}
+        />
+
+        <span
+            onClick={() => setShowPassword(!showPassword)}
+            className="absolute inset-y-0 right-3 flex items-center cursor-pointer text-white"
+          >
+            {showPassword ? <i className="fa-solid fa-eye-slash text-[#D4AC54] text-[0.8em]"></i> : <i className="fa-solid fa-eye text-[#D4AC54] text-[0.8em]"></i> }
+          </span>
+      </div>
       
-      <input 
-        type="password"
-        name="confirmPassword"
-        placeholder='Confirm New Password' 
-        value={formData.confirmPassword}
-        onChange={handleInputChange}
-        className='bg-[#4B4A4A99] block text-white ps-4 pt-2 pb-2 rounded-[4px] w-70 border focus:border-[#D4AC54] outline-none font-[sans-serif] text-[0.9em] mb-4'
-        disabled={loading}
-      />
+      
+      <div className='relative w-70'>
+         <input 
+            type={showConfirmPassword ? "text" : "password"}
+            name="confirmPassword"
+            placeholder='Confirm New Password' 
+            value={formData.confirmPassword}
+            onChange={handleInputChange}
+            className='bg-[#4B4A4A99] block text-white ps-4 pt-2 pb-2 rounded-[4px] w-70 border focus:border-[#D4AC54] outline-none font-[sans-serif] text-[0.9em] mb-4'
+            disabled={loading}
+          />
+
+         <span
+            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+            className="absolute inset-y-0 right-3 flex items-center cursor-pointer text-white"
+          >
+            {showConfirmPassword ? <i className="fa-solid fa-eye-slash text-[#D4AC54] text-[0.8em]"></i> : <i className="fa-solid fa-eye text-[#D4AC54] text-[0.8em]"></i> }
+          </span>
+      </div>
 
       <div className='flex justify-center'>
         <button 
