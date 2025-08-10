@@ -34,7 +34,7 @@ python create_accounts.py
 
 ### 6. Environment setup for session handling
 
-1. In the `backend` directory, create `.env` file.
+1. In the `backend` directory, create `.env` file (not folder).
 
 2. Run this command in your terminal to generate a random 64-character hex string:
 
