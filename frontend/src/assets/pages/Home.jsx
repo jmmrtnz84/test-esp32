@@ -3,6 +3,7 @@ import RJLogo from '../images/RJ-Logo.png'
 import React, {useState, useEffect} from 'react'
 import TableContent from '../components/TableData';
 import { staticData } from '../components/StaticData';
+import LogoutButton from '../components/LogoutButton';
 
 function Home () {
   const [tableData, setTableData] = useState([]);
@@ -22,7 +23,9 @@ function Home () {
           </div>
 
           <div>
-            <Link to='/'><i className="fa-solid fa-arrow-right-from-bracket text-[#D4AC54] text-3xl mt-7 cursor-pointer hover:scale-120 transition-transform duration-300"></i></Link>
+            <LogoutButton className="bg-transparent text-[#D4AC54] hover:text-white p-2 rounded transition-all duration-300">
+              <i className="fa-solid fa-arrow-right-from-bracket text-3xl hover:scale-120 transition-transform duration-300"></i>
+            </LogoutButton>
           </div>
         </div>
       </header>
