@@ -6,6 +6,7 @@ Follow these steps to set up the project environment for the backend:
 ```bash
 cd backend
 ```
+- Note: All steps after this will be executed in this directory
 
 ### 2. Create a virtual environment there
 ```bash
@@ -35,14 +36,17 @@ python create_accounts.py
 ### 6. Environment setup for session handling
 
 1. In the `backend` directory, create `.env` file (not folder).
-
-2. Run this command in your terminal to generate a random 64-character hex string:
+2. Run this command in the terminal to generate a random 64-character hex string:
 
 ```bash
 python -c "import secrets; print(secrets.token_hex(32))"
 ```
-3. Open the .env file and add this line, replacing the placeholder with the generated string:
+
+3. Copy the generated random 64-character hex string
+4. Open the .env file and add this line:
 
 ```bash
-SECRET_KEY=the_generated_secret_key_here
+SECRET_KEY=the_generated_hex_string
 ```
+
+- Replace the `the_generated_hex_string` with the hex string you generated
