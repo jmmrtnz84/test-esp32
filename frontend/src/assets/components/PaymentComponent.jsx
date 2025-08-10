@@ -59,7 +59,7 @@ function PaymentContent ({tableID}) {
 
                 <img onClick={() => handlePaymentMethodNavigation('Maya')} src={Maya} alt="Maya" className="bg-[#026B04] px-6 md:px-12 w-30 md:w-39 py-5 MayaCustomInset rounded-[7px]"/>
 
-                <img src={Cash} alt="Cash" className="bg-white px-6 md:px-12 w-33 md:w-39 py-5 MayaCustomInset rounded-[7px]"/>
+                <img src={Cash} onClick={handleDoneButton} alt="Cash" className="bg-white px-6 md:px-12 w-33 md:w-39 py-5 MayaCustomInset rounded-[7px]"/>
               </div>
 
             </div>
