@@ -46,7 +46,7 @@ python -c "import secrets; print(secrets.token_hex(32))"
 4. Open the .env file and add this line:
 
 ```bash
-SECRET_KEY=the_generated_hex_string
+SESSION_KEY=the_generated_hex_string
 ```
 
 - Replace the `the_generated_hex_string` with the hex string you generated
