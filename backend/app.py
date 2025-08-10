@@ -9,8 +9,8 @@ load_dotenv()
 app = Flask(__name__)
 CORS(app, supports_credentials=True)
 
-# Session key for session management
-app.config['SESSION_KEY'] = os.environ.get('SESSION_KEY')
+# Secret key for session management
+app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY')
 
 app.register_blueprint(login_bp)
 
