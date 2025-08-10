@@ -48,30 +48,21 @@ function PaymentContent ({tableID}) {
               </div>
 
               <hr className='text-amber-500 border w-110 md:w-160 mx-auto mb-5'/>
-              <p className='flex justify-start text-[#E0A02F] ms-10 text-[1.1em] mb-5'>Payment Method:</p>
+              <p className='flex justify-start text-[#E0A02F] ms-10 text-[1.1em] mb-6'>Payment Method:</p>
 
-              <div className='flex flex-row justify-center gap-3 md:gap-7'>
-                <div className='relative w-34 md:w-40 overflow-hidden rounded-[7px] transition-all duration-200 before:absolute before:bottom-0 before:left-0 before:right-0 before:top-0 before:m-auto before:h-0 before:w-0 before:rounded-sm before:bg-[#3285DA] before:duration-300 before:ease-out CustomInset hover:before:h-40 hover:before:w-40 hover:before:opacity-80 font-[sans-serif] font-bold cursor-pointer'>
-                  <img src={GCash} alt="GCash" className="relative z-10 px-6 md:px-8.5"/>
-                </div>
-
-                <div className='relative w-30 md:w-40 overflow-hidden rounded-[7px] transition-all duration-200 before:absolute before:bottom-0 before:left-0 before:right-0 before:top-0 before:m-auto before:h-0 before:w-0 before:rounded-sm before:bg-[#026B04] before:duration-300 before:ease-out hover:before:h-40 hover:before:w-40 hover:before:opacity-80 font-[sans-serif] font-bold cursor-pointer MayaCustomInset'>
-                  <img src={Maya} alt="Maya" className="relative z-10 px-6 md:px-11 py-4"/>
-                </div>
-
-                <div className='relative w-30 md:w-40 overflow-hidden rounded-[7px] transition-all duration-200 before:absolute before:bottom-0 before:left-0 before:right-0 before:top-0 before:m-auto before:h-0 before:w-0 before:rounded-sm before:bg-white before:duration-300 before:ease-out hover:before:h-40 hover:before:w-40 hover:before:opacity-80 font-[sans-serif] font-bold cursor-pointer MayaCustomInset'>
-                  <img src={Cash} alt="Cash" className="relative z-10 px-6 md:px-11 py-4"/>
-                </div>
-
+              <div className='flex flex-row justify-center gap-3 md:gap-10'>
+                <img src={GCash} alt="Cash" className="bg-[#3285DA] px-3 md:px-9 w-33 md:w-42 CustomInset rounded-[7px] "/>
+                <img src={Maya} alt="Cash" className="bg-[#026B04] px-6 md:px-12 w-30 md:w-39 py-5 MayaCustomInset rounded-[7px]"/>
+                <img src={Cash} alt="Cash" className="bg-white px-6 md:px-12 w-33 md:w-39 py-5 MayaCustomInset rounded-[7px]"/>
               </div>
 
             </div>
           </div>
 
            <div className='flex flex-col md:flex-row justify-center items-center md:gap-111'>
-            <Link to="/home"><button className='bg-[#D4AC54] py-2.5 px-12 rounded-[5px] text-[0.9em] text-white font-bold font-[sans-serif] mt-5 hover:opacity-75 transition-opacity duration-500 cursor-pointer uppercase'>Back</button></Link>
+            <Link to="/home"><button className='bg-[#D4AC54] py-2.5 px-12 rounded-[5px] text-[0.9em] text-white font-bold font-[sans-serif] hover:opacity-75 transition-opacity duration-500 cursor-pointer uppercase mt-3'>Back</button></Link>
 
-            <button onClick={handleDoneButton} className='bg-[#D4AC54] py-2.5 px-12 rounded-[5px] text-[0.9em] text-white font-bold font-[sans-serif] mt-5 hover:opacity-75 transition-opacity duration-500 cursor-pointer uppercase mb-5'>Done</button>
+            <button onClick={handleDoneButton} className='bg-[#D4AC54] py-2.5 px-12 rounded-[5px] text-[0.9em] text-white font-bold font-[sans-serif] hover:opacity-75 transition-opacity duration-500 cursor-pointer uppercase mt-3'>Done</button>
            </div>
         </>
       )}

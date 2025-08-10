@@ -13,10 +13,20 @@
   }
 }
 
+.CustomInset{
+  transition: 300ms;
+}
+
 .CustomInset:hover{
-  box-shadow: 0 4px 1px rgba(145, 200, 228, 1);
+  box-shadow: 0 6px 1px rgba(145, 200, 228, 1);
+  cursor: pointer;
+}
+
+.MayaCustomInset{
+  transition: 300ms;
 }
 
 .MayaCustomInset:hover{
-  box-shadow: 0 4px 1px rgba(46, 182, 49, 1);
+  box-shadow: 0 6px 1px rgba(46, 182, 49, 1);
+  cursor: pointer;
 }
