@@ -2,30 +2,35 @@
 
 Follow these steps to set up the project environment for the backend:
 
-### 1. Go to the backend folder
+### 1. Open a PowerShell for the backend
+```bash
+Ctrl + Shift + `
+```
+
+### 2. Go to the backend folder
 ```bash
 cd backend
 ```
 - Note: All steps after this will be executed in this directory
 
-### 2. Create a virtual environment there
+### 3. Create a virtual environment there
 ```bash
 python -m venv venv
 ```
 
-### 3. Activate the virtual environment
+### 4. Activate the virtual environment
 
 ```bash
-venv\Scripts\activate
+venv\scripts\activate
 ```
 
-### 4. Install the dependencies and packages inside the virtual environment
+### 5. Install the dependencies and packages inside the virtual environment
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 5. Create your own local database
+### 6. Create your own local database
 
 1. Create the `database folder` first by using this command:
 
@@ -39,7 +44,7 @@ mkdir "database"
 python create_accounts.py
 ```
 
-### 6. Environment setup for session handling
+### 7. Environment setup for session handling
 
 1. In the `backend` directory, create `.env` file (not folder).
 2. Run this command in the terminal to generate a random 64-character hex string:
@@ -56,3 +61,9 @@ SECRET_KEY=the_generated_hex_string
 ```
 
 - Replace the `the_generated_hex_string` with the hex string you generated
+
+### 8. Run the Flask backend server
+
+```bash
+python app.py
+```
