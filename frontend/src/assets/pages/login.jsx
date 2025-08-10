@@ -12,6 +12,7 @@ function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [showAdminModal, setShowAdminModal] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -126,16 +127,25 @@ function Login() {
                 disabled={loading}
               />
               
-              <input 
-                type="password"
-                name="password"
-                placeholder='Password' 
-                value={credentials.password}
-                onChange={handleInputChange}
-                onKeyPress={handleKeyPress}
-                className='bg-[#4B4A4A99] block text-white ps-4 pt-2 pb-2 rounded-[4px] w-70 border focus:border-[#D4AC54] outline-none font-[sans-serif] text-[0.9em]'
-                disabled={loading}
-              />
+              <div className="relative w-70">
+                <input 
+                  type={showPassword ? "text" : "password"}
+                  name="password"
+                  placeholder="Password"
+                  value={credentials.password}
+                  onChange={handleInputChange}
+                  onKeyPress={handleKeyPress}
+                  className="bg-[#4B4A4A99] block text-white ps-4 pr-10 pt-2 pb-2 rounded-[4px] w-full border focus:border-[#D4AC54] outline-none font-[sans-serif] text-[0.9em]"
+                  disabled={loading}
+                />
+                
+                <span
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute inset-y-0 right-3 flex items-center cursor-pointer text-white"
+                >
+                  {showPassword ? <i className="fa-solid fa-eye-slash text-[#D4AC54] text-[0.8em]"></i> : <i className="fa-solid fa-eye text-[#D4AC54] text-[0.8em]"></i> }
+                </span>
+              </div>
 
               {error && (
                 <div className='text-red-400 text-center mt-3 text-[0.85em]'>
