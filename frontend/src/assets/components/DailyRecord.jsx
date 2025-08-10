@@ -1,4 +1,4 @@
-import './SalesTable.css'
+import './Components.css'
 import { Link } from 'react-router-dom'
 
 function DailyTable ({tableID}) {
