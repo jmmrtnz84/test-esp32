@@ -12,3 +12,11 @@
     border-radius: 10px;
   }
 }
+
+.CustomInset:hover{
+  box-shadow: 0 4px 1px rgba(145, 200, 228, 1);
+}
+
+.MayaCustomInset:hover{
+  box-shadow: 0 4px 1px rgba(46, 182, 49, 1);
+}

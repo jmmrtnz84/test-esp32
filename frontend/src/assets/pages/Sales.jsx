@@ -44,7 +44,7 @@ function SalesPage () {
           </button>
         </div>
 
-        <div className=''>
+        <div>
           {viewTable === 'Daily' && <DailyTable tableID={tableID} />}
           {viewTable === 'Weekly' && <WeeklyTable tableID={tableID} />}
           {viewTable === 'Monthly' && <MonthlyTable tableID={tableID} />}

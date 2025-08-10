@@ -5,6 +5,8 @@ import PaymentContent from '../components/PaymentComponent';
 
 function PaymentPage () {
   const { tableID } = useParams();
+
+  document.title = `Table ${tableID} Payment`;
   
   return(
     <>
