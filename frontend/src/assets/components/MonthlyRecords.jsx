@@ -42,7 +42,7 @@ function MonthlyTable() {
         </div>
       </div>
 
-      <div className='flex justify-center items-center flex-col lg:flex-row lg:gap-194 mt-15 lg:mt-0'>
+      <div className='flex justify-center items-center flex-col lg:flex-row lg:gap-194 mt-10 lg:mt-5 mb-15'>
         <Link to="/home"><button className='bg-[#D4AC54] py-2.5 px-12 rounded-[5px] text-[0.9em] text-white font-bold font-[sans-serif] hover:opacity-75 transition-opacity duration-500 cursor-pointer'>BACK</button></Link>
 
         <span className='border-2 py-[8px] mt-5 mb-5 px-8 bg-[#13394A] border-[#D4AC54] text-white rounded-[5px] text-[0.9em] font-bold font-[sans-serif] me-0 lg:me-6 w-42'>TOTAL SALES</span>
