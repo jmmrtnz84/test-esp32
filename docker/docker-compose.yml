@@ -5,9 +5,14 @@ services:
     build: 
       context: ..
       dockerfile: docker/backend/Dockerfile
+    ports:
+      - "5000:5000"
     volumes:
       - ../backend:/app
+      - /app/database
     environment:
+      - SECRET_KEY=the_generated_hex_string
+      - FLASK_ENV=development
       - PYTHONUNBUFFERED=1
 
   frontend:
@@ -17,7 +22,9 @@ services:
     ports:
       - "5173:5173"
     volumes:
-      - ../frontend/SARGO:/app
-      - /app/node_modules
-    environment:
-      - CHOKIDAR_USEPOLLING=true 
+      - ../frontend/src:/app/src
+      - ../frontend/public:/app/public
+      - ../frontend/index.html:/app/index.html
+      - ../frontend/vite.config.js:/app/vite.config.js
+    depends_on:
+      - backend 

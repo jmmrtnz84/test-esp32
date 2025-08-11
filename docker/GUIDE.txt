@@ -1,9 +1,9 @@
 SARGO Project Containerization Guide
 
-ORIGINAL PROJECT STATE:
-- Backend: Python script (app.py) that prints SQLite version
-- Frontend: React app displaying "Ready Na" text with Tailwind CSS
-- Dependencies: Flask/flask-cors for backend, React/Vite/Tailwind for frontend
+PROJECT OVERVIEW:
+- Backend: Flask API with SQLite database and authentication system
+- Frontend: React app with Vite and Tailwind CSS
+- Dependencies: Flask/flask-cors/werkzeug for backend, React/Vite/Tailwind for frontend
 
 CONTAINERIZATION STRUCTURE:
 
@@ -13,7 +13,8 @@ docker/
 ├── backend/Dockerfile         - Backend container configuration
 ├── frontend/Dockerfile        - Frontend container configuration
 ├── docker-compose.yml         - Multi-container orchestration
-├── .dockerignore              - Files to exclude from builds
+├── start.bat                  - Windows startup script
+├── README.md                  - Simple usage guide
 └── GUIDE.txt                  - This file
 
 TESTING METHODS:
@@ -27,24 +28,24 @@ python -m venv venv
 venv\Scripts\activate
 pip install -r requirements.txt
 python app.py
-Expected Output: SQLite version (e.g., "3.39.5")
+Expected Output: Flask server running on http://localhost:5000
 
 Frontend Testing:
-cd frontend/SARGO
+cd frontend
 npm install
 npm run dev
-Expected Result: Server at http://localhost:5173, "Ready Na" in large blue text
+Expected Result: Server at http://localhost:5173
 
 Method 2: Containerized Testing (Recommended)
 Prerequisites: Docker Desktop installed
 
 Quick Start:
 cd docker
-docker-compose up --build
+start.bat
 
 Access Points:
 - Frontend: http://localhost:5173
-- Backend logs: Check Docker output for SQLite version
+- Backend: http://localhost:5000
 
 Stop Testing:
 docker-compose down
@@ -55,33 +56,36 @@ Zero-setup testing:
 1. Install Docker Desktop
 2. Clone repository
 3. cd docker
-4. docker-compose up --build
-5. Open http://localhost:5173
-6. Verify "Ready Na" appears in large blue text
+4. start.bat
+5. Open http://localhost:5173 for frontend
+6. Open http://localhost:5000 for backend API
 
 VERIFICATION CHECKLIST:
 
 Backend Tests:
-- [ ] Python script runs without errors
-- [ ] SQLite version prints successfully
+- [ ] Flask server starts without errors
+- [ ] API endpoints respond at localhost:5000
 - [ ] Container builds and runs
+- [ ] Database directory is created
 
 Frontend Tests:
 - [ ] React app loads at localhost:5173
-- [ ] "Ready Na" text displays correctly
+- [ ] Vite dev server runs correctly
 - [ ] Tailwind CSS styling works
 - [ ] Container builds and serves app
 
 Integration Tests:
 - [ ] Both containers start simultaneously
 - [ ] Frontend accessible from host machine
-- [ ] Backend logs show SQLite version
+- [ ] Backend API accessible from host machine
+- [ ] Frontend can communicate with backend
 
 COMMANDS REFERENCE:
 
 From docker folder:
-- Start: docker-compose up --build
+- Start: start.bat
+- Start manually: docker-compose up --build
 - Start in background: docker-compose up -d --build
 - Stop: docker-compose down
-- View logs: docker logs [container-name]
+- View logs: docker-compose logs
 - List containers: docker ps 
