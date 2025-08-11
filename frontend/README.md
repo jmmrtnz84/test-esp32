@@ -8,7 +8,7 @@ In VSC, navigate to the left side and find ***Source Control*** tab and paste th
 
 GitHub Repository Link: https://github.com/jmmrtnz84/sargo.git
 
-This method of cloning a repository is much better because it already performs the following commands:
+This method of cloning a repository is much better because **it already performs** the following commands:
 
 ```bash
 remote origin
@@ -52,7 +52,7 @@ Once everything is set up, install the frontend dependencies by running these co
 
 ```bash
 cd frontend
-npm Install
+npm install
 npm run dev
 ```
 
