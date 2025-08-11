@@ -62,8 +62,46 @@ These commands navigate to the frontend folder, install the necessary dependenci
 
 In this case, refer to the README file located in the backend folder. It contains instructions to set up the backend environment, which includes the system’s login functionality.
 
-### 6. Full Frontend Documentation
+### 6. Pages and Components folder
 
-Please access the link: **Bukas na toh** 
+In the frontend directory, two of the most important folders are Pages and Components, both located at:
 
-This is to understand the flow and connection between the components. In other words, it will help you grasp how the design and logic work together.
+```bash
+frontend/src/assets/
+```
+
+While these folders serve different purposes, they work together to display the necessary contents. Here’s how they differ:
+
+**Pages Folder** - The files inside of this folder is the one responsible for rendering the whole page, such as Login, Home, Sales, and Payment Page.
+
+**Components Folder** - This folder stores reusable elemets or sections of a page. They are used to maintain a consistent layout or style while allowing the content to change depending on where they are used.
+
+### 7. Homepage
+
+In **Home.jsx** file, this is where homepage was designed and where reusing components start. To gain more understanding of the connetion between Page and Components folder, take time to read this part.
+
+So basically, **Home.jsx** is where the entire homepage is designed or coded. At the bottom of the file, you’ll find this code:
+
+```bash
+<section className='flex justify-center'>
+    <div className='grid grid-cols-1 lg:grid-cols-2 gap-7'>
+        {tableData.map((table) => (
+        <TableContent
+            key={table.id}
+            tableID = {table.id}
+            name={table.name}
+            time={table.session}
+            status={table.status}
+        />
+        ))}
+    </div>
+</section>
+```
+
+Here, a component called **"TableContent"** is used. Data is passed into it, and with the use of map method, the component is rendered multiple times—once for each item in the data set.
+
+Data such as ***key, name, time, and status*** are stored in a file called StaticData.jsx inside the Components folder. This static data is used temporarily since there’s no actual data available yet. The real data will originally come from the ESP32.
+
+To sum it up, **TableContent** contains the design for the billiard table displayed on the homepage. It is called in **Home.jsx**, where different data is passed to it and displayed dynamically. This keeps the code cleaner and more organized.
+
+### 8. To be Continued
