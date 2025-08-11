@@ -1,13 +1,18 @@
-FROM node:22
+FROM node:20-alpine
 
 WORKDIR /app
 
-COPY ../../frontend/SARGO/package*.json ./
+# Copy package files
+COPY ../../frontend/package*.json ./
 
-RUN npm ci
+# Install dependencies
+RUN npm install
 
-COPY ../../frontend/SARGO/ .
+# Copy frontend code
+COPY ../../frontend .
 
+# Expose port 5173
 EXPOSE 5173
 
+# Start development server
 CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"] 

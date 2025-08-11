@@ -15,4 +15,4 @@ app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY')
 app.register_blueprint(login_bp)
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(debug=True, host='0.0.0.0', port=5000)
