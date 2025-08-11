@@ -17,7 +17,7 @@ function SalesPage () {
 
    return(
     <>
-     <header className='mb-10 xl:mb-0'>
+     <header className='mb-10'>
         <div className='flex justify-center gap-3 sm:gap-0 sm:justify-between pt-10 pb-3 px-15'>
           <div>
             <img src={RJLogo} className='inline-block w-25 me-2'/>
