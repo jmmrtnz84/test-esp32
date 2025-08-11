@@ -9,6 +9,11 @@ services:
       - "5000:5000"
     volumes:
       - ../backend:/app
+      - /app/database
+    environment:
+      - SECRET_KEY=the_generated_hex_string
+      - FLASK_ENV=development
+      - PYTHONUNBUFFERED=1
 
   frontend:
     build:
