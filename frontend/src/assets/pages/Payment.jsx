@@ -23,7 +23,7 @@ function PaymentPage () {
         </div>
       </header>
 
-      <div>
+      <div clasclassName='block xl:flex xl:justify-center xl:items-center h-auto xl:h-[calc(100vh-150px)] flex-col'>
         <PaymentContent tableID={tableID}/>
       </div>
     </>
