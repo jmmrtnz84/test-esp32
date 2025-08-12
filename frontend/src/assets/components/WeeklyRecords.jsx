@@ -1,7 +1,7 @@
 import './Components.css'
 import { Link } from 'react-router-dom'
 
-function WeeklyTable ({tableID}) {
+function WeeklyTable() {
   return (
     <>
 
