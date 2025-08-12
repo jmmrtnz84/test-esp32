@@ -113,8 +113,10 @@ function PaymentContent ({tableID}) {
                   <div
                     key={key}
                     onClick={() => handleSelectedMethod(key)}
-                    className={`relative w-34 md:w-43 overflow-hidden rounded-[7px] transition-all duration-200 before:absolute before:bottom-0 before:left-0 before:right-0 before:top-0 before:m-auto before:h-0 before:w-0 before:rounded-sm before:duration-300 before:ease-out before:content-[''] before:bg-[var(--payment-method-bg)] hover:before:h-40 hover:before:w-43 hover:before:opacity-80  font-[sans-serif] font-bold cursor-pointer ${selectedMethod === key ? "bg-[var(--payment-method-bg)]" : ""}`}
-                    style={{ "--payment-method-bg": paymentMethodAppearance[key].bgColor }}
+                    className={`relative w-34 md:w-43 overflow-hidden rounded-[7px] transition-all duration-200 before:absolute before:bottom-0 before:left-0 before:right-0 before:top-0 before:m-auto before:h-0 before:w-0 before:rounded-sm before:duration-300 before:ease-out before:content-[''] before:bg-[var(--payment-method-bg)] hover:before:h-40 hover:before:w-43 hover:before:opacity-80  font-[sans-serif] font-bold cursor-pointer ${selectedMethod === key ? "bg-[var(--payment-method-bg)]" : "border-3 border-[var(--payment-method-border)]"}`}
+                    style={{ "--payment-method-bg": paymentMethodAppearance[key].bgColor,
+                            "--payment-method-border": paymentMethodAppearance[key].bgColor
+                     }}
                   >
                     <img
                       src={paymentMethodAppearance[key].img}
