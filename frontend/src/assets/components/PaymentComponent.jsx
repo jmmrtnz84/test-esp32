@@ -4,6 +4,8 @@ import GCash from '../images/GCash.png'
 import Maya from '../images/Maya.png'
 import Cash from '../images/Cash.png'
 import './Components.css'
+import { useState } from 'react';
+import FloatingWindowContent from './QRComponent';
 
 
 function PaymentContent ({tableID}) {
@@ -13,14 +15,60 @@ function PaymentContent ({tableID}) {
   const paymentTable = staticData.find(item => item.id === Number(tableID))
   const navigation = useNavigate();
 
+  // Responsible for handling what is the selected payment method.
+  const [selectedMethod, setSelectedMethod] = useState(null);
+
+  // Responsible for handling the state of floating window. Whether it is open or not.
+  const [isOpen, setIsOpen] = useState(false);
+
+  // Responsible for rendering the floating window. By default is false (closed.)
+  const [floatingWindow, setFloatingWindow] = useState(false);
+
+  // This object handles the data of payment method. 
+  // Including the background color, image and content.
+  const paymentMethodAppearance = {
+    gcashButton : {
+      bgColor: "#3285DA",
+      content: `GCash Payment for Table ${tableID}`,
+      img: GCash
+    },
+
+    mayaButton : {
+      bgColor: "#026B04",
+      content: `Maya Payment for Table ${tableID}`,
+      img: Maya
+    },
+
+    cashButton : {
+      bgColor: "white",
+      content: `Cash Payment for Table ${tableID}`,
+      img: Cash
+    },
+  }
+
+  // This event handler is responsible for selecting the payment method and displaying the fw.
+  // "btnKey" is the identifier of the button clicked. It is passed later in rendering the buttons.
+  // "setFloatingWindow" is set to true, meaning the Window will be displayed.
+  // "setIsOpen" is set to true, meaning the state of floating window is open.
+  // setTimeout was declared to include animation while opening the floating window.
+  const handleSelectedMethod = (btnKey) => {
+    setSelectedMethod(btnKey);
+    setFloatingWindow(true);
+    setTimeout(() => setIsOpen(true), 10)
+  }
+
+  // This event handler is responsible for closing the floating window.
+  // "setFloatingWindow" is set to false, meaning the Window will be closed.
+  // "setIsOpen" is set to false, meaning the state of floating window is closed.
+  const closeFloatingWindow = () => {
+    setIsOpen(false);
+    setTimeout(() => setFloatingWindow(false), 300)
+  }
+
   const handleDoneButton = () => {
     navigation(`/sales/${tableID}`)
   }
-
-  const handlePaymentMethodNavigation = (method) => {
-    navigation(`/qr-payment/${tableID}/${method}`)
-  }
-
+  
   return(
     <>
       {paymentTable.status !== "Done" ? (
@@ -52,18 +100,50 @@ function PaymentContent ({tableID}) {
               </div>
 
               <hr className='text-amber-500 border w-100 md:w-170 mx-auto mb-7'/>
-              <p className='flex justify-start text-[#E0A02F] ms-10 2xl:ms-20 2xl:text-[1.2em] text-[1.1em] mb-6'>Payment Method:</p>
+              <p className='flex justify-start text-[#E0A02F] ms-10 2xl:ms-20 2xl:text-[1.2em] text-[1.1em] mb-7'>Payment Method:</p>
 
-              <div className='flex flex-row justify-center gap-3 md:gap-10'>
-                <img onClick={() => handlePaymentMethodNavigation('GCash')} id='GCash' src={GCash} alt="GCash" className="bg-[#3285DA] px-2 md:px-9 w-30 md:w-43 CustomInset rounded-[7px] "/>
-
-                <img onClick={() => handlePaymentMethodNavigation('Maya')} src={Maya} alt="Maya" className="bg-[#026B04] px-6 md:px-12 w-30 md:w-40 py-5 MayaCustomInset rounded-[7px]"/>
-
-                <img src={Cash} onClick={handleDoneButton} alt="Cash" className="bg-white px-6 md:px-12 w-30 md:w-40 py-5 MayaCustomInset rounded-[7px]"/>
+              <div className="flex flex-row justify-center gap-3 md:gap-10">
+                {/* 
+                  Basically, "Object.keys" converts the keys of "paymentMethodAppearance" into an array.
+                  Then, it maps through the array and returns JSX elements. React cannot read or render
+                  plain JavaScript objects directly. The 'key' here is an identifier that corresponds to 
+                  the 'btnKey', which is used to track the selected payment method.
+                */}
+                {Object.keys(paymentMethodAppearance).map((key) => (
+                  <div
+                    key={key}
+                    onClick={() => handleSelectedMethod(key)}
+                    className={`relative w-34 md:w-43 overflow-hidden rounded-[7px] transition-all duration-200 before:absolute before:bottom-0 before:left-0 before:right-0 before:top-0 before:m-auto before:h-0 before:w-0 before:rounded-sm before:duration-300 before:ease-out before:content-[''] before:bg-[var(--payment-method-bg)] hover:before:h-40 hover:before:w-43 hover:before:opacity-80  font-[sans-serif] font-bold cursor-pointer ${selectedMethod === key ? "bg-[var(--payment-method-bg)]" : ""}`}
+                    style={{ "--payment-method-bg": paymentMethodAppearance[key].bgColor }}
+                  >
+                    <img
+                      src={paymentMethodAppearance[key].img}
+                      alt={key}
+                      className="relative z-10 px-6 md:px-7"
+                    />
+                  </div>
+                ))}
               </div>
 
             </div>
           </div>
+
+          {isOpen && floatingWindow && (
+            <div 
+              className="fixed inset-0 backdrop-blur-md bg-black/20 transition-opacity duration-300 z-10"
+              style={{ opacity: isOpen ? 1 : 0 }}
+              onClick={closeFloatingWindow}
+              />
+          )}
+
+          <FloatingWindowContent
+            isOpen={isOpen}
+            show={floatingWindow}
+            selectedMethod={selectedMethod}
+            data={paymentMethodAppearance}
+            onClose={closeFloatingWindow}
+            tableID={tableID}
+          />
 
            <div className='flex flex-col md:flex-row justify-center items-center 2xl:gap-120 md:gap-111 mb-13 gap-5'>
             <Link to="/home"><button className='bg-[#D4AC54] 2xl:py-3 2xl:px-14 py-2.5 px-12 rounded-[5px] 2xl:text-[1em] text-[0.9em] text-white font-bold font-[sans-serif] hover:opacity-75 transition-opacity duration-500 cursor-pointer uppercase'>Back</button></Link>

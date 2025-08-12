@@ -4,7 +4,6 @@ import Login from './assets/pages/login'
 import Home from "./assets/pages/Home";
 import SalesPage from "./assets/pages/Sales";
 import PaymentPage from "./assets/pages/Payment";
-import PaymentMethod from "./assets/pages/QRPayment";
 import ForgotPassword from "./assets/pages/ForgotPassword";
 import ProtectedRoute from './assets/components/ProtectedRoute';
 
@@ -42,15 +41,6 @@ function App() {
               <PaymentPage />
             </ProtectedRoute>
           } 
-        />
-
-        <Route 
-          path="/qr-payment/:tableID/:method" 
-          element={
-            <ProtectedRoute>
-              <PaymentMethod />
-            </ProtectedRoute>
-          }
         />
         
         {/* Catch-all route - redirect to login if user try to access an undefined route.)*/}
