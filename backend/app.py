@@ -3,8 +3,12 @@ from flask_cors import CORS
 import os
 from dotenv import load_dotenv
 from routes.login import login_bp
+from db_helpers import init_db
 
 load_dotenv()
+
+# Initialize DB on app start
+init_db()
 
 app = Flask(__name__)
 CORS(app, supports_credentials=True)
@@ -12,6 +16,7 @@ CORS(app, supports_credentials=True)
 # Secret key for session management
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY')
 
+# Blueprints for routing
 app.register_blueprint(login_bp)
 
 if __name__ == '__main__':

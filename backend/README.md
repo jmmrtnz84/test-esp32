@@ -30,21 +30,7 @@ venv\scripts\activate
 pip install -r requirements.txt
 ```
 
-### 6. Create your own local database
-
-1. Create the `database folder` first by using this command:
-
-```bash
-mkdir "database"
-```
-
-2. Run the following Python script to create the `database file` and initial accounts:
-
-```bash
-python create_accounts.py
-```
-
-### 7. Environment setup for session handling
+### 6. Environment setup for session handling
 
 1. In the `backend` directory, create `.env` file (not folder).
 2. Run this command in the terminal to generate a random 64-character hex string:
@@ -62,7 +48,7 @@ SECRET_KEY=the_generated_hex_string
 
 - Replace the `the_generated_hex_string` with the hex string you generated
 
-### 8. Run the Flask backend server
+### 7. Run the Flask backend server
 
 ```bash
 python app.py
