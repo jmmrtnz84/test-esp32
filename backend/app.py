@@ -13,7 +13,7 @@ init_db()
 app = Flask(__name__)
 CORS(app, supports_credentials=True)
 
-# Secret key for session management
+# Session management
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY')
 
 # Blueprints for routing

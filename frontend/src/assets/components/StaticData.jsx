@@ -1,10 +1,4 @@
-// This is only a static data because there is still no backend. (Pabura na lang Mark)
-// This is the most crucial part of this system. Dito papasok yung data para mag display,
-// sa Home, Payment and Sales. (from ESP32 to Pi to Flask to React) 
-// Di ko lang alam kapag may actual backend na, paano format niyan.
-// As of now, static data lang para alam ko kung tama ba yung routings and flow ng data.
-// Since isang component lang ginagamit sa Home, Sales and Payment page. Nag re-rely sila mostly sa
-// ID
+// This is only a static data for now because there is still no backend and I'm only testing out if frontend logic is correct. 
 
 export const staticData = [
   {id: 1, name: 'Table 1', session: '1:00:00', status: "Done"},
