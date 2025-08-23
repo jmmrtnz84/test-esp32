@@ -29,9 +29,9 @@ function TableContent({tableID, name, time, status, onStartSession, onEndSession
           <p className='text-white text-[0.8em] font-[sans-serif]'>{name}</p>
           <h1 className='text-2xl sm:text-4xl text-white font-bold'>{time}</h1>
           <p className={`text-[0.9em] sm:text-[1.1em] font-bold font-[sans-serif] ${
-            status === 'Done' ? 'text-green-500' : 
-            status === 'In Session' ? 'text-yellow-400' : 
-            status === 'Vacant' ? 'text-red-400' : 'text-[#4B4A4A]'
+            status === 'Done' ? 'text-[#4CAF50]' : 
+            status === 'In Session' ? 'text-[#F44336]' : 
+            status === 'Vacant' ? 'text-[#FFA500]' : 'text-[#4B4A4A]'
           }`}>{status}</p>
         </div>
 

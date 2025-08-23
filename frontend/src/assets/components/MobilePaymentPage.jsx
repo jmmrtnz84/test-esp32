@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import MayaLogo from '../images/Maya.png'
 
 const API_BASE_URL = 'http://192.168.1.6:5000';
 
@@ -45,21 +46,35 @@ function GCashPayment({ amount, onConfirm, onCancel }) {
 
 function MayaPayment({ amount, onConfirm, onCancel }) {
   return (
-    <div className="min-h-screen bg-black flex flex-col">
-      {/* Header */}
-      <div className="bg-black p-4 text-center">
-        <div className="text-green-400 text-2xl font-bold mb-2">maya</div>
-        <div className="text-white text-lg">Confirmation</div>
-        <div className="text-white text-sm">(Simulation)</div>
+    <div className="min-h-screen bg-white flex flex-col">
+      {/* Header */} 
+      <div className='mb-10'>
+        <img className='w-40 mx-auto' src={MayaLogo} />
+        <hr className='text-gray-300'/>
       </div>
       
       {/* Content */}
-      <div className="flex-1 bg-gray-100 p-6">
-        <div className="bg-white rounded-lg p-6 shadow-lg">
-          <div className="text-center mb-6">
-            <h2 className="text-xl font-semibold mb-4">You are about to pay</h2>
-            <div className="text-3xl font-bold mb-4">₱{amount}</div>
-            <p className="text-gray-600">Using your MAYA</p>
+      <div className="flex-1 bg-white p-6 font-[Poppins]">
+          <div className="text-center mb-10">
+            <h2 className="text-xl font-semibold mb-8">Confirm Payment (Simulation)</h2>
+            <p className='text-gray-600 text-[0.9em] mb-3'>RJ Billiards</p>
+            <div className="text-4xl font-bold font-[sans-serif] mb-4">₱{amount}</div>
+          </div>
+
+          <div className="text-center bg-gray-100 grid grid-cols-2 p-6 gap-y-2 text-[0.9em]">
+            <p className="text-left">Pay Using</p>
+            <p className="text-right font-semibold">Maya Wallet</p>
+            <p className="text-left">Credit Amount</p>
+            <p className="text-right font-semibold">₱{amount}</p>
+            <p className="text-left">Service Fee</p>
+            <p className="text-right font-semibold">₱ 0.00</p>
+          </div>
+
+          <hr className='text-gray-300'/>
+
+          <div className="text-center mb-6 bg-gray-100 grid grid-cols-2 p-5 gap-y-2">
+            <p className="text-left">Total</p>
+            <p className="text-right font-semibold">₱{amount}</p>
           </div>
           
           <div className="space-y-4">
@@ -72,14 +87,13 @@ function MayaPayment({ amount, onConfirm, onCancel }) {
             
             <button
               onClick={onCancel}
-              className="w-full bg-green-500 text-white py-3 rounded-lg font-semibold text-lg hover:bg-green-600 transition-colors"
+              className="w-full text-green-500 py-3 rounded-lg font-semibold text-lg hover:bg-green-600 transition-colors"
             >
-              Cancel
+              Cancel and Return
             </button>
           </div>
         </div>
       </div>
-    </div>
   );
 }
 

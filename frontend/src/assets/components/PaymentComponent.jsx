@@ -227,28 +227,7 @@ function FloatingWindowContent({ isOpen, show, selectedMethod, data, onClose, pa
                     <p className='text-[#E0A02F] font-serif text-lg 2xl:text-3xl md:text-2xl'>Great Aim, Smooth Game. Thanks Again!</p>
                   </div>
                 </>
-              ):(
-                <>
-                  <div className="font-[sans-serif] font-bold flex flex-col items-center justify-center">
-                    <h1 className="text-[#E0A02F] 2xl:text-4xl text-2xl mb-8">{data[selectedMethod].content}</h1>
-                    
-                    <div className='flex flex-col items-center justify-center mt-7 md:mt-0'>
-                      <img src={RJLogo} className='w-50 md:w-65 bg-[#082137] p-6 rounded-[50%] mx-auto mb-10'/>
-                    </div>
-
-                    <div className='text-[0.9em] md:text-xl 2xl:mb-14 mb-8'>
-                      <i className="relative fa-solid fa-money-bill inline-block text-black bg-white rounded-[7px] py-3 px-4 z-10"></i>
-                      <p className='relative -ms-2.5 inline-block py-2 px-4 bg-[#2EB631] rounded-[7px] text-white text-sm md:text-lg'>
-                        Kindly hand over ₱{paymentData ? paymentData.amount.toFixed(2) : '0.00'} to the receptionist.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className='flex flex-col items-center justify-center mt-7 md:mt-0'>
-                    <p className='text-[#E0A02F] font-serif text-lg 2xl:text-3xl md:text-2xl'>Great Aim, Smooth Game. Thanks Again!</p>
-                  </div>
-                </>
-              )}
+              ): null}
           </div>
         </>
     )}
@@ -612,7 +591,7 @@ function PaymentContent({ tableID }) {
         </div>
       </div>
 
-      {isOpen && floatingWindow && (
+      {isOpen && floatingWindow && selectedMethod !== 'cash' && (
         <div 
           className="fixed inset-0 backdrop-blur-md bg-black/20 transition-opacity duration-300 z-10"
           style={{ opacity: isOpen ? 1 : 0 }}
@@ -620,15 +599,17 @@ function PaymentContent({ tableID }) {
           />
       )}
 
-      <FloatingWindowContent
-        isOpen={isOpen}
-        show={floatingWindow}
-        selectedMethod={selectedMethod}
-        data={paymentMethodAppearance}
-        onClose={closeFloatingWindow}
-        paymentData={paymentData}
-        tableID={tableID}
-      />
+      {selectedMethod !== 'cash' && (
+        <FloatingWindowContent
+          isOpen={isOpen}
+          show={floatingWindow}
+          selectedMethod={selectedMethod}
+          data={paymentMethodAppearance}
+          onClose={closeFloatingWindow}
+          paymentData={paymentData}
+          tableID={tableID}
+        />
+      )}
 
        <div className='flex flex-col md:flex-row justify-center items-center 2xl:gap-120 md:gap-111 mb-13 gap-5'>
         <Link to="/home">

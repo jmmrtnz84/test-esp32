@@ -112,7 +112,7 @@ function DailyTable({ tableID }) {
             <tbody className="text-center bg-[#13394A] text-white border font-[sans-serif] text-[1em] 2xl:text-[1.1em]">
               {sessionsData.length === 0 ? (
                 <tr>
-                  <td colSpan="4" className="py-8 text-gray-400">No session records found</td>
+                  <td colSpan="4" className="py-8 text-gray-400 rounded-md">No session records found</td>
                 </tr>
               ) : (
                 sessionsData.map((session, index) => (
