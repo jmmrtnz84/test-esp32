@@ -1,8 +1,7 @@
 import './Components.css'
 import React, { useState, useEffect } from 'react';
+import { API_BASE_URL } from '../utils/config';
 import { Link } from 'react-router-dom'
-
-const API_BASE_URL = 'http://192.168.1.6:5000';
 
 function WeeklyTable({ tableID }) {
   const [weeklyData, setWeeklyData] = useState([]);

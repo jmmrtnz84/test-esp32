@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import MayaLogo from '../images/Maya.png'
-
-const API_BASE_URL = 'http://192.168.1.6:5000';
+import { API_BASE_URL } from '../utils/config';
 
 // Mock payment method components that look like the real apps
 function GCashPayment({ amount, onConfirm, onCancel }) {

@@ -5,8 +5,7 @@ import Cash from '../images/Cash.png'
 import RJLogo from '../images/RJ-Logo.png'
 import './Components.css'
 import { useState, useEffect } from 'react';
-
-const API_BASE_URL = 'http://192.168.1.6:5000';
+import { API_BASE_URL } from '../utils/config';
 
 // QR Code component using a simple library approach
 function QRCodeDisplay({ value, size = 200 }) {

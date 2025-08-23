@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import RJLogo from '../images/RJ-Logo.png';
 import LoginWallpaper from '../images/LoginWallpaper.png';
+import { API_ENDPOINT } from '../utils/config';
 
 function ForgotPassword() {
   const [searchParams] = useSearchParams();
@@ -53,7 +54,7 @@ function ForgotPassword() {
     setError('');
 
     try {
-      const response = await fetch('http://localhost:5000/api/get-security-question', {
+      const response = await fetch(`${API_ENDPOINT}/get-security-question`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -93,7 +94,7 @@ function ForgotPassword() {
     setError('');
 
     try {
-      const response = await fetch('http://localhost:5000/api/verify-security-answer', {
+      const response = await fetch(`${API_ENDPOINT}/verify-security-answer`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -141,7 +142,7 @@ function ForgotPassword() {
     setError('');
 
     try {
-      const response = await fetch('http://localhost:5000/api/reset-password', {
+      const response = await fetch(`${API_ENDPOINT}/reset-password`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

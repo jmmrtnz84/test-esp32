@@ -1,5 +1,6 @@
 import Table from '../images/DashboardTable.png'
 import { useNavigate } from 'react-router-dom';
+import { API_BASE_URL } from '../utils/config';
 
 function TableContent({tableID, name, time, status, onStartSession, onEndSession}) {
   const navigation = useNavigate();

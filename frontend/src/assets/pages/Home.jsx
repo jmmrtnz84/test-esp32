@@ -2,8 +2,7 @@ import RJLogo from '../images/RJ-Logo.png'
 import React, {useState, useEffect} from 'react'
 import TableContent from '../components/TableData'; 
 import LogoutButton from '../components/LogoutButton';
-
-const API_BASE_URL = 'http://192.168.1.6:5000';
+import { API_BASE_URL } from '../utils/config';
 
 function Home () {
   const [tableData, setTableData] = useState([]);
