@@ -5,6 +5,7 @@ const API_BASE_URL = 'http://192.168.1.6:5000';
 
 // Mock payment method components that look like the real apps
 function GCashPayment({ amount, onConfirm, onCancel }) {
+  document.title = `GCash Payment Confirmation`;
   return (
     <div className="min-h-screen bg-blue-500 flex flex-col">
       {/* Header */}
@@ -45,6 +46,7 @@ function GCashPayment({ amount, onConfirm, onCancel }) {
 }
 
 function MayaPayment({ amount, onConfirm, onCancel }) {
+  document.title = `Maya Payment Confirmation`;
   return (
     <div className="min-h-screen bg-white flex flex-col">
       {/* Header */} 
@@ -62,11 +64,11 @@ function MayaPayment({ amount, onConfirm, onCancel }) {
           </div>
 
           <div className="text-center bg-gray-100 grid grid-cols-2 p-6 gap-y-2 text-[0.9em]">
-            <p className="text-left">Pay Using</p>
+            <p className="text-left text-gray-600">Pay Using</p>
             <p className="text-right font-semibold">Maya Wallet</p>
-            <p className="text-left">Credit Amount</p>
+            <p className="text-left text-gray-600">Credit Amount</p>
             <p className="text-right font-semibold">₱{amount}</p>
-            <p className="text-left">Service Fee</p>
+            <p className="text-left text-gray-600">Service Fee</p>
             <p className="text-right font-semibold">₱ 0.00</p>
           </div>
 
