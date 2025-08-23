@@ -1,21 +1,38 @@
 import { useParams } from 'react-router-dom';
 import RJLogo from '../images/RJ-Logo.png'
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import DailyTable from '../components/DailyRecord';
 import WeeklyTable from '../components/WeeklyRecords';
 import MonthlyTable from '../components/MonthlyRecords';
 
-function SalesPage () {
-   const { tableID } = useParams();
-   const [viewTable, setViewTable] = useState('Daily');
+function SalesPage() {
+  const [viewTable, setViewTable] = useState('Daily');
+  const { tableId } = useParams(); // Use React Router's useParams
+  
+  // Debug logging
+  console.log('tableId from useParams:', tableId);
+  console.log('current pathname:', window.location.pathname);
+  
+  // Fallback to extract from URL if useParams fails
+  const getTableIdFromURL = () => {
+    const path = window.location.pathname;
+    const parts = path.split('/');
+    return parts[parts.length - 1];
+  };
+  
+  // Use tableId from useParams, or fall back to URL parsing
+  const finalTableId = tableId || getTableIdFromURL();
 
-   const handleTableChange = (salesTable) => {
+  const handleTableChange = (salesTable) => {
     setViewTable(salesTable);
-   }
+  };
 
-   document.title = `Table ${tableID} Record`;
+  useEffect(() => {
+    console.log('finalTableId:', finalTableId);
+    document.title = `Table ${finalTableId} Record`;
+  }, [finalTableId]);
 
-   return(
+  return (
     <>
      <header className='mb-10'>
         <div className='flex justify-center gap-3 sm:gap-0 sm:justify-between pt-10 pb-3 px-15'>
@@ -25,7 +42,7 @@ function SalesPage () {
           </div>
 
           <div>
-            <h1 className='text-[#E0A02F] font-[sans-serif] font-bold text-2xl sm:text-3xl mt-8'>TABLE {tableID} RECORD</h1>
+            <h1 className='text-[#E0A02F] font-[sans-serif] font-bold text-2xl sm:text-3xl mt-8'>TABLE {finalTableId} RECORD</h1>
           </div>
         </div>
       </header>
@@ -45,9 +62,9 @@ function SalesPage () {
         </div>
 
         <div>
-          {viewTable === 'Daily' && <DailyTable tableID={tableID} />}
-          {viewTable === 'Weekly' && <WeeklyTable tableID={tableID} />}
-          {viewTable === 'Monthly' && <MonthlyTable tableID={tableID} />}
+          {viewTable === 'Daily' && <DailyTable tableID={finalTableId} />}
+          {viewTable === 'Weekly' && <WeeklyTable tableID={finalTableId} />}
+          {viewTable === 'Monthly' && <MonthlyTable tableID={finalTableId} />}
         </div>
       </section>
     </>

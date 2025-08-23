@@ -1,22 +1,269 @@
-import { staticData } from '../components/StaticData';
 import { useNavigate, Link } from 'react-router-dom';
 import GCash from '../images/GCash.png'
 import Maya from '../images/Maya.png'
 import Cash from '../images/Cash.png'
+import GCashQR from '../images/TemporaryGCashQRCode.png'
+import MayaQR from '../images/TemporaryMayaQRCode.png'
+import RJLogo from '../images/RJ-Logo.png'
 import './Components.css'
-import { useState } from 'react';
-import FloatingWindowContent from './QRComponent';
+import { useState, useEffect } from 'react';
 
+const API_BASE_URL = 'http://192.168.1.6:5000';
 
-function PaymentContent ({tableID}) {
-  // I use "Number" to convert the tebleID to a number. tableID is string.
-  // It refers to the ID in the path of route. Meaning, if I don't convert it, it will become:
-  // 1 === "1"? Which is false.
-  const paymentTable = staticData.find(item => item.id === Number(tableID))
+// QR Code component using a simple library approach
+function QRCodeDisplay({ value, size = 200 }) {
+  return (
+    <div className="flex flex-col items-center p-4">
+      <div 
+        className="bg-white p-4 rounded-lg shadow-lg"
+        style={{ width: size + 32, height: size + 32 }}
+      >
+        <img 
+          src={`https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(value)}`}
+          alt="QR Code"
+          className="w-full h-full"
+        />
+      </div>
+      <p className="text-white text-sm mt-2 text-center">Scan to pay with your mobile device</p>
+    </div>
+  );
+}
+
+// Password verification modal
+function PasswordModal({ isOpen, onClose, onVerify, loading }) {
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+
+  const handleSubmit = async (e) => {
+    if (e) e.preventDefault();
+    setError('');
+    
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/verify-password`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ password }),
+      });
+
+      if (response.ok) {
+        onVerify();
+        setPassword('');
+      } else {
+        const data = await response.json();
+        setError(data.error || 'Invalid password');
+      }
+    } catch (error) {
+      setError('Error verifying password');
+    }
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 backdrop-blur-md bg-black/50 flex items-center justify-center z-50">
+      <div className="bg-[#13394A] p-6 rounded-lg border-2 border-[#E0A02F] max-w-md w-full mx-4">
+        <h2 className="text-[#E0A02F] text-xl font-bold mb-4">Enter Password</h2>
+        <div>
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Enter your password"
+            className="w-full p-3 rounded bg-[#082137] text-white border border-[#E0A02F] focus:outline-none focus:border-[#D4AC54]"
+            disabled={loading}
+            onKeyPress={(e) => e.key === 'Enter' && handleSubmit(e)}
+          />
+          {error && <p className="text-red-400 text-sm mt-2">{error}</p>}
+          <div className="flex gap-3 mt-4">
+            <button
+              onClick={handleSubmit}
+              disabled={loading}
+              className="bg-[#2EB631] hover:bg-green-700 text-white px-4 py-2 rounded font-bold flex-1 disabled:opacity-50"
+            >
+              {loading ? 'Verifying...' : 'Verify'}
+            </button>
+            <button
+              onClick={onClose}
+              disabled={loading}
+              className="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded font-bold flex-1"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// FloatingWindowContent - styled like the old QRComponent
+function FloatingWindowContent({ isOpen, show, selectedMethod, data, onClose, paymentData, tableID }) {
+  const [paymentStatus, setPaymentStatus] = useState('pending');
+  
+  useEffect(() => {
+    if (!show || !paymentData) return;
+    
+    // Poll for payment status for digital payments
+    if (selectedMethod !== 'cash') {
+      const checkPaymentStatus = async () => {
+        try {
+          const response = await fetch(`${API_BASE_URL}/api/payment/${paymentData.payment_id}`);
+          if (response.ok) {
+            const data = await response.json();
+            setPaymentStatus(data.status);
+          }
+        } catch (error) {
+          console.error('Error checking payment status:', error);
+        }
+      };
+
+      const interval = setInterval(checkPaymentStatus, 2000);
+      return () => clearInterval(interval);
+    }
+  }, [show, paymentData, selectedMethod]);
+
+  if (!show || !selectedMethod) return null;
+
+  const getPaymentUrl = () => {
+    const laptopIP = window.location.hostname;
+    const port = '5173';
+    return `http://${laptopIP}:${port}/mobile-payment/${paymentData.payment_id}`;
+  };
+
+  return (
+    <>
+      {show && (
+        <>
+          <div
+            className="fixed top-1/2 left-1/2 bg-[#13394A] rounded-lg shadow-lg p-10 2xl:min-h-170 2xl:min-w-200 md:min-w-180 min-w-120 min-h-130 text-center z-20 transition-all duration-300 font-[sans-serif]"
+            style={{
+              transform: `translate(-50%, -50%) scale(${isOpen ? 1 : 0.9})`,
+              opacity: isOpen ? 1 : 0,
+              transition: "all 300ms ease"
+            }}
+          >
+           <div className="flex justify-end">
+            <i onClick={onClose} className="fa-solid fa-xmark 2xl:text-4xl text-3xl mb-3 text-[#E0A02F] hover:scale-120 transition-transform duration-300 cursor-pointer"></i>
+           </div>
+
+            {data[selectedMethod] === data.gcash ? (
+              <>
+                <div className="font-[sans-serif] font-bold flex flex-col items-center justify-center">
+                  <h1 className="text-[#E0A02F] 2xl:text-4xl text-2xl mb-8">{data[selectedMethod].content}</h1>
+                  
+                  {/* Use dynamic QR code for GCash */}
+                  {paymentData && (
+                    <div className="mb-7">
+                      <QRCodeDisplay value={getPaymentUrl()} size={150} />
+                    </div>
+                  )}
+
+                  <div className='text-[0.9em] md:text-xl 2xl:mb-14 mb-8'>
+                    <i className="relative fa-solid fa-qrcode inline-block text-white bg-blue-500 rounded-[7px] py-3 px-4 z-10"></i>
+                    <p className='relative -ms-2.5 inline-block py-2 px-4 bg-white rounded-[7px] text-black'>
+                      {paymentStatus === 'pending' ? 'Scan Me' : 
+                       paymentStatus === 'confirmed' ? 'Payment Confirmed!' : 
+                       'Scan Me'}
+                    </p>
+                  </div>
+
+                  {/* Payment status indicator */}
+                  <div className="mb-4">
+                    {paymentStatus === 'pending' && (
+                      <p className="text-yellow-400 text-sm">Waiting for payment confirmation...</p>
+                    )}
+                    {paymentStatus === 'confirmed' && (
+                      <p className="text-green-400 text-sm">✅ Payment confirmed!</p>
+                    )}
+                    {paymentStatus === 'cancelled' && (
+                      <p className="text-red-400 text-sm">❌ Payment cancelled</p>
+                    )}
+                  </div>
+                </div>
+
+                <div className='flex flex-col items-center justify-center mt-7 md:mt-0'>
+                  <p className='text-[#E0A02F] font-serif text-lg 2xl:text-3xl md:text-2xl'>Great Aim, Smooth Game. Thanks Again!</p>
+                </div>
+              </>
+                
+              ): data[selectedMethod] === data.maya ? (
+                <>
+                  <div className="font-[sans-serif] font-bold flex flex-col items-center justify-center">
+                    <h1 className="text-[#E0A02F] 2xl:text-4xl text-2xl mb-8">{data[selectedMethod].content}</h1>
+                    
+                    {/* Use dynamic QR code for Maya */}
+                    {paymentData && (
+                      <div className="mb-7">
+                        <QRCodeDisplay value={getPaymentUrl()} size={150} />
+                      </div>
+                    )}
+
+                    <div className='text-[0.9em] md:text-xl 2xl:mb-14 mb-8'>
+                      <i className="relative fa-solid fa-qrcode inline-block text-white bg-[#2EB631] rounded-[7px] py-3 px-4 z-10"></i>
+                      <p className='relative -ms-2.5 inline-block py-2 px-4 bg-white rounded-[7px] text-black'>
+                        {paymentStatus === 'pending' ? 'Scan Me' : 
+                         paymentStatus === 'confirmed' ? 'Payment Confirmed!' : 
+                         'Scan Me'}
+                      </p>
+                    </div>
+
+                    {/* Payment status indicator */}
+                    <div className="mb-4">
+                      {paymentStatus === 'pending' && (
+                        <p className="text-yellow-400 text-sm">Waiting for payment confirmation...</p>
+                      )}
+                      {paymentStatus === 'confirmed' && (
+                        <p className="text-green-400 text-sm">✅ Payment confirmed!</p>
+                      )}
+                      {paymentStatus === 'cancelled' && (
+                        <p className="text-red-400 text-sm">❌ Payment cancelled</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className='flex flex-col items-center justify-center mt-7 md:mt-0'>
+                    <p className='text-[#E0A02F] font-serif text-lg 2xl:text-3xl md:text-2xl'>Great Aim, Smooth Game. Thanks Again!</p>
+                  </div>
+                </>
+              ):(
+                <>
+                  <div className="font-[sans-serif] font-bold flex flex-col items-center justify-center">
+                    <h1 className="text-[#E0A02F] 2xl:text-4xl text-2xl mb-8">{data[selectedMethod].content}</h1>
+                    
+                    <div className='flex flex-col items-center justify-center mt-7 md:mt-0'>
+                      <img src={RJLogo} className='w-50 md:w-65 bg-[#082137] p-6 rounded-[50%] mx-auto mb-10'/>
+                    </div>
+
+                    <div className='text-[0.9em] md:text-xl 2xl:mb-14 mb-8'>
+                      <i className="relative fa-solid fa-money-bill inline-block text-black bg-white rounded-[7px] py-3 px-4 z-10"></i>
+                      <p className='relative -ms-2.5 inline-block py-2 px-4 bg-[#2EB631] rounded-[7px] text-white text-sm md:text-lg'>
+                        Kindly hand over ₱{paymentData ? paymentData.amount.toFixed(2) : '0.00'} to the receptionist.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className='flex flex-col items-center justify-center mt-7 md:mt-0'>
+                    <p className='text-[#E0A02F] font-serif text-lg 2xl:text-3xl md:text-2xl'>Great Aim, Smooth Game. Thanks Again!</p>
+                  </div>
+                </>
+              )}
+          </div>
+        </>
+    )}
+    </>
+  );
+}
+
+function PaymentContent({ tableID }) {
   const navigation = useNavigate();
-
-  // Responsible for handling what is the selected payment method.
+  const [sessionData, setSessionData] = useState(null);
   const [selectedMethod, setSelectedMethod] = useState(null);
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [paymentData, setPaymentData] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
 
   // Responsible for handling the state of floating window. Whether it is open or not.
   const [isOpen, setIsOpen] = useState(false);
@@ -27,35 +274,122 @@ function PaymentContent ({tableID}) {
   // This object handles the data of payment method. 
   // Including the background color, image and content.
   const paymentMethodAppearance = {
-    gcashButton : {
+    gcash : {
       bgColor: "#3285DA",
       content: `GCash Payment for Table ${tableID}`,
       img: GCash
     },
 
-    mayaButton : {
+    maya : {
       bgColor: "#026B04",
       content: `Maya Payment for Table ${tableID}`,
       img: Maya
     },
 
-    cashButton : {
+    cash : {
       bgColor: "white",
       content: `Cash Payment for Table ${tableID}`,
       img: Cash
     },
-  }
+  };
+
+  useEffect(() => {
+    console.log('PaymentContent mounted for table:', tableID);
+    fetchSessionData();
+    
+    // Set up interval to refresh data
+    const interval = setInterval(fetchSessionData, 2000);
+    return () => clearInterval(interval);
+  }, [tableID]);
+
+  const fetchSessionData = async () => {
+    try {
+      console.log('Fetching session data for table:', tableID);
+      
+      // First, get the table status
+      const tablesResponse = await fetch(`${API_BASE_URL}/api/tables`);
+      if (tablesResponse.ok) {
+        const tables = await tablesResponse.json();
+        console.log('All tables data:', tables);
+        
+        const table = tables.find(t => t.id === Number(tableID));
+        console.log('Found table data:', table);
+        
+        if (table) {
+          setSessionData(table);
+          
+          // If the table has an ended session, get detailed session data
+          if (table.status === 'Done') {
+            try {
+              const sessionResponse = await fetch(`${API_BASE_URL}/api/session/${tableID}`);
+              if (sessionResponse.ok) {
+                const sessionDetails = await sessionResponse.json();
+                console.log('Session details:', sessionDetails);
+                
+                // Merge session details with table data
+                setSessionData(prev => ({
+                  ...prev,
+                  sessionDetails: sessionDetails
+                }));
+              }
+            } catch (sessionError) {
+              console.log('Could not fetch session details, using calculated values');
+            }
+          }
+          
+          setError(null);
+        } else {
+          setError('Table not found');
+        }
+      } else {
+        setError('Failed to fetch table data');
+      }
+    } catch (error) {
+      console.error('Error fetching session data:', error);
+      setError('Network error');
+    }
+  };
 
   // This event handler is responsible for selecting the payment method and displaying the fw.
   // "btnKey" is the identifier of the button clicked. It is passed later in rendering the buttons.
   // "setFloatingWindow" is set to true, meaning the Window will be displayed.
   // "setIsOpen" is set to true, meaning the state of floating window is open.
   // setTimeout was declared to include animation while opening the floating window.
-  const handleSelectedMethod = (btnKey) => {
+  const handleSelectedMethod = async (btnKey) => {
+    console.log('Payment method selected:', btnKey);
     setSelectedMethod(btnKey);
-    setFloatingWindow(true);
-    setTimeout(() => setIsOpen(true), 10)
-  }
+    setLoading(true);
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/create-payment`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          table_id: Number(tableID),
+          payment_method: btnKey,
+        }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        console.log('Payment created:', data);
+        setPaymentData(data);
+        setFloatingWindow(true);
+        setTimeout(() => setIsOpen(true), 10)
+      } else {
+        const errorData = await response.json();
+        console.error('Failed to create payment:', errorData);
+        alert(`Failed to create payment: ${errorData.error || 'Unknown error'}`);
+      }
+    } catch (error) {
+      console.error('Error creating payment:', error);
+      alert('Network error creating payment');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // This event handler is responsible for closing the floating window.
   // "setFloatingWindow" is set to false, meaning the Window will be closed.
@@ -63,97 +397,262 @@ function PaymentContent ({tableID}) {
   const closeFloatingWindow = () => {
     setIsOpen(false);
     setTimeout(() => setFloatingWindow(false), 300)
-  }
+  };
 
   const handleDoneButton = () => {
-    navigation(`/sales/${tableID}`)
+    setShowPasswordModal(true);
+  };
+
+  const handlePasswordVerified = async () => {
+    setShowPasswordModal(false);
+    setLoading(true);
+
+    try {
+      // For cash payments, we need to confirm the payment first
+      if (selectedMethod === 'cash' && paymentData) {
+        console.log('Confirming cash payment first...');
+        const confirmResponse = await fetch(`${API_BASE_URL}/api/confirm-payment/${paymentData.payment_id}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ action: 'confirm' }),
+        });
+
+        if (!confirmResponse.ok) {
+          const errorData = await confirmResponse.json();
+          alert(`Failed to confirm cash payment: ${errorData.error || 'Unknown error'}`);
+          setLoading(false);
+          return;
+        }
+        
+        console.log('Cash payment confirmed, proceeding to finalize...');
+      }
+
+      // Now finalize the payment
+      const response = await fetch(`${API_BASE_URL}/api/finalize-payment`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          payment_id: paymentData.payment_id,
+        }),
+      });
+
+      if (response.ok) {
+        console.log('Payment finalized successfully');
+        // Navigate to sales page
+        navigation(`/sales/${tableID}`);
+      } else {
+        const errorData = await response.json();
+        console.error('Finalize payment error:', errorData);
+        alert(`Failed to finalize payment: ${errorData.error || 'Unknown error'}`);
+      }
+    } catch (error) {
+      console.error('Error finalizing payment:', error);
+      alert('Network error finalizing payment');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Show loading state
+  if (!sessionData && !error) {
+    return (
+      <div className="text-white text-center">
+        <div className="text-xl">Loading session data...</div>
+      </div>
+    );
   }
-  
+
+  // Show error state
+  if (error) {
+    return (
+      <div className="text-center">
+        <div className="text-red-400 text-xl mb-4">Error: {error}</div>
+        <Link to="/home">
+          <button className='bg-[#D4AC54] 2xl:py-3 2xl:px-14 py-2.5 px-12 rounded-[5px] 2xl:text-[1em] text-[0.9em] text-white font-bold font-[sans-serif] hover:opacity-75 transition-opacity duration-500 cursor-pointer'>
+            BACK TO HOME
+          </button>
+        </Link>
+      </div>
+    );
+  }
+
+  console.log('Current session data:', sessionData);
+  console.log('Session status:', sessionData?.status);
+
+  // Check if this table has a session that needs payment
+  const hasEndedSession = sessionData && sessionData.status === 'Done';
+
+  if (!hasEndedSession) {
+    return (
+      <>
+        <div className='flex justify-center mb-5'>
+          <div className='bg-[#13394A] text-center 2xl:pt-16 pt-13 2xl:h-145 2xl:w-200 md:w-180 w-120 h-120 rounded-[5px] '>
+            <h1 className='text-[#E0A02F] font-[sans-serif] text-3xl 2xl:text-4xl text-transform: uppercase font-bold mb-7'>Payment Summary</h1>
+            <hr className='text-amber-500 border w-105 md:w-170 mx-auto'/>
+            <div className='flex items-center justify-center 2xl:h-100 h-80'>
+              <div className='text-center'>
+                <p className='uppercase text-[#F5F5F580] font-[sans-serif] text-[1em] 2xl:text-[1.1em] mb-4'>
+                  {sessionData?.status === 'Vacant' ? 'No Active Session' : 
+                   sessionData?.status === 'In Session' ? 'Session Still Active' : 
+                   'No Recorded Session'}
+                </p>
+                {sessionData?.status === 'In Session' && (
+                  <p className='text-yellow-400 text-sm'>Please end the session first</p>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className='flex justify-center'>
+          <Link to="/home">
+            <button className='bg-[#D4AC54] 2xl:py-3 2xl:px-14 py-2.5 px-12 rounded-[5px] 2xl:text-[1em] text-[0.9em] text-white font-bold font-[sans-serif] mt-5 hover:opacity-75 transition-opacity duration-500 cursor-pointer mb-15'>
+              BACK
+            </button>
+          </Link>
+        </div>
+      </>
+    );
+  }
+
+  // Extract session details - use backend data if available, otherwise calculate
+  const getSessionDetails = () => {
+    // If we have detailed session data from backend, use it
+    if (sessionData.sessionDetails) {
+      return {
+        total: sessionData.sessionDetails.total_amount,
+        time: sessionData.sessionDetails.session_time,
+        duration_minutes: sessionData.sessionDetails.duration_minutes
+      };
+    }
+    
+    // Otherwise calculate from session time string
+    try {
+      const timeMatch = sessionData.session.match(/(\d+):(\d+):(\d+)/);
+      if (timeMatch) {
+        const hours = parseInt(timeMatch[1]);
+        const minutes = parseInt(timeMatch[2]);
+        const totalMinutes = hours * 60 + minutes;
+        
+        // Calculate amount using same logic as backend
+        const basePrice = 150.0;
+        let totalAmount = basePrice;
+        
+        if (totalMinutes > 60) {
+          const extraMinutes = totalMinutes - 60;
+          const extraPeriods = Math.ceil(extraMinutes / 10);
+          totalAmount = basePrice + (extraPeriods * 25.0);
+        }
+        
+        return {
+          total: totalAmount,
+          time: sessionData.session,
+          duration_minutes: totalMinutes
+        };
+      }
+    } catch (error) {
+      console.error('Error calculating session details:', error);
+    }
+    
+    // Fallback
+    return {
+      total: 150.0,
+      time: sessionData?.session || '0:00:00',
+      duration_minutes: 0
+    };
+  };
+
+  const sessionDetails = getSessionDetails();
+
   return(
     <>
-      {paymentTable.status !== "Done" ? (
-        <>
-          <div className='flex justify-center mb-5'>
-            <div className='bg-[#13394A] text-center 2xl:pt-16 pt-13 2xl:h-145 2xl:w-200 md:w-180 w-120 h-120 rounded-[5px] '>
-              <h1 className='text-[#E0A02F] font-[sans-serif] text-3xl 2xl:text-4xl text-transform: uppercase font-bold mb-7'>Payment Summary</h1>
-              <hr className='text-amber-500 border w-105 md:w-170 mx-auto'/>
-              <p className='uppercase text-[#F5F5F580] flex items-center justify-center 2xl:h-100 h-80 font-[sans-serif] text-[1em] 2xl:text-[1.1em]'>No Recorded Session</p>
-            </div>
+      <div className='flex justify-center mb-10 font-[sans-serif]'>
+        <div className='bg-[#13394A] text-center 2xl:pt-16 pt-13 2xl:h-137 2xl:w-200 md:w-180 w-120 h-130 rounded-[5px] '>
+          <h1 className='text-[#E0A02F] font-[sans-serif] text-3xl 2xl:text-4xl text-transform: uppercase font-bold mb-7'>Payment Summary</h1>
+          <hr className='text-amber-500 border w-100 md:w-170 mx-auto'/>
+
+          <div className='grid grid-cols-2 gap-x-10 md:gap-x-50 gap-y-4 font-bold text-[1.4em] mt-15 mb-15 font-[sans-serif]'>
+            <p className='text-[#E0A02F]'>Total:</p>
+            <p className='text-[#2EB631]'>₱ {sessionDetails.total.toFixed(2)}</p>
+            <p className='text-[#E0A02F]'>Time:</p>
+            <p className='text-[#FF0000]'>{sessionDetails.time}</p>
           </div>
 
-          <div className='flex justify-center'>
-            <Link to="/home"><button className='bg-[#D4AC54] 2xl:py-3 2xl:px-14 py-2.5 px-12 rounded-[5px] 2xl:text-[1em] text-[0.9em] text-white font-bold font-[sans-serif] mt-5 hover:opacity-75 transition-opacity duration-500 cursor-pointer mb-15'>BACK</button></Link>
-          </div>
-        </>
-      ):(
-        <>
-          <div className='flex justify-center mb-10 font-[sans-serif]'>
-            <div className='bg-[#13394A] text-center 2xl:pt-16 pt-13 2xl:h-137 2xl:w-200 md:w-180 w-120 h-130 rounded-[5px] '>
-              <h1 className='text-[#E0A02F] font-[sans-serif] text-3xl 2xl:text-4xl text-transform: uppercase font-bold mb-7'>Payment Summary</h1>
-              <hr className='text-amber-500 border w-100 md:w-170 mx-auto'/>
+          <hr className='text-amber-500 border w-100 md:w-170 mx-auto mb-7'/>
+          <p className='flex justify-start text-[#E0A02F] ms-10 2xl:ms-20 2xl:text-[1.2em] text-[1.1em] mb-7'>Payment Method:</p>
 
-              <div className='grid grid-cols-2 gap-x-10 md:gap-x-50 gap-y-4 font-bold text-[1.4em] mt-15 mb-15 font-[sans-serif]'>
-                <p className='text-[#E0A02F]'>Total:</p>
-                <p className='text-[#2EB631]'>₱ 150.00</p>
-                <p className='text-[#E0A02F]'>Time:</p>
-                <p className='text-[#FF0000]'>{paymentTable.session}</p>
+          <div className="flex flex-row justify-center gap-3 md:gap-10">
+            {/* 
+              Basically, "Object.keys" converts the keys of "paymentMethodAppearance" into an array.
+              Then, it maps through the array and returns JSX elements. React cannot read or render
+              plain JavaScript objects directly. The 'key' here is an identifier that corresponds to 
+              the 'btnKey', which is used to track the selected payment method.
+            */}
+            {Object.keys(paymentMethodAppearance).map((key) => (
+              <div
+                key={key}
+                onClick={() => handleSelectedMethod(key)}
+                className={`relative w-34 md:w-43 overflow-hidden rounded-[7px] transition-all duration-200 before:absolute before:bottom-0 before:left-0 before:right-0 before:top-0 before:m-auto before:h-0 before:w-0 before:rounded-sm before:duration-300 before:ease-out before:content-[''] before:bg-[var(--payment-method-bg)] hover:before:h-40 hover:before:w-43 hover:before:opacity-80  font-[sans-serif] font-bold cursor-pointer ${selectedMethod === key ? "bg-[var(--payment-method-bg)]" : "border-3 border-[var(--payment-method-border)]"} ${loading ? 'opacity-50 cursor-not-allowed' : ''}`}
+                style={{ "--payment-method-bg": paymentMethodAppearance[key].bgColor,
+                        "--payment-method-border": paymentMethodAppearance[key].bgColor
+                 }}
+              >
+                <img
+                  src={paymentMethodAppearance[key].img}
+                  alt={key}
+                  className="relative z-10 px-6 md:px-7"
+                />
               </div>
-
-              <hr className='text-amber-500 border w-100 md:w-170 mx-auto mb-7'/>
-              <p className='flex justify-start text-[#E0A02F] ms-10 2xl:ms-20 2xl:text-[1.2em] text-[1.1em] mb-7'>Payment Method:</p>
-
-              <div className="flex flex-row justify-center gap-3 md:gap-10">
-                {/* 
-                  Basically, "Object.keys" converts the keys of "paymentMethodAppearance" into an array.
-                  Then, it maps through the array and returns JSX elements. React cannot read or render
-                  plain JavaScript objects directly. The 'key' here is an identifier that corresponds to 
-                  the 'btnKey', which is used to track the selected payment method.
-                */}
-                {Object.keys(paymentMethodAppearance).map((key) => (
-                  <div
-                    key={key}
-                    onClick={() => handleSelectedMethod(key)}
-                    className={`relative w-34 md:w-43 overflow-hidden rounded-[7px] transition-all duration-200 before:absolute before:bottom-0 before:left-0 before:right-0 before:top-0 before:m-auto before:h-0 before:w-0 before:rounded-sm before:duration-300 before:ease-out before:content-[''] before:bg-[var(--payment-method-bg)] hover:before:h-40 hover:before:w-43 hover:before:opacity-80  font-[sans-serif] font-bold cursor-pointer ${selectedMethod === key ? "bg-[var(--payment-method-bg)]" : "border-3 border-[var(--payment-method-border)]"}`}
-                    style={{ "--payment-method-bg": paymentMethodAppearance[key].bgColor,
-                            "--payment-method-border": paymentMethodAppearance[key].bgColor
-                     }}
-                  >
-                    <img
-                      src={paymentMethodAppearance[key].img}
-                      alt={key}
-                      className="relative z-10 px-6 md:px-7"
-                    />
-                  </div>
-                ))}
-              </div>
-
-            </div>
+            ))}
           </div>
 
-          {isOpen && floatingWindow && (
-            <div 
-              className="fixed inset-0 backdrop-blur-md bg-black/20 transition-opacity duration-300 z-10"
-              style={{ opacity: isOpen ? 1 : 0 }}
-              onClick={closeFloatingWindow}
-              />
-          )}
+        </div>
+      </div>
 
-          <FloatingWindowContent
-            isOpen={isOpen}
-            show={floatingWindow}
-            selectedMethod={selectedMethod}
-            data={paymentMethodAppearance}
-            onClose={closeFloatingWindow}
-            tableID={tableID}
+      {isOpen && floatingWindow && (
+        <div 
+          className="fixed inset-0 backdrop-blur-md bg-black/20 transition-opacity duration-300 z-10"
+          style={{ opacity: isOpen ? 1 : 0 }}
+          onClick={closeFloatingWindow}
           />
-
-           <div className='flex flex-col md:flex-row justify-center items-center 2xl:gap-120 md:gap-111 mb-13 gap-5'>
-            <Link to="/home"><button className='bg-[#D4AC54] 2xl:py-3 2xl:px-14 py-2.5 px-12 rounded-[5px] 2xl:text-[1em] text-[0.9em] text-white font-bold font-[sans-serif] hover:opacity-75 transition-opacity duration-500 cursor-pointer uppercase'>Back</button></Link>
-
-            <button onClick={handleDoneButton} className='bg-[#D4AC54] 2xl:py-3 2xl:px-14 py-2.5 px-12 rounded-[5px] 2xl:text-[1em] text-[0.9em] text-white font-bold font-[sans-serif] hover:opacity-75 transition-opacity duration-500 cursor-pointer uppercase'>Done</button>
-           </div>
-        </>
       )}
+
+      <FloatingWindowContent
+        isOpen={isOpen}
+        show={floatingWindow}
+        selectedMethod={selectedMethod}
+        data={paymentMethodAppearance}
+        onClose={closeFloatingWindow}
+        paymentData={paymentData}
+        tableID={tableID}
+      />
+
+       <div className='flex flex-col md:flex-row justify-center items-center 2xl:gap-120 md:gap-111 mb-13 gap-5'>
+        <Link to="/home">
+          <button className='bg-[#D4AC54] 2xl:py-3 2xl:px-14 py-2.5 px-12 rounded-[5px] 2xl:text-[1em] text-[0.9em] text-white font-bold font-[sans-serif] hover:opacity-75 transition-opacity duration-500 cursor-pointer uppercase'>
+            Back
+          </button>
+        </Link>
+
+        <button 
+          onClick={handleDoneButton} 
+          disabled={!selectedMethod || loading}
+          className='bg-[#D4AC54] 2xl:py-3 2xl:px-14 py-2.5 px-12 rounded-[5px] 2xl:text-[1em] text-[0.9em] text-white font-bold font-[sans-serif] hover:opacity-75 transition-opacity duration-500 cursor-pointer uppercase disabled:opacity-50 disabled:cursor-not-allowed'
+        >
+          {loading ? 'Processing...' : 'Done'}
+        </button>
+       </div>
+
+      <PasswordModal
+        isOpen={showPasswordModal}
+        onClose={() => setShowPasswordModal(false)}
+        onVerify={handlePasswordVerified}
+        loading={loading}
+      />
     </>
   )
 }

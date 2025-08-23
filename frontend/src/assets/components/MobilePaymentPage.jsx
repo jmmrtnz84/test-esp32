@@ -1,0 +1,275 @@
+import React, { useState, useEffect } from 'react';
+
+const API_BASE_URL = 'http://192.168.1.6:5000';
+
+// Mock payment method components that look like the real apps
+function GCashPayment({ amount, onConfirm, onCancel }) {
+  return (
+    <div className="min-h-screen bg-blue-500 flex flex-col">
+      {/* Header */}
+      <div className="bg-blue-600 p-4 text-center">
+        <div className="text-white text-2xl font-bold mb-2">G)) GCash</div>
+        <div className="text-white text-lg">Confirmation</div>
+        <div className="text-white text-sm">(Simulation)</div>
+      </div>
+      
+      {/* Content */}
+      <div className="flex-1 bg-gray-100 p-6">
+        <div className="bg-white rounded-lg p-6 shadow-lg">
+          <div className="text-center mb-6">
+            <h2 className="text-xl font-semibold mb-4">You are about to pay</h2>
+            <div className="text-3xl font-bold mb-4">₱{amount}</div>
+            <p className="text-gray-600">Using your GCASH</p>
+          </div>
+          
+          <div className="space-y-4">
+            <button
+              onClick={onConfirm}
+              className="w-full bg-blue-500 text-white py-3 rounded-lg font-semibold text-lg hover:bg-blue-600 transition-colors"
+            >
+              Confirm
+            </button>
+            
+            <button
+              onClick={onCancel}
+              className="w-full bg-blue-500 text-white py-3 rounded-lg font-semibold text-lg hover:bg-blue-600 transition-colors"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MayaPayment({ amount, onConfirm, onCancel }) {
+  return (
+    <div className="min-h-screen bg-black flex flex-col">
+      {/* Header */}
+      <div className="bg-black p-4 text-center">
+        <div className="text-green-400 text-2xl font-bold mb-2">maya</div>
+        <div className="text-white text-lg">Confirmation</div>
+        <div className="text-white text-sm">(Simulation)</div>
+      </div>
+      
+      {/* Content */}
+      <div className="flex-1 bg-gray-100 p-6">
+        <div className="bg-white rounded-lg p-6 shadow-lg">
+          <div className="text-center mb-6">
+            <h2 className="text-xl font-semibold mb-4">You are about to pay</h2>
+            <div className="text-3xl font-bold mb-4">₱{amount}</div>
+            <p className="text-gray-600">Using your PAYMAYA</p>
+          </div>
+          
+          <div className="space-y-4">
+            <button
+              onClick={onConfirm}
+              className="w-full bg-green-500 text-white py-3 rounded-lg font-semibold text-lg hover:bg-green-600 transition-colors"
+            >
+              Confirm
+            </button>
+            
+            <button
+              onClick={onCancel}
+              className="w-full bg-green-500 text-white py-3 rounded-lg font-semibold text-lg hover:bg-green-600 transition-colors"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CashPayment({ amount, onConfirm, onCancel }) {
+  return (
+    <div className="min-h-screen bg-amber-500 flex flex-col">
+      {/* Header */}
+      <div className="bg-amber-600 p-4 text-center">
+        <div className="text-white text-2xl font-bold mb-2">💵 Cash</div>
+        <div className="text-white text-lg">Payment Confirmation</div>
+        <div className="text-white text-sm">(Simulation)</div>
+      </div>
+      
+      {/* Content */}
+      <div className="flex-1 bg-gray-100 p-6">
+        <div className="bg-white rounded-lg p-6 shadow-lg">
+          <div className="text-center mb-6">
+            <h2 className="text-xl font-semibold mb-4">Cash Payment</h2>
+            <div className="text-3xl font-bold mb-4">₱{amount}</div>
+            <p className="text-gray-600">Please hand over the cash to the operator</p>
+          </div>
+          
+          <div className="space-y-4">
+            <button
+              onClick={onConfirm}
+              className="w-full bg-amber-500 text-white py-3 rounded-lg font-semibold text-lg hover:bg-amber-600 transition-colors"
+            >
+              Confirm Payment Made
+            </button>
+            
+            <button
+              onClick={onCancel}
+              className="w-full bg-gray-500 text-white py-3 rounded-lg font-semibold text-lg hover:bg-gray-600 transition-colors"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MobilePaymentPage() {
+  const [paymentData, setPaymentData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [processing, setProcessing] = useState(false);
+  const [result, setResult] = useState(null);
+
+  // Get payment ID from URL path
+  const getPaymentId = () => {
+    const path = window.location.pathname;
+    const parts = path.split('/');
+    return parts[parts.length - 1]; // Last part of the URL
+  };
+
+  useEffect(() => {
+    fetchPaymentData();
+  }, []);
+
+  const fetchPaymentData = async () => {
+    try {
+      const paymentId = getPaymentId();
+      const response = await fetch(`${API_BASE_URL}/api/payment/${paymentId}`);
+      
+      if (response.ok) {
+        const data = await response.json();
+        setPaymentData(data);
+      } else {
+        setResult({ type: 'error', message: 'Payment not found' });
+      }
+    } catch (error) {
+      setResult({ type: 'error', message: 'Error loading payment' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAction = async (action) => {
+    setProcessing(true);
+    
+    try {
+      const paymentId = getPaymentId();
+      const response = await fetch(`${API_BASE_URL}/api/confirm-payment/${paymentId}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ action }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setResult({
+          type: action === 'confirm' ? 'success' : 'cancelled',
+          message: data.message
+        });
+      } else {
+        setResult({ type: 'error', message: 'Failed to process payment' });
+      }
+    } catch (error) {
+      setResult({ type: 'error', message: 'Network error' });
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  const handleConfirm = () => handleAction('confirm');
+  const handleCancel = () => handleAction('cancel');
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-800 flex items-center justify-center">
+        <div className="text-white text-xl">Loading payment...</div>
+      </div>
+    );
+  }
+
+  if (result) {
+    return (
+      <div className="min-h-screen bg-gray-800 flex items-center justify-center p-6">
+        <div className="bg-white rounded-lg p-8 max-w-md w-full text-center">
+          {result.type === 'success' && (
+            <>
+              <div className="text-6xl mb-4">✅</div>
+              <h2 className="text-2xl font-bold text-green-600 mb-4">Payment Confirmed!</h2>
+              <p className="text-gray-600 mb-6">Your payment has been processed successfully.</p>
+            </>
+          )}
+          
+          {result.type === 'cancelled' && (
+            <>
+              <div className="text-6xl mb-4">❌</div>
+              <h2 className="text-2xl font-bold text-red-600 mb-4">Payment Cancelled</h2>
+              <p className="text-gray-600 mb-6">The payment has been cancelled.</p>
+            </>
+          )}
+          
+          {result.type === 'error' && (
+            <>
+              <div className="text-6xl mb-4">⚠️</div>
+              <h2 className="text-2xl font-bold text-red-600 mb-4">Error</h2>
+              <p className="text-gray-600 mb-6">{result.message}</p>
+            </>
+          )}
+          
+          <button
+            onClick={() => window.close()}
+            className="bg-blue-500 text-white px-6 py-2 rounded-lg hover:bg-blue-600 transition-colors"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!paymentData) {
+    return (
+      <div className="min-h-screen bg-gray-800 flex items-center justify-center">
+        <div className="text-white text-xl">Payment not found</div>
+      </div>
+    );
+  }
+
+  // Render the appropriate payment method interface
+  const amount = `${paymentData.amount.toFixed(2)}`;
+  
+  if (processing) {
+    return (
+      <div className="min-h-screen bg-gray-800 flex items-center justify-center">
+        <div className="text-white text-xl">Processing payment...</div>
+      </div>
+    );
+  }
+
+  switch (paymentData.payment_method) {
+    case 'gcash':
+      return <GCashPayment amount={amount} onConfirm={handleConfirm} onCancel={handleCancel} />;
+    case 'maya':
+      return <MayaPayment amount={amount} onConfirm={handleConfirm} onCancel={handleCancel} />;
+    case 'cash':
+      return <CashPayment amount={amount} onConfirm={handleConfirm} onCancel={handleCancel} />;
+    default:
+      return (
+        <div className="min-h-screen bg-gray-800 flex items-center justify-center">
+          <div className="text-white text-xl">Unknown payment method</div>
+        </div>
+      );
+  }
+}
+
+export default MobilePaymentPage;

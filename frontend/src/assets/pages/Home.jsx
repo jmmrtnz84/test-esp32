@@ -1,23 +1,112 @@
 import RJLogo from '../images/RJ-Logo.png'
 import React, {useState, useEffect} from 'react'
-import TableContent from '../components/TableData';
-import { staticData } from '../components/StaticData';
+import TableContent from '../components/TableData'; 
 import LogoutButton from '../components/LogoutButton';
+
+const API_BASE_URL = 'http://192.168.1.6:5000';
 
 function Home () {
   const [tableData, setTableData] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchTables = async () => {
+    try {
+      console.log('Fetching tables...');
+      const response = await fetch(`${API_BASE_URL}/api/tables`);
+      if (response.ok) {
+        const data = await response.json();
+        console.log('Tables data received:', data);
+        setTableData(data);
+      } else {
+        console.error('Failed to fetch tables:', response.status, response.statusText);
+      }
+    } catch (error) {
+      console.error('Error fetching tables:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const startSession = async (tableId) => {
+    try {
+      console.log('Starting session for table:', tableId);
+      const response = await fetch(`${API_BASE_URL}/api/start-session`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ table_id: tableId }),
+        credentials: 'include'
+      });
+      
+      console.log('Start session response status:', response.status);
+      
+      if (response.ok) {
+        const result = await response.json();
+        console.log('Session started successfully:', result);
+        await fetchTables();
+      } else {
+        const error = await response.json();
+        console.error('Failed to start session:', error);
+      }
+    } catch (error) {
+      console.error('Error starting session:', error);
+    }
+  };
+
+  const endSession = async (tableId) => {
+    try {
+      console.log('Ending session for table:', tableId);
+      console.log('Request payload:', { table_id: tableId });
+      
+      const response = await fetch(`${API_BASE_URL}/api/end-session`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ table_id: tableId }),
+        credentials: 'include'
+      });
+      
+      console.log('End session response status:', response.status);
+      
+      if (response.ok) {
+        const result = await response.json();
+        console.log('Session ended successfully:', result);
+        await fetchTables();
+      } else {
+        const error = await response.json();
+        console.error('Failed to end session:', response.status, error);
+        alert(`Failed to end session: ${error.error || 'Unknown error'}`);
+      }
+    } catch (error) {
+      console.error('Error ending session:', error);
+      alert(`Network error: ${error.message}`);
+    }
+  };
 
   useEffect(() => {
-    setTableData(staticData);
+    fetchTables();
     document.title = "Dashboard";
+    
+    const interval = setInterval(fetchTables, 1000); // Update every second
+    return () => clearInterval(interval);
   }, []);
+
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center min-h-screen bg-slate-800">
+        <div className="text-white text-xl">Loading...</div>
+      </div>
+    );
+  }
 
   return(
     <>
       <header>
         <div className='flex justify-between pt-10 pb-3 px-15'>
           <div>
-            <img src={RJLogo} className='inline-block w-25 me-2'/>
+            <img src={RJLogo} className='inline-block w-25 me-2' alt="RJ Logo"/>
             <p className='inline-block text-white text-xl font-[sans-serif]'>Billiards</p>
           </div>
 
@@ -30,21 +119,20 @@ function Home () {
       </header>
 
       <section className='flex justify-center'>
-
         <div className='grid grid-cols-1 lg:grid-cols-2 gap-7'>
           {tableData.map((table) => (
             <TableContent
-              key={table.id} // Cannot use for assigning to the component. Exclusively for internal use
-              tableID = {table.id}
+              key={table.id}
+              tableID={table.id}
               name={table.name}
               time={table.session}
               status={table.status}
+              onStartSession={startSession}
+              onEndSession={endSession}
             />
           ))}
         </div>
-        
       </section>
-      
     </>
   )
 }
