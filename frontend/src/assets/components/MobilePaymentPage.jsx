@@ -59,7 +59,7 @@ function MayaPayment({ amount, onConfirm, onCancel }) {
           <div className="text-center mb-6">
             <h2 className="text-xl font-semibold mb-4">You are about to pay</h2>
             <div className="text-3xl font-bold mb-4">₱{amount}</div>
-            <p className="text-gray-600">Using your PAYMAYA</p>
+            <p className="text-gray-600">Using your MAYA</p>
           </div>
           
           <div className="space-y-4">

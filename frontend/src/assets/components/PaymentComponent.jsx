@@ -521,7 +521,6 @@ function PaymentContent({ tableID }) {
 
   // Extract session details - use backend data if available, otherwise calculate
   const getSessionDetails = () => {
-    // If we have detailed session data from backend, use it
     if (sessionData.sessionDetails) {
       return {
         total: sessionData.sessionDetails.total_amount,

@@ -22,7 +22,7 @@ def init_sessions_db():
     conn = get_db_connection()
     cursor = conn.cursor()
     
-    # Create sessions table
+    # Added additional duration_seconds column
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS sessions (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -30,6 +30,7 @@ def init_sessions_db():
         start_time DATETIME NOT NULL,
         end_time DATETIME,
         duration_minutes INTEGER,
+        duration_seconds INTEGER,
         total_amount DECIMAL(10,2),
         payment_method TEXT,
         status TEXT DEFAULT 'active',
@@ -61,8 +62,7 @@ def get_tables():
                 
                 # Check if session is ended (waiting for payment)
                 if session_data.get('status') == 'ended':
-                    duration_minutes = session_data['duration_minutes']
-                    table_data['session'] = format_duration(duration_minutes)
+                    table_data['session'] = session_data.get('session_time', '0:00:00')
                     table_data['status'] = 'Done'  # This will show the READY indicator
                 else:
                     # Session is still active
@@ -76,7 +76,7 @@ def get_tables():
         
         # Only log when there are active sessions (less spam)
         if active_sessions:
-            print(f"DEBUG: Active sessions: {active_sessions}")
+            print(f"DEBUG: Active sessions: {list(active_sessions.keys())}")
         return jsonify(tables)
     except Exception as e:
         print(f"ERROR in get_tables: {e}")
@@ -87,7 +87,7 @@ def start_session():
     """Start a new session for a table"""
     try:
         data = request.get_json()
-        print(f"DEBUG: Start session request data: {data}")  # Debug line
+        print(f"DEBUG: Start session request data: {data}")
         
         table_id = data.get('table_id')
         
@@ -104,10 +104,11 @@ def start_session():
         start_time = datetime.now()
         active_sessions[table_id] = {
             'start_time': start_time,
-            'table_id': table_id
+            'table_id': table_id,
+            'status': 'active'  # Add explicit status
         }
         
-        print(f"DEBUG: Session started for table {table_id}. Active sessions: {active_sessions}")
+        print(f"DEBUG: Session started for table {table_id}. Active sessions: {list(active_sessions.keys())}")
         
         return jsonify({
             'message': 'Session started successfully',
@@ -123,7 +124,7 @@ def end_session():
     """End an active session for a table"""
     try:
         data = request.get_json()
-        print(f"DEBUG: End session request data: {data}")  # Debug line
+        print(f"DEBUG: End session request data: {data}")
         
         table_id = data.get('table_id')
         
@@ -133,7 +134,7 @@ def end_session():
         # Convert to int if it's a string
         table_id = int(table_id)
         
-        print(f"DEBUG: Looking for table_id {table_id} in active_sessions: {active_sessions}")
+        print(f"DEBUG: Looking for table_id {table_id} in active_sessions: {list(active_sessions.keys())}")
         
         if table_id not in active_sessions:
             return jsonify({'error': 'No active session for this table'}), 400
@@ -141,28 +142,48 @@ def end_session():
         # Calculate session details
         session_data = active_sessions[table_id]
         end_time = datetime.now()
-        duration = end_time - session_data['start_time']
-        duration_minutes = int(duration.total_seconds() / 60)
+        start_time = session_data['start_time']
         
-        # Calculate total amount based on pricing logic
-        total_amount = calculate_price(duration_minutes)
+        # Calculate duration
+        duration = end_time - start_time
+        duration_seconds = int(duration.total_seconds())
+        duration_minutes = duration_seconds // 60
+
+        billing_duration_minutes = max(duration_minutes, 1)
+
+        total_amount = calculate_price(billing_duration_minutes)
         
-        # Store session data for payment
+        # Format the actual session time string for display
+        hours = duration_seconds // 3600
+        minutes = (duration_seconds % 3600) // 60
+        seconds = duration_seconds % 60
+        session_time_string = f"{hours}:{minutes:02d}:{seconds:02d}"
+        
+        # Store session data for payment - IMPORTANT: Keep all the data
         active_sessions[table_id].update({
             'end_time': end_time,
-            'duration_minutes': duration_minutes,
+            'duration_minutes': billing_duration_minutes,  # For billing
+            'actual_duration_seconds': duration_seconds,    # For display
             'total_amount': total_amount,
-            'status': 'ended'
+            'status': 'ended',
+            'session_time': session_time_string  # Store actual formatted time
         })
         
-        print(f"DEBUG: Session ended for table {table_id}. Updated session data: {active_sessions[table_id]}")
+        print(f"DEBUG: Session ended for table {table_id}.")
+        print(f"DEBUG: Start time: {start_time}")
+        print(f"DEBUG: End time: {end_time}")
+        print(f"DEBUG: Actual duration: {duration_seconds} seconds")
+        print(f"DEBUG: Billing duration: {billing_duration_minutes} minutes")
+        print(f"DEBUG: Total amount: {total_amount}")
+        print(f"DEBUG: Session time string: {session_time_string}")
+        print(f"DEBUG: Updated session data: {active_sessions[table_id]}")
         
         return jsonify({
             'message': 'Session ended successfully',
             'table_id': table_id,
-            'duration_minutes': duration_minutes,
+            'duration_minutes': billing_duration_minutes,
             'total_amount': total_amount,
-            'session_time': format_duration(duration_minutes)
+            'session_time': session_time_string
         })
         
     except Exception as e:
@@ -172,16 +193,20 @@ def end_session():
         return jsonify({'error': str(e)}), 500
 
 def calculate_price(duration_minutes):
-    """Calculate price based on the pricing logic"""
-    # Base price: 150 pesos for the first hour
+    """Calculate price based on the corrected pricing logic"""
+    # Base price: 150 pesos for the first 70 minutes (60:00 to 69:59)
     base_price = 150.0
     
-    if duration_minutes <= 60:
+    if duration_minutes < 70:  # 0 to 69 minutes and 59 seconds
         return base_price
     
-    # After 1 hour, charge 25 pesos for every 10 minutes
-    extra_minutes = duration_minutes - 60
-    extra_periods = (extra_minutes + 9) // 10  # Round up to nearest 10 minutes
+    # After 70 minutes, charge 25 pesos for every 10-minute block
+    # 70-79 minutes = +25 (175 total)
+    # 80-89 minutes = +50 (200 total)
+    # 90-99 minutes = +75 (225 total), etc.
+    
+    extra_minutes = duration_minutes - 70
+    extra_periods = (extra_minutes // 10) + 1  # Number of complete 10-minute blocks
     extra_charge = extra_periods * 25.0
     
     return base_price + extra_charge
@@ -224,8 +249,10 @@ def create_payment():
             'status': 'pending',
             'created_at': datetime.now(),
             'duration': session_data['duration_minutes'],
-            'session_time': format_duration(session_data['duration_minutes'])
+            'session_time': session_data.get('session_time', format_duration(session_data['duration_minutes']))
         }
+        
+        print(f"DEBUG: Payment created - ID: {payment_id}, Amount: {session_data['total_amount']}, Duration: {session_data['duration_minutes']} mins")
         
         return jsonify({
             'payment_id': payment_id,
@@ -311,15 +338,19 @@ def finalize_payment():
         cursor = conn.cursor()
         
         session_data = active_sessions[table_id]
+        
+        duration_seconds = session_data.get('actual_duration_seconds', session_data['duration_minutes'] * 60)
+        
         cursor.execute("""
             INSERT INTO sessions (table_id, start_time, end_time, duration_minutes, 
-                                total_amount, payment_method, status)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+                                duration_seconds, total_amount, payment_method, status)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             table_id,
             session_data['start_time'],
             session_data['end_time'],
             session_data['duration_minutes'],
+            duration_seconds,
             session_data['total_amount'],
             payment['payment_method'],
             'completed'
@@ -327,6 +358,8 @@ def finalize_payment():
         
         conn.commit()
         conn.close()
+        
+        print(f"DEBUG: Session saved to database for table {table_id}")
         
         # Clean up
         del active_sessions[table_id]
@@ -341,22 +374,34 @@ def finalize_payment():
 def get_session_details(table_id):
     """Get detailed session information for a specific table"""
     try:
+        print(f"DEBUG: get_session_details called for table {table_id}")
+        print(f"DEBUG: Current active_sessions: {active_sessions}")
+        
         if table_id not in active_sessions:
+            print(f"DEBUG: No session found for table {table_id}")
             return jsonify({'error': 'No active session for this table'}), 404
         
         session_data = active_sessions[table_id]
+        print(f"DEBUG: Session data found: {session_data}")
         
-        return jsonify({
+        # Prepare response data
+        response_data = {
             'table_id': table_id,
             'start_time': session_data['start_time'].isoformat(),
             'end_time': session_data.get('end_time').isoformat() if session_data.get('end_time') else None,
             'duration_minutes': session_data.get('duration_minutes', 0),
             'total_amount': session_data.get('total_amount', 0),
             'status': session_data.get('status', 'active'),
-            'session_time': format_duration(session_data.get('duration_minutes', 0)) if session_data.get('duration_minutes') else '0:00:00'
-        })
+            'session_time': session_data.get('session_time', format_duration(session_data.get('duration_minutes', 0)))
+        }
+        
+        print(f"DEBUG: Returning session details: {response_data}")
+        return jsonify(response_data)
+        
     except Exception as e:
         print(f"ERROR in get_session_details: {e}")
+        import traceback
+        traceback.print_exc()
         return jsonify({'error': str(e)}), 500
     
 @sessions_bp.route('/api/sessions/<int:table_id>', methods=['GET'])
@@ -366,13 +411,13 @@ def get_individual_sessions(table_id):
         conn = get_db_connection()
         cursor = conn.cursor()
         
-        # Get individual session records with all details
         cursor.execute("""
             SELECT id,
                    table_id,
                    start_time,
                    end_time,
                    duration_minutes,
+                   duration_seconds,
                    total_amount,
                    payment_method,
                    status,
@@ -394,6 +439,7 @@ def get_individual_sessions(table_id):
                 'start_time': session['start_time'],
                 'end_time': session['end_time'],
                 'duration_minutes': session['duration_minutes'],
+                'duration_seconds': session['duration_seconds'],
                 'total_amount': float(session['total_amount']) if session['total_amount'] else 0,
                 'payment_method': session['payment_method'],
                 'status': session['status'],

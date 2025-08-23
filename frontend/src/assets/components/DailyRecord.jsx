@@ -39,11 +39,25 @@ function DailyTable({ tableID }) {
     }
   };
 
-  const formatTime = (minutes) => {
-    if (!minutes) return '0h 0m';
-    const hours = Math.floor(minutes / 60);
-    const mins = minutes % 60;
-    return `${hours}h ${mins}m`;
+  const formatTimeToHMS = (session) => {
+    // Use actual duration_seconds if available, otherwise fall back to duration_minutes
+    let totalSeconds;
+    
+    if (session.duration_seconds && session.duration_seconds > 0) {
+      totalSeconds = session.duration_seconds;
+    } else if (session.duration_minutes && session.duration_minutes > 0) {
+      // Only use duration_minutes as fallback if duration_seconds is not available
+      totalSeconds = session.duration_minutes * 60;
+    } else {
+      return '00:00:00';
+    }
+    
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    
+    // Format as HH:MM:SS
+    return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
   };
 
   const formatDate = (dateString) => {
@@ -104,7 +118,7 @@ function DailyTable({ tableID }) {
                 sessionsData.map((session, index) => (
                   <tr key={session.id || index}>
                     <td className="py-6 rounded-tl-md rounded-bl-md border-2 border-[#D4AC54] border-r-0">
-                      {formatTime(session.duration_minutes)}
+                      {formatTimeToHMS(session)}
                     </td>
                     <td className="py-6 border-2 border-[#D4AC54] border-l-0 border-r-0">
                       ₱ {(session.total_amount || 0).toFixed(2)}
