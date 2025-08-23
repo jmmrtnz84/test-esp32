@@ -3,6 +3,7 @@ import RJLogo from '../images/RJ-Logo.png'
 import { Link, useNavigate } from 'react-router-dom';
 import LoginWallpaper from '../images/LoginWallpaper.png'
 import AdminChoiceModal from '../components/AdminChoiceModal';
+import { API_ENDPOINT } from '../utils/config';
 
 function Login() {
   const [credentials, setCredentials] = useState({
@@ -23,7 +24,7 @@ function Login() {
 
   const checkAuth = async () => {
     try {
-      const response = await fetch('http://localhost:5000/api/check-auth', {
+      const response = await fetch(`${API_ENDPOINT}/check-auth`, {
         credentials: 'include'
       });
       const data = await response.json();
@@ -61,7 +62,7 @@ function Login() {
     setError('');
 
     try {
-      const response = await fetch('http://localhost:5000/api/login', {
+     const response = await fetch(`${API_ENDPOINT}/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

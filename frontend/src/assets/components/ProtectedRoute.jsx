@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
+import { API_ENDPOINT } from '../utils/config';
 
 const ProtectedRoute = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(null); // null = checking, true/false = result
@@ -11,7 +12,7 @@ const ProtectedRoute = ({ children }) => {
 
   const checkAuthentication = async () => {
     try {
-      const response = await fetch('http://localhost:5000/api/check-auth', {
+      const response = await fetch(`${API_ENDPOINT}/check-auth`, {
         credentials: 'include',
       });
       const data = await response.json();
