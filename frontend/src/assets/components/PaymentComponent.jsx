@@ -2,8 +2,6 @@ import { useNavigate, Link } from 'react-router-dom';
 import GCash from '../images/GCash.png'
 import Maya from '../images/Maya.png'
 import Cash from '../images/Cash.png'
-import GCashQR from '../images/TemporaryGCashQRCode.png'
-import MayaQR from '../images/TemporaryMayaQRCode.png'
 import RJLogo from '../images/RJ-Logo.png'
 import './Components.css'
 import { useState, useEffect } from 'react';
