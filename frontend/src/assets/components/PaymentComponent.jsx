@@ -65,36 +65,39 @@ function PasswordModal({ isOpen, onClose, onVerify, loading }) {
 
   return (
     <div className="fixed inset-0 backdrop-blur-md bg-black/50 flex items-center justify-center z-50">
-      <div className="bg-[#13394A] p-6 rounded-lg border-2 border-[#E0A02F] max-w-md w-full mx-4">
-        <h2 className="text-[#E0A02F] text-xl font-bold mb-4">Enter Password</h2>
-        <div>
+      <div className="bg-[#13394A] px-10 py-8 rounded-lg max-w-md w-full mx-4">
+
+        <div className="flex justify-end">
+          <i onClick={onClose} className="fa-solid fa-xmark 2xl:text-4xl text-3xl mb-3 text-[#E0A02F] hover:scale-120 transition-transform duration-300 cursor-pointer"></i>
+        </div>
+
+        <div className='flex flex-col items-center gap-y-5'>    
+          <img src={RJLogo} className='w-35 border-2 border-[#E0A02F] rounded-[50%] p-5'/>
+          <p className="text-white mb-7 font-[sans-serif] text-[0.9em]">Kindly enter the password to record this payment.</p>
+        </div>   
+
+        <div className='flex gap-x-3'>
           <input
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="Enter your password"
-            className="w-full p-3 rounded bg-[#082137] text-white border border-[#E0A02F] focus:outline-none focus:border-[#D4AC54]"
+            placeholder="Password"
+            className="w-full py-3 px-4 rounded bg-[#082137] text-white border border-[#E0A02F] focus:outline-none focus:border-[#D4AC54]"
             disabled={loading}
             onKeyPress={(e) => e.key === 'Enter' && handleSubmit(e)}
           />
-          {error && <p className="text-red-400 text-sm mt-2">{error}</p>}
-          <div className="flex gap-3 mt-4">
             <button
               onClick={handleSubmit}
               disabled={loading}
-              className="bg-[#2EB631] hover:bg-green-700 text-white px-4 py-2 rounded font-bold flex-1 disabled:opacity-50"
+              className="bg-[#D4AC54] hover:opacity-85 transition-all duration-300 cursor-pointer text-white px-7 rounded font-bold disabled:opacity-50"
             >
               {loading ? 'Verifying...' : 'Verify'}
             </button>
-            <button
-              onClick={onClose}
-              disabled={loading}
-              className="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded font-bold flex-1"
-            >
-              Cancel
-            </button>
-          </div>
         </div>
+
+        <p className="text-red-400 text-sm mt-2 font-[sans-serif] ms-0.5">{error}</p>
+
+        <h1 className='uppercase font-[sans-serif] text-red-400 font-bold text-center mt-8'>Security Verification Required</h1>
       </div>
     </div>
   );
