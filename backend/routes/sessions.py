@@ -4,8 +4,10 @@ from werkzeug.security import check_password_hash
 import sqlite3
 import uuid
 import os
+import pytz
 
 sessions_bp = Blueprint('sessions', __name__)
+ph_tz = pytz.timezone('Asia/Manila')
 
 # In-memory storage for active sessions and payments
 active_sessions = {}
@@ -357,10 +359,13 @@ def finalize_payment():
         
         duration_seconds = session_data.get('actual_duration_seconds', session_data['duration_minutes'] * 60)
         
+        # Get current time in Philippine timezone
+        local_now = datetime.now(ph_tz)
+        
         cursor.execute("""
             INSERT INTO sessions (table_id, start_time, end_time, duration_minutes, 
-                                duration_seconds, total_amount, payment_method, status)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                                duration_seconds, total_amount, payment_method, status, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             table_id,
             session_data['start_time'],
@@ -369,7 +374,8 @@ def finalize_payment():
             duration_seconds,
             session_data['total_amount'],
             payment['payment_method'],
-            'completed'
+            'completed',
+            local_now.strftime('%Y-%m-%d %H:%M:%S')  # Format as string for SQLite
         ))
         
         conn.commit()

@@ -59,13 +59,25 @@ function DailyTable({ tableID }) {
     return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
   };
 
-  const formatDate = (dateString) => {
+  const formatDateTime = (dateString) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', { 
+    
+    // Format date as MM/DD/YYYY in local timezone
+    const formattedDate = date.toLocaleDateString('en-US', { 
       month: '2-digit', 
       day: '2-digit', 
-      year: 'numeric' 
+      year: 'numeric'
     });
+    
+    // Format time in 24-hour format (HH:MM:SS) in local timezone
+    const formattedTime = date.toLocaleTimeString('en-US', {
+      hour12: false,
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit'
+    });
+    
+    return `${formattedDate} | ${formattedTime}`;
   };
 
   const formatPaymentMethod = (method) => {
@@ -104,7 +116,7 @@ function DailyTable({ tableID }) {
                 <th className="px-20 py-6 rounded-tl-md rounded-bl-md">Time Played</th>
                 <th className="px-20 py-6">Price</th>
                 <th className="px-20 py-6">Mode of Payment</th>
-                <th className="px-20 py-6 rounded-tr-md rounded-br-md">Date of Payment</th>
+                <th className="px-20 py-6 rounded-tr-md rounded-br-md">Payment Timestamp</th>
               </tr>
             </thead>
 
@@ -126,7 +138,7 @@ function DailyTable({ tableID }) {
                       {formatPaymentMethod(session.payment_method)}
                     </td>
                     <td className="py-6 rounded-tr-md rounded-br-md border-2 border-[#D4AC54] border-l-0">
-                      {formatDate(session.created_at)}
+                      {formatDateTime(session.created_at)}
                     </td>
                   </tr>
                 ))
