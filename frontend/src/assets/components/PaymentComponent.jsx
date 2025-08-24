@@ -8,17 +8,22 @@ import { useState, useEffect } from 'react';
 import { API_BASE_URL } from '../utils/config';
 
 // QR Code component using a simple library approach
-function QRCodeDisplay({ value, size = 200 }) {
+function QRCodeDisplay({ value, selectedMethod, size = 200 }) {
+  const method = selectedMethod?.toLowerCase();
   return (
     <div className="flex flex-col items-center p-4">
       <div 
-        className="bg-white p-4 rounded-lg shadow-lg"
-        style={{ width: size + 32, height: size + 32 }}
+        className={`p-4 rounded-lg shadow-lg ${
+                      method === 'gcash' ? 'bg-blue-500' :
+                      method === 'maya' ? 'bg-[#2EB631]' :
+                      'bg-white'
+        }`}
+        style={{ width: size + 70, height: size + 70 }}
       >
         <img 
           src={`https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(value)}`}
           alt="QR Code"
-          className="w-full h-full"
+          className="w-full h-full rounded-lg bg-white p-2"
         />
       </div>
       <p className="text-white text-sm mt-2 text-center">Scan to pay with your mobile device</p>
@@ -153,11 +158,15 @@ function FloatingWindowContent({ isOpen, show, selectedMethod, data, onClose, pa
                   {/* Use dynamic QR code for GCash */}
                   {paymentData && (
                     <div className="mb-7">
-                      <QRCodeDisplay value={getPaymentUrl()} size={150} />
+                      <QRCodeDisplay 
+                        value={getPaymentUrl()} 
+                        size={150} 
+                        selectedMethod={selectedMethod} 
+                      />
                     </div>
                   )}
 
-                  <div className='text-[0.9em] md:text-xl 2xl:mb-14 mb-8'>
+                  <div className='text-[0.9em] md:text-xl mb-8'>
                     <i className="relative fa-solid fa-qrcode inline-block text-white bg-blue-500 rounded-[7px] py-3 px-4 z-10"></i>
                     <p className='relative -ms-2.5 inline-block py-2 px-4 bg-white rounded-[7px] text-black'>
                       {paymentStatus === 'pending' ? 'Scan Me' : 
@@ -167,7 +176,7 @@ function FloatingWindowContent({ isOpen, show, selectedMethod, data, onClose, pa
                   </div>
 
                   {/* Payment status indicator */}
-                  <div className="mb-4">
+                  <div>
                     {paymentStatus === 'pending' && (
                       <p className="text-yellow-400 text-sm">Waiting for payment confirmation...</p>
                     )}
@@ -180,7 +189,7 @@ function FloatingWindowContent({ isOpen, show, selectedMethod, data, onClose, pa
                   </div>
                 </div>
 
-                <div className='flex flex-col items-center justify-center mt-7 md:mt-0'>
+                <div className='flex flex-col items-center justify-center mt-7'>
                   <p className='text-[#E0A02F] font-serif text-lg 2xl:text-3xl md:text-2xl'>Great Aim, Smooth Game. Thanks Again!</p>
                 </div>
               </>
@@ -193,11 +202,15 @@ function FloatingWindowContent({ isOpen, show, selectedMethod, data, onClose, pa
                     {/* Use dynamic QR code for Maya */}
                     {paymentData && (
                       <div className="mb-7">
-                        <QRCodeDisplay value={getPaymentUrl()} size={150} />
+                        <QRCodeDisplay 
+                          value={getPaymentUrl()} 
+                          size={150} 
+                          selectedMethod={selectedMethod} 
+                        />
                       </div>
                     )}
 
-                    <div className='text-[0.9em] md:text-xl 2xl:mb-14 mb-8'>
+                    <div className='text-[0.9em] md:text-xl mb-8'>
                       <i className="relative fa-solid fa-qrcode inline-block text-white bg-[#2EB631] rounded-[7px] py-3 px-4 z-10"></i>
                       <p className='relative -ms-2.5 inline-block py-2 px-4 bg-white rounded-[7px] text-black'>
                         {paymentStatus === 'pending' ? 'Scan Me' : 
@@ -207,7 +220,7 @@ function FloatingWindowContent({ isOpen, show, selectedMethod, data, onClose, pa
                     </div>
 
                     {/* Payment status indicator */}
-                    <div className="mb-4">
+                    <div>
                       {paymentStatus === 'pending' && (
                         <p className="text-yellow-400 text-sm">Waiting for payment confirmation...</p>
                       )}
@@ -220,7 +233,7 @@ function FloatingWindowContent({ isOpen, show, selectedMethod, data, onClose, pa
                     </div>
                   </div>
 
-                  <div className='flex flex-col items-center justify-center mt-7 md:mt-0'>
+                  <div className='flex flex-col items-center justify-center mt-7'>
                     <p className='text-[#E0A02F] font-serif text-lg 2xl:text-3xl md:text-2xl'>Great Aim, Smooth Game. Thanks Again!</p>
                   </div>
                 </>
