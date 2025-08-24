@@ -267,12 +267,11 @@ function PaymentContent({ tableID }) {
   const [paymentData, setPaymentData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [confirmedPaymentMethod, setConfirmedPaymentMethod] = useState(null); // Track confirmed method
+  const [confirmedPaymentMethod, setConfirmedPaymentMethod] = useState(null);
+  const [hasRestoredState, setHasRestoredState] = useState(false);
 
-  // Responsible for handling the state of floating window. Whether it is open or not.
+  // Responsible for handling the state of floating window
   const [isOpen, setIsOpen] = useState(false);
-
-  // Responsible for rendering the floating window. By default is false (closed.)
   const [floatingWindow, setFloatingWindow] = useState(false);
 
   // This object handles the data of payment method. 
@@ -305,6 +304,60 @@ function PaymentContent({ tableID }) {
     const interval = setInterval(fetchSessionData, 2000);
     return () => clearInterval(interval);
   }, [tableID]);
+
+  // SIMPLIFIED: Restore UI state when confirmed method is detected
+  useEffect(() => {
+    if (confirmedPaymentMethod && !hasRestoredState && !selectedMethod && sessionData) {
+      console.log('Restoring UI state for confirmed method:', confirmedPaymentMethod);
+      
+      // Restore the selected method
+      setSelectedMethod(confirmedPaymentMethod);
+      
+      // Create payment data by calling the backend (which will handle confirmed payments properly)
+      createPaymentForMethod(confirmedPaymentMethod, true);
+      
+      setHasRestoredState(true);
+    }
+  }, [confirmedPaymentMethod, hasRestoredState, selectedMethod, sessionData]);
+
+  // SIMPLIFIED: Single function to create payment for any method
+  const createPaymentForMethod = async (method, isRestoration = false) => {
+    try {
+      console.log(`Creating payment for method: ${method}${isRestoration ? ' (restoration)' : ''}`);
+      
+      const response = await fetch(`${API_BASE_URL}/api/create-payment`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          table_id: Number(tableID),
+          payment_method: method,
+        }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        console.log('Payment entry created:', data);
+        setPaymentData(data);
+        
+        // Only show QR modal for new digital payments (not restorations or already confirmed)
+        if (!isRestoration && method !== 'cash' && !data.already_confirmed) {
+          setFloatingWindow(true);
+          setTimeout(() => setIsOpen(true), 10);
+        }
+        
+        return data;
+      } else {
+        const errorData = await response.json();
+        console.error('Failed to create payment:', errorData);
+        throw new Error(errorData.error || 'Failed to create payment');
+      }
+    } catch (error) {
+      console.error('Error creating payment:', error);
+      throw error;
+    }
+  };
 
   const fetchSessionData = async () => {
     try {
@@ -365,11 +418,6 @@ function PaymentContent({ tableID }) {
     }
   };
 
-  // This event handler is responsible for selecting the payment method and displaying the fw.
-  // "btnKey" is the identifier of the button clicked. It is passed later in rendering the buttons.
-  // "setFloatingWindow" is set to true, meaning the Window will be displayed.
-  // "setIsOpen" is set to true, meaning the state of floating window is open.
-  // setTimeout was declared to include animation while opening the floating window.
   const handleSelectedMethod = async (btnKey) => {
     console.log('Payment method selected:', btnKey);
     
@@ -383,50 +431,42 @@ function PaymentContent({ tableID }) {
     setLoading(true);
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/create-payment`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          table_id: Number(tableID),
-          payment_method: btnKey,
-        }),
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        console.log('Payment created:', data);
-        setPaymentData(data);
-        setFloatingWindow(true);
-        setTimeout(() => setIsOpen(true), 10)
-      } else {
-        const errorData = await response.json();
-        console.error('Failed to create payment:', errorData);
-        // Handle restriction error from backend
-        if (errorData.error && errorData.error.includes('already confirmed')) {
-          alert(errorData.error);
-        } else {
-          alert(`Failed to create payment: ${errorData.error || 'Unknown error'}`);
-        }
-      }
+      await createPaymentForMethod(btnKey);
     } catch (error) {
-      console.error('Error creating payment:', error);
-      alert('Network error creating payment');
+      if (error.message && error.message.includes('already confirmed')) {
+        alert(error.message);
+      } else {
+        alert(`Failed to create payment: ${error.message || 'Unknown error'}`);
+      }
     } finally {
       setLoading(false);
     }
   };
 
   // This event handler is responsible for closing the floating window.
-  // "setFloatingWindow" is set to false, meaning the Window will be closed.
-  // "setIsOpen" is set to false, meaning the state of floating window is closed.
   const closeFloatingWindow = () => {
     setIsOpen(false);
     setTimeout(() => setFloatingWindow(false), 300)
   };
 
   const handleDoneButton = () => {
+    // Check if payment is ready to be finalized
+    const canFinalize = selectedMethod && paymentData && (
+      selectedMethod === 'cash' || // Cash payments are always ready
+      confirmedPaymentMethod === selectedMethod // Digital payment is confirmed
+    );
+
+    if (!canFinalize) {
+      if (selectedMethod && selectedMethod !== 'cash') {
+        alert('Please confirm the payment using your mobile device first.');
+      } else if (!paymentData) {
+        alert('Payment data not ready. Please try selecting the payment method again.');
+      } else {
+        alert('Please select a payment method first.');
+      }
+      return;
+    }
+
     setShowPasswordModal(true);
   };
 
@@ -435,25 +475,33 @@ function PaymentContent({ tableID }) {
     setLoading(true);
 
     try {
-      // For cash payments, we need to confirm the payment first
+      // For cash payments, we need to confirm the payment first if it's still pending
       if (selectedMethod === 'cash' && paymentData) {
-        console.log('Confirming cash payment first...');
-        const confirmResponse = await fetch(`${API_BASE_URL}/api/confirm-payment/${paymentData.payment_id}`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ action: 'confirm' }),
-        });
+        // Check if payment needs to be confirmed first
+        const paymentCheckResponse = await fetch(`${API_BASE_URL}/api/payment/${paymentData.payment_id}`);
+        if (paymentCheckResponse.ok) {
+          const paymentCheck = await paymentCheckResponse.json();
+          
+          if (paymentCheck.status === 'pending') {
+            console.log('Confirming cash payment first...');
+            const confirmResponse = await fetch(`${API_BASE_URL}/api/confirm-payment/${paymentData.payment_id}`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({ action: 'confirm' }),
+            });
 
-        if (!confirmResponse.ok) {
-          const errorData = await confirmResponse.json();
-          alert(`Failed to confirm cash payment: ${errorData.error || 'Unknown error'}`);
-          setLoading(false);
-          return;
+            if (!confirmResponse.ok) {
+              const errorData = await confirmResponse.json();
+              alert(`Failed to confirm cash payment: ${errorData.error || 'Unknown error'}`);
+              setLoading(false);
+              return;
+            }
+            
+            console.log('Cash payment confirmed, proceeding to finalize...');
+          }
         }
-        
-        console.log('Cash payment confirmed, proceeding to finalize...');
       }
 
       // Now finalize the payment
@@ -482,6 +530,16 @@ function PaymentContent({ tableID }) {
     } finally {
       setLoading(false);
     }
+  };
+
+  const isDoneButtonEnabled = () => {
+    if (!selectedMethod || loading || !paymentData) return false;
+    
+    // For cash payments, always allow if selected and paymentData exists
+    if (selectedMethod === 'cash') return true;
+    
+    // For digital payments, only allow if confirmed
+    return confirmedPaymentMethod === selectedMethod;
   };
 
   // Show loading state
@@ -625,12 +683,6 @@ function PaymentContent({ tableID }) {
           <p className='flex justify-start text-[#E0A02F] ms-10 2xl:ms-20 2xl:text-[1.2em] text-[1.1em] mb-10'>Payment Method:</p>
 
           <div className="flex flex-row justify-center gap-3 md:gap-10">
-            {/* 
-              Basically, "Object.keys" converts the keys of "paymentMethodAppearance" into an array.
-              Then, it maps through the array and returns JSX elements. React cannot read or render
-              plain JavaScript objects directly. The 'key' here is an identifier that corresponds to 
-              the 'btnKey', which is used to track the selected payment method.
-            */}
             {Object.keys(paymentMethodAppearance).map((key) => {
               const isDisabled = isPaymentMethodDisabled(key);
               const isConfirmed = confirmedPaymentMethod === key;
@@ -699,9 +751,7 @@ function PaymentContent({ tableID }) {
 
         <button 
           onClick={handleDoneButton} 
-          disabled={!selectedMethod || 
-                    loading || 
-                    (selectedMethod !== 'cash' && !confirmedPaymentMethod)}
+          disabled={!isDoneButtonEnabled()}
           className='bg-[#D4AC54] 2xl:py-3 2xl:px-14 py-2.5 px-12 rounded-[5px] 2xl:text-[1em] text-[0.9em] text-white font-bold font-[sans-serif] hover:opacity-75 transition-opacity duration-500 cursor-pointer uppercase disabled:opacity-50 disabled:cursor-not-allowed'
         >
           {loading ? 'Processing...' : 'Done'}

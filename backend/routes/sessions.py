@@ -248,7 +248,34 @@ def create_payment():
                 'error': f'Payment method already confirmed as {confirmed_method.upper()}. Cannot change payment method.'
             }), 400
         
-        # Generate unique payment ID
+        # IMPROVED: If the same method is already confirmed, create a real payment entry
+        if confirmed_method == payment_method and payment_method in ['gcash', 'maya']:
+            print(f"DEBUG: Payment method {payment_method} already confirmed for table {table_id}, creating confirmed payment entry")
+            
+            # Generate unique payment ID for the confirmed payment
+            payment_id = str(uuid.uuid4())
+            
+            # Store payment data with confirmed status
+            payment_data[payment_id] = {
+                'id': payment_id,
+                'table_id': table_id,
+                'amount': session_data['total_amount'],
+                'payment_method': payment_method,
+                'status': 'confirmed',  # Already confirmed
+                'created_at': datetime.now(),
+                'confirmed_at': datetime.now(),  # Mark as confirmed
+                'duration': session_data['duration_minutes'],
+                'session_time': session_data.get('session_time', format_duration(session_data['duration_minutes']))
+            }
+            
+            return jsonify({
+                'payment_id': payment_id,
+                'amount': session_data['total_amount'],
+                'table_id': table_id,
+                'already_confirmed': True  # Flag to indicate this is already confirmed
+            })
+        
+        # Generate unique payment ID for new payments
         payment_id = str(uuid.uuid4())
         
         # Store payment data
