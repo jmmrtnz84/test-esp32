@@ -77,7 +77,7 @@ function PasswordModal({ isOpen, onClose, onVerify, loading }) {
           <p className="text-white mb-7 font-[sans-serif] text-[0.9em]">Kindly enter the password to record this payment.</p>
         </div>   
 
-        <div className='flex gap-x-3'>
+        <div className='flex gap-x-3 justify-center'>
           <div className='relative'>
             <input
               type={showPassword ? "text" : "password"}

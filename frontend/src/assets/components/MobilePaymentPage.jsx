@@ -123,16 +123,14 @@ function PaymentResult({ result }) {
           emoji: '✅',
           title: 'Payment Confirmed!',
           titleColor: 'text-green-600',
-          message: 'Your payment has been processed successfully. You may now disregard this page.',
-          bgColor: 'bg-green-50'
+          message: 'Your payment has been processed successfully. Thank you for playing.',
         };
       case 'cancelled':
         return {
           emoji: '❌',
           title: 'Payment Cancelled',
           titleColor: 'text-red-600',
-          message: 'The payment has been cancelled. You can try again or choose a different payment method.',
-          bgColor: 'bg-red-50'
+          message: 'Payment has been cancelled. Please select another payment method and rescan the QR code.',
         };
       case 'error':
         return {
@@ -140,7 +138,6 @@ function PaymentResult({ result }) {
           title: 'Error',
           titleColor: 'text-red-600',
           message: result.message || 'An error occurred while processing the payment.',
-          bgColor: 'bg-red-50'
         };
       default:
         return {
@@ -148,7 +145,6 @@ function PaymentResult({ result }) {
           title: 'Unknown Status',
           titleColor: 'text-gray-600',
           message: 'Something unexpected happened.',
-          bgColor: 'bg-gray-50'
         };
     }
   };
@@ -157,7 +153,7 @@ function PaymentResult({ result }) {
 
   return (
     <div className="min-h-screen bg-gray-800 flex items-center justify-center p-6">
-      <div className={`bg-white rounded-lg p-8 max-w-md w-full text-center ${content.bgColor} border-2 ${
+      <div className={`bg-white rounded-lg p-8 max-w-md w-full text-center border-2 ${
         result.type === 'success' ? 'border-green-200' : 
         result.type === 'cancelled' ? 'border-red-200' : 
         'border-red-200'
@@ -169,19 +165,14 @@ function PaymentResult({ result }) {
         <div className="space-y-3">
           <button
             onClick={() => window.close()}
-            className="w-full bg-blue-500 text-white px-6 py-3 rounded-lg hover:bg-blue-600 transition-colors font-semibold"
+            className={`w-full text-white px-6 py-3 rounded-lg font-semibold ${
+                        result.type === 'success' ? 'bg-green-500':
+                        result.type === 'cancelled' ? 'bg-red-500':
+                        'bg-[#E0A02F]'
+                      }`}
           >
             Close Window
           </button>
-          
-          {result.type !== 'success' && (
-            <button
-              onClick={() => window.location.reload()}
-              className="w-full bg-gray-500 text-white px-6 py-3 rounded-lg hover:bg-gray-600 transition-colors font-semibold"
-            >
-              Try Again
-            </button>
-          )}
         </div>
       </div>
     </div>
