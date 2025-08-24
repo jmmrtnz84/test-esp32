@@ -8,17 +8,22 @@ import { useState, useEffect } from 'react';
 import { API_BASE_URL } from '../utils/config';
 
 // QR Code component using a simple library approach
-function QRCodeDisplay({ value, size = 200 }) {
+function QRCodeDisplay({ value, selectedMethod, size = 200 }) {
+  const method = selectedMethod?.toLowerCase();
   return (
     <div className="flex flex-col items-center p-4">
       <div 
-        className="bg-white p-4 rounded-lg shadow-lg"
+        className={`p-4 rounded-lg shadow-lg ${
+                      method === 'gcash' ? 'bg-blue-500' :
+                      method === 'maya' ? 'bg-[#2EB631]' :
+                      'bg-white'
+        }`}
         style={{ width: size + 32, height: size + 32 }}
       >
         <img 
           src={`https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(value)}`}
           alt="QR Code"
-          className="w-full h-full"
+          className="w-full h-full rounded-lg bg-white p-2"
         />
       </div>
       <p className="text-white text-sm mt-2 text-center">Scan to pay with your mobile device</p>
@@ -153,7 +158,7 @@ function FloatingWindowContent({ isOpen, show, selectedMethod, data, onClose, pa
                   {/* Use dynamic QR code for GCash */}
                   {paymentData && (
                     <div className="mb-7">
-                      <QRCodeDisplay value={getPaymentUrl()} size={150} />
+                      <QRCodeDisplay value={getPaymentUrl()} size={150} selectedMethod={selectedMethod} />
                     </div>
                   )}
 
@@ -193,7 +198,7 @@ function FloatingWindowContent({ isOpen, show, selectedMethod, data, onClose, pa
                     {/* Use dynamic QR code for Maya */}
                     {paymentData && (
                       <div className="mb-7">
-                        <QRCodeDisplay value={getPaymentUrl()} size={150} />
+                        <QRCodeDisplay value={getPaymentUrl()} size={150} selectedMethod={selectedMethod} />
                       </div>
                     )}
 
