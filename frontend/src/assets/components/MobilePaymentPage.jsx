@@ -1,46 +1,58 @@
 import React, { useState, useEffect } from 'react';
 import MayaLogo from '../images/Maya.png'
+import RJLogo from '../images/RJ-Logo.png'
 import { API_BASE_URL } from '../utils/config';
 
 // Mock payment method components that look like the real apps
 function GCashPayment({ amount, onConfirm, onCancel }) {
   document.title = `GCash Payment Confirmation`;
   return (
-    <div className="min-h-screen bg-blue-500 flex flex-col">
+    <div className="min-h-screen bg-white flex flex-col font-[Poppins]">
       {/* Header */}
       <div className="bg-blue-600 p-4 text-center">
-        <div className="text-white text-2xl font-bold mb-2">G)) GCash</div>
-        <div className="text-white text-lg">Confirmation</div>
-        <div className="text-white text-sm">(Simulation)</div>
+        <img src={RJLogo} className='w-35 mb-5 mx-auto border-2 border-[#FFA500] rounded-[50%] p-5'/>
+        <p className='uppercase text-white font-semibold text-xl mb-2'>RJ Billiards</p>
+        <p className='text-[0.7em] text-gray-300'>(Payment Simulation)</p>
       </div>
       
       {/* Content */}
-      <div className="flex-1 bg-gray-100 p-6">
-        <div className="bg-white rounded-lg p-6 shadow-lg">
-          <div className="text-center mb-6">
-            <h2 className="text-xl font-semibold mb-4">You are about to pay</h2>
-            <div className="text-3xl font-bold mb-4">₱{amount}</div>
-            <p className="text-gray-600">Using your GCASH</p>
+      <div className="flex-1 bg-gray-200">
+        <p className='uppercase px-7 py-4 text-gray-600 text-[0.8em]'>Pay With</p>
+          <div className="grid grid-cols-2 bg-white px-10 py-5 text-gray-600">
+            <p>GCash</p>
+            <p className="text-right">GCash Wallet</p>
+          </div>
+
+          <p className='uppercase px-7 py-4 text-gray-600 text-[0.8em]'>You are about to pay</p>
+          <div className="grid grid-cols-2 bg-white px-10 py-5 gap-y-4 text-gray-600">
+            <p>Amount Due</p>
+            <p className="text-right">₱ {amount}</p>
+            <p className='text-[0.8em]'>Discount</p>
+            <p className="text-right text-[0.8em]">No Available Voucher</p>
+          </div>
+          <hr className='text-gray-400'/>
+          <div className="mb-6 grid grid-cols-2 bg-white px-10 py-5">
+            <p>Total Amount</p>
+            <p className="text-gray-600 text-2xl font-semibold text-right">₱ {amount}</p>
           </div>
           
-          <div className="space-y-4">
+          <div className="space-y-4 bg-gray-200 p-5">
             <button
               onClick={onConfirm}
-              className="w-full bg-blue-500 text-white py-3 rounded-lg font-semibold text-lg hover:bg-blue-600 transition-colors"
+              className="w-full bg-blue-500 text-white py-3 rounded-4xl font-semibold text-lg hover:bg-blue-600 transition-colors"
             >
-              Confirm
+              Pay ₱{amount}
             </button>
             
             <button
               onClick={onCancel}
-              className="w-full bg-blue-500 text-white py-3 rounded-lg font-semibold text-lg hover:bg-blue-600 transition-colors"
+              className="w-full text-blue-500 py-3 rounded-lg font-semibold text-lg"
             >
               Cancel
             </button>
           </div>
         </div>
       </div>
-    </div>
   );
 }
 
