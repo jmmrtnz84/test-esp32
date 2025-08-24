@@ -4,7 +4,7 @@ import RJLogo from '../images/RJ-Logo.png'
 import { API_BASE_URL } from '../utils/config';
 
 // Mock payment method components that look like the real apps
-function GCashPayment({ amount, onConfirm, onCancel }) {
+function GCashPayment({ amount, onConfirm, onCancel, isProcessing }) {
   document.title = `GCash Payment Confirmation`;
   return (
     <div className="min-h-screen bg-white flex flex-col font-[Poppins]">
@@ -39,14 +39,16 @@ function GCashPayment({ amount, onConfirm, onCancel }) {
           <div className="space-y-4 bg-gray-200 p-5">
             <button
               onClick={onConfirm}
-              className="w-full bg-blue-500 text-white py-3 rounded-4xl font-semibold text-lg hover:bg-blue-600 transition-colors"
+              disabled={isProcessing}
+              className="w-full bg-blue-500 text-white py-3 rounded-4xl font-semibold text-lg hover:bg-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Pay ₱{amount}
+              {isProcessing ? 'Processing...' : `Pay ₱${amount}`}
             </button>
             
             <button
               onClick={onCancel}
-              className="w-full text-blue-500 py-3 rounded-lg font-semibold text-lg"
+              disabled={isProcessing}
+              className="w-full text-blue-500 py-3 rounded-lg font-semibold text-lg disabled:opacity-50"
             >
               Cancel
             </button>
@@ -56,7 +58,7 @@ function GCashPayment({ amount, onConfirm, onCancel }) {
   );
 }
 
-function MayaPayment({ amount, onConfirm, onCancel }) {
+function MayaPayment({ amount, onConfirm, onCancel, isProcessing }) {
   document.title = `Maya Payment Confirmation`;
   return (
     <div className="min-h-screen bg-white flex flex-col">
@@ -93,14 +95,16 @@ function MayaPayment({ amount, onConfirm, onCancel }) {
           <div className="space-y-4">
             <button
               onClick={onConfirm}
-              className="w-full bg-green-500 text-white py-3 rounded-lg font-semibold text-lg hover:bg-green-600 transition-colors"
+              disabled={isProcessing}
+              className="w-full bg-green-500 text-white py-3 rounded-lg font-semibold text-lg hover:bg-green-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Confirm
+              {isProcessing ? 'Processing...' : 'Confirm'}
             </button>
             
             <button
               onClick={onCancel}
-              className="w-full text-green-500 py-3 rounded-lg font-semibold text-lg hover:bg-green-600 transition-colors"
+              disabled={isProcessing}
+              className="w-full text-green-500 py-3 rounded-lg font-semibold text-lg hover:bg-green-50 transition-colors disabled:opacity-50"
             >
               Cancel and Return
             </button>
@@ -110,40 +114,74 @@ function MayaPayment({ amount, onConfirm, onCancel }) {
   );
 }
 
-function CashPayment({ amount, onConfirm, onCancel }) {
+// Enhanced Success/Result component
+function PaymentResult({ result }) {
+  const getResultContent = () => {
+    switch (result.type) {
+      case 'success':
+        return {
+          emoji: '✅',
+          title: 'Payment Confirmed!',
+          titleColor: 'text-green-600',
+          message: 'Your payment has been processed successfully. You may now disregard this page.',
+          bgColor: 'bg-green-50'
+        };
+      case 'cancelled':
+        return {
+          emoji: '❌',
+          title: 'Payment Cancelled',
+          titleColor: 'text-red-600',
+          message: 'The payment has been cancelled. You can try again or choose a different payment method.',
+          bgColor: 'bg-red-50'
+        };
+      case 'error':
+        return {
+          emoji: '⚠️',
+          title: 'Error',
+          titleColor: 'text-red-600',
+          message: result.message || 'An error occurred while processing the payment.',
+          bgColor: 'bg-red-50'
+        };
+      default:
+        return {
+          emoji: '❓',
+          title: 'Unknown Status',
+          titleColor: 'text-gray-600',
+          message: 'Something unexpected happened.',
+          bgColor: 'bg-gray-50'
+        };
+    }
+  };
+
+  const content = getResultContent();
+
   return (
-    <div className="min-h-screen bg-amber-500 flex flex-col">
-      {/* Header */}
-      <div className="bg-amber-600 p-4 text-center">
-        <div className="text-white text-2xl font-bold mb-2">💵 Cash</div>
-        <div className="text-white text-lg">Payment Confirmation</div>
-        <div className="text-white text-sm">(Simulation)</div>
-      </div>
-      
-      {/* Content */}
-      <div className="flex-1 bg-gray-100 p-6">
-        <div className="bg-white rounded-lg p-6 shadow-lg">
-          <div className="text-center mb-6">
-            <h2 className="text-xl font-semibold mb-4">Cash Payment</h2>
-            <div className="text-3xl font-bold mb-4">₱{amount}</div>
-            <p className="text-gray-600">Please hand over the cash to the operator</p>
-          </div>
+    <div className="min-h-screen bg-gray-800 flex items-center justify-center p-6">
+      <div className={`bg-white rounded-lg p-8 max-w-md w-full text-center ${content.bgColor} border-2 ${
+        result.type === 'success' ? 'border-green-200' : 
+        result.type === 'cancelled' ? 'border-red-200' : 
+        'border-red-200'
+      }`}>
+        <div className="text-6xl mb-4">{content.emoji}</div>
+        <h2 className={`text-2xl font-bold ${content.titleColor} mb-4`}>{content.title}</h2>
+        <p className="text-gray-600 mb-6 leading-relaxed">{content.message}</p>
+        
+        <div className="space-y-3">
+          <button
+            onClick={() => window.close()}
+            className="w-full bg-blue-500 text-white px-6 py-3 rounded-lg hover:bg-blue-600 transition-colors font-semibold"
+          >
+            Close Window
+          </button>
           
-          <div className="space-y-4">
+          {result.type !== 'success' && (
             <button
-              onClick={onConfirm}
-              className="w-full bg-amber-500 text-white py-3 rounded-lg font-semibold text-lg hover:bg-amber-600 transition-colors"
+              onClick={() => window.location.reload()}
+              className="w-full bg-gray-500 text-white px-6 py-3 rounded-lg hover:bg-gray-600 transition-colors font-semibold"
             >
-              Confirm Payment Made
+              Try Again
             </button>
-            
-            <button
-              onClick={onCancel}
-              className="w-full bg-gray-500 text-white py-3 rounded-lg font-semibold text-lg hover:bg-gray-600 transition-colors"
-            >
-              Cancel
-            </button>
-          </div>
+          )}
         </div>
       </div>
     </div>
@@ -170,15 +208,32 @@ function MobilePaymentPage() {
   const fetchPaymentData = async () => {
     try {
       const paymentId = getPaymentId();
+      console.log('Fetching payment data for ID:', paymentId);
+      
       const response = await fetch(`${API_BASE_URL}/api/payment/${paymentId}`);
       
       if (response.ok) {
         const data = await response.json();
+        console.log('Payment data received:', data);
         setPaymentData(data);
+        
+        // Check if payment is already confirmed
+        if (data.status === 'confirmed') {
+          setResult({
+            type: 'success',
+            message: 'This payment has already been confirmed.'
+          });
+        } else if (data.status === 'cancelled') {
+          setResult({
+            type: 'cancelled',
+            message: 'This payment was previously cancelled.'
+          });
+        }
       } else {
         setResult({ type: 'error', message: 'Payment not found' });
       }
     } catch (error) {
+      console.error('Error fetching payment data:', error);
       setResult({ type: 'error', message: 'Error loading payment' });
     } finally {
       setLoading(false);
@@ -186,7 +241,10 @@ function MobilePaymentPage() {
   };
 
   const handleAction = async (action) => {
+    if (processing) return; // Prevent double-clicks
+    
     setProcessing(true);
+    console.log(`Processing ${action} action for payment`);
     
     try {
       const paymentId = getPaymentId();
@@ -200,15 +258,33 @@ function MobilePaymentPage() {
 
       if (response.ok) {
         const data = await response.json();
+        console.log(`Payment ${action} response:`, data);
+        
         setResult({
           type: action === 'confirm' ? 'success' : 'cancelled',
           message: data.message
         });
+        
+        // Update document title based on result
+        if (action === 'confirm') {
+          document.title = 'Payment Confirmed - RJ Billiards';
+        } else {
+          document.title = 'Payment Cancelled - RJ Billiards';
+        }
       } else {
-        setResult({ type: 'error', message: 'Failed to process payment' });
+        const errorData = await response.json();
+        console.error('Payment action failed:', errorData);
+        setResult({ 
+          type: 'error', 
+          message: errorData.error || 'Failed to process payment' 
+        });
       }
     } catch (error) {
-      setResult({ type: 'error', message: 'Network error' });
+      console.error('Network error during payment action:', error);
+      setResult({ 
+        type: 'error', 
+        message: 'Network error - please check your connection and try again' 
+      });
     } finally {
       setProcessing(false);
     }
@@ -217,45 +293,34 @@ function MobilePaymentPage() {
   const handleConfirm = () => handleAction('confirm');
   const handleCancel = () => handleAction('cancel');
 
+  // Loading state
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-800 flex items-center justify-center">
-        <div className="text-white text-xl">Loading payment...</div>
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-white mx-auto mb-4"></div>
+          <div className="text-white text-xl">Loading payment...</div>
+        </div>
       </div>
     );
   }
 
+  // Result state (success, cancelled, or error)
   if (result) {
+    return <PaymentResult result={result} />;
+  }
+
+  // Payment not found
+  if (!paymentData) {
     return (
-      <div className="min-h-screen bg-gray-800 flex items-center justify-center p-6">
+      <div className="min-h-screen bg-gray-800 flex items-center justify-center">
         <div className="bg-white rounded-lg p-8 max-w-md w-full text-center">
-          {result.type === 'success' && (
-            <>
-              <div className="text-6xl mb-4">✅</div>
-              <h2 className="text-2xl font-bold text-green-600 mb-4">Payment Confirmed!</h2>
-              <p className="text-gray-600 mb-6">Your payment has been processed successfully.</p>
-            </>
-          )}
-          
-          {result.type === 'cancelled' && (
-            <>
-              <div className="text-6xl mb-4">❌</div>
-              <h2 className="text-2xl font-bold text-red-600 mb-4">Payment Cancelled</h2>
-              <p className="text-gray-600 mb-6">The payment has been cancelled.</p>
-            </>
-          )}
-          
-          {result.type === 'error' && (
-            <>
-              <div className="text-6xl mb-4">⚠️</div>
-              <h2 className="text-2xl font-bold text-red-600 mb-4">Error</h2>
-              <p className="text-gray-600 mb-6">{result.message}</p>
-            </>
-          )}
-          
+          <div className="text-6xl mb-4">❓</div>
+          <h2 className="text-2xl font-bold text-gray-600 mb-4">Payment Not Found</h2>
+          <p className="text-gray-600 mb-6">The requested payment could not be found or has expired.</p>
           <button
             onClick={() => window.close()}
-            className="bg-blue-500 text-white px-6 py-2 rounded-lg hover:bg-blue-600 transition-colors"
+            className="bg-gray-500 text-white px-6 py-2 rounded-lg hover:bg-gray-600 transition-colors"
           >
             Close
           </button>
@@ -264,36 +329,42 @@ function MobilePaymentPage() {
     );
   }
 
-  if (!paymentData) {
-    return (
-      <div className="min-h-screen bg-gray-800 flex items-center justify-center">
-        <div className="text-white text-xl">Payment not found</div>
-      </div>
-    );
-  }
-
   // Render the appropriate payment method interface
   const amount = `${paymentData.amount.toFixed(2)}`;
   
-  if (processing) {
-    return (
-      <div className="min-h-screen bg-gray-800 flex items-center justify-center">
-        <div className="text-white text-xl">Processing payment...</div>
-      </div>
-    );
-  }
-
   switch (paymentData.payment_method) {
     case 'gcash':
-      return <GCashPayment amount={amount} onConfirm={handleConfirm} onCancel={handleCancel} />;
+      return (
+        <GCashPayment 
+          amount={amount} 
+          onConfirm={handleConfirm} 
+          onCancel={handleCancel}
+          isProcessing={processing}
+        />
+      );
     case 'maya':
-      return <MayaPayment amount={amount} onConfirm={handleConfirm} onCancel={handleCancel} />;
-    case 'cash':
-      return <CashPayment amount={amount} onConfirm={handleConfirm} onCancel={handleCancel} />;
+      return (
+        <MayaPayment 
+          amount={amount} 
+          onConfirm={handleConfirm} 
+          onCancel={handleCancel}
+          isProcessing={processing}
+        />
+      );
     default:
       return (
         <div className="min-h-screen bg-gray-800 flex items-center justify-center">
-          <div className="text-white text-xl">Unknown payment method</div>
+          <div className="bg-white rounded-lg p-8 max-w-md w-full text-center">
+            <div className="text-6xl mb-4">❓</div>
+            <h2 className="text-2xl font-bold text-gray-600 mb-4">Unknown Payment Method</h2>
+            <p className="text-gray-600 mb-6">The payment method "{paymentData.payment_method}" is not recognized.</p>
+            <button
+              onClick={() => window.close()}
+              className="bg-gray-500 text-white px-6 py-2 rounded-lg hover:bg-gray-600 transition-colors"
+            >
+              Close
+            </button>
+          </div>
         </div>
       );
   }

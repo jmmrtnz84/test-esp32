@@ -253,6 +253,7 @@ function PaymentContent({ tableID }) {
   const [paymentData, setPaymentData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [confirmedPaymentMethod, setConfirmedPaymentMethod] = useState(null); // Track confirmed method
 
   // Responsible for handling the state of floating window. Whether it is open or not.
   const [isOpen, setIsOpen] = useState(false);
@@ -307,6 +308,12 @@ function PaymentContent({ tableID }) {
         if (table) {
           setSessionData(table);
           
+          // Set confirmed payment method if it exists
+          if (table.confirmed_payment_method) {
+            setConfirmedPaymentMethod(table.confirmed_payment_method);
+            console.log('Confirmed payment method:', table.confirmed_payment_method);
+          }
+          
           // If the table has an ended session, get detailed session data
           if (table.status === 'Done') {
             try {
@@ -314,6 +321,11 @@ function PaymentContent({ tableID }) {
               if (sessionResponse.ok) {
                 const sessionDetails = await sessionResponse.json();
                 console.log('Session details:', sessionDetails);
+                
+                // Also check confirmed method from session details
+                if (sessionDetails.confirmed_payment_method) {
+                  setConfirmedPaymentMethod(sessionDetails.confirmed_payment_method);
+                }
                 
                 // Merge session details with table data
                 setSessionData(prev => ({
@@ -346,6 +358,13 @@ function PaymentContent({ tableID }) {
   // setTimeout was declared to include animation while opening the floating window.
   const handleSelectedMethod = async (btnKey) => {
     console.log('Payment method selected:', btnKey);
+    
+    // Check if this method is restricted
+    if (confirmedPaymentMethod && confirmedPaymentMethod !== btnKey && ['gcash', 'maya'].includes(confirmedPaymentMethod)) {
+      alert(`Payment method already confirmed as ${confirmedPaymentMethod.toUpperCase()}. You cannot change to a different payment method.`);
+      return;
+    }
+    
     setSelectedMethod(btnKey);
     setLoading(true);
 
@@ -370,7 +389,12 @@ function PaymentContent({ tableID }) {
       } else {
         const errorData = await response.json();
         console.error('Failed to create payment:', errorData);
-        alert(`Failed to create payment: ${errorData.error || 'Unknown error'}`);
+        // Handle restriction error from backend
+        if (errorData.error && errorData.error.includes('already confirmed')) {
+          alert(errorData.error);
+        } else {
+          alert(`Failed to create payment: ${errorData.error || 'Unknown error'}`);
+        }
       }
     } catch (error) {
       console.error('Error creating payment:', error);
@@ -471,6 +495,7 @@ function PaymentContent({ tableID }) {
 
   console.log('Current session data:', sessionData);
   console.log('Session status:', sessionData?.status);
+  console.log('Confirmed payment method:', confirmedPaymentMethod);
 
   // Check if this table has a session that needs payment
   const hasEndedSession = sessionData && sessionData.status === 'Done';
@@ -556,6 +581,18 @@ function PaymentContent({ tableID }) {
 
   const sessionDetails = getSessionDetails();
 
+  // Helper function to check if a payment method should be disabled
+  const isPaymentMethodDisabled = (method) => {
+    if (!confirmedPaymentMethod) return false;
+    
+    // If there's a confirmed digital payment method, disable other methods
+    if (['gcash', 'maya'].includes(confirmedPaymentMethod) && confirmedPaymentMethod !== method) {
+      return true;
+    }
+    
+    return false;
+  };
+
   return(
     <>
       <div className='flex justify-center mb-10 font-[sans-serif]'>
@@ -571,7 +608,7 @@ function PaymentContent({ tableID }) {
           </div>
 
           <hr className='text-amber-500 border w-100 md:w-170 mx-auto mb-7'/>
-          <p className='flex justify-start text-[#E0A02F] ms-10 2xl:ms-20 2xl:text-[1.2em] text-[1.1em] mb-7'>Payment Method:</p>
+          <p className='flex justify-start text-[#E0A02F] ms-10 2xl:ms-20 2xl:text-[1.2em] text-[1.1em] mb-10'>Payment Method:</p>
 
           <div className="flex flex-row justify-center gap-3 md:gap-10">
             {/* 
@@ -580,22 +617,40 @@ function PaymentContent({ tableID }) {
               plain JavaScript objects directly. The 'key' here is an identifier that corresponds to 
               the 'btnKey', which is used to track the selected payment method.
             */}
-            {Object.keys(paymentMethodAppearance).map((key) => (
-              <div
-                key={key}
-                onClick={() => handleSelectedMethod(key)}
-                className={`relative w-34 md:w-43 overflow-hidden rounded-[7px] transition-all duration-200 before:absolute before:bottom-0 before:left-0 before:right-0 before:top-0 before:m-auto before:h-0 before:w-0 before:rounded-sm before:duration-300 before:ease-out before:content-[''] before:bg-[var(--payment-method-bg)] hover:before:h-40 hover:before:w-43 hover:before:opacity-80  font-[sans-serif] font-bold cursor-pointer ${selectedMethod === key ? "bg-[var(--payment-method-bg)]" : "border-3 border-[var(--payment-method-border)]"} ${loading ? 'opacity-50 cursor-not-allowed' : ''}`}
-                style={{ "--payment-method-bg": paymentMethodAppearance[key].bgColor,
-                        "--payment-method-border": paymentMethodAppearance[key].bgColor
-                 }}
-              >
-                <img
-                  src={paymentMethodAppearance[key].img}
-                  alt={key}
-                  className="relative z-10 px-6 md:px-7"
-                />
-              </div>
-            ))}
+            {Object.keys(paymentMethodAppearance).map((key) => {
+              const isDisabled = isPaymentMethodDisabled(key);
+              const isConfirmed = confirmedPaymentMethod === key;
+              
+              return (
+                <div
+                  key={key}
+                  onClick={() => !isDisabled && !loading && handleSelectedMethod(key)}
+                  className={`relative w-34 md:w-43 overflow-hidden rounded-[7px] transition-all duration-200 before:absolute before:bottom-0 before:left-0 before:right-0 before:top-0 before:m-auto before:h-0 before:w-0 before:rounded-sm before:duration-300 before:ease-out before:content-[''] before:bg-[var(--payment-method-bg)] hover:before:h-40 hover:before:w-43 hover:before:opacity-80  font-[sans-serif] font-bold ${
+                    isDisabled 
+                      ? 'cursor-not-allowed opacity-30' 
+                      : loading 
+                        ? 'opacity-50 cursor-not-allowed' 
+                        : 'cursor-pointer'
+                  } ${
+                    selectedMethod === key || isConfirmed ? "bg-[var(--payment-method-bg)]" : "border-3 border-[var(--payment-method-border)]"
+                  }`}
+                  style={{ "--payment-method-bg": paymentMethodAppearance[key].bgColor,
+                          "--payment-method-border": paymentMethodAppearance[key].bgColor
+                   }}
+                >
+                  <img
+                    src={paymentMethodAppearance[key].img}
+                    alt={key}
+                    className="relative z-10 px-6 md:px-7"
+                  />
+                  {isConfirmed && (
+                    <div className="absolute top-1 right-1 bg-green-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs">
+                      ✓
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
 
         </div>

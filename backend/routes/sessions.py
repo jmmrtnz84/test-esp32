@@ -64,6 +64,8 @@ def get_tables():
                 if session_data.get('status') == 'ended':
                     table_data['session'] = session_data.get('session_time', '0:00:00')
                     table_data['status'] = 'Done'  # This will show the READY indicator
+                    # Add payment method info if confirmed
+                    table_data['confirmed_payment_method'] = session_data.get('confirmed_payment_method')
                 else:
                     # Session is still active
                     elapsed = datetime.now() - session_data['start_time']
@@ -237,6 +239,13 @@ def create_payment():
         if session_data.get('status') != 'ended':
             return jsonify({'error': 'Session not ended yet'}), 400
         
+        # Check if payment method is already confirmed (for GCash/Maya only)
+        confirmed_method = session_data.get('confirmed_payment_method')
+        if confirmed_method and confirmed_method != payment_method and confirmed_method in ['gcash', 'maya']:
+            return jsonify({
+                'error': f'Payment method already confirmed as {confirmed_method.upper()}. Cannot change payment method.'
+            }), 400
+        
         # Generate unique payment ID
         payment_id = str(uuid.uuid4())
         
@@ -284,6 +293,13 @@ def confirm_payment(payment_id):
     payment = payment_data[payment_id]
     payment['status'] = 'confirmed' if action == 'confirm' else 'cancelled'
     payment['confirmed_at'] = datetime.now()
+    
+    # When payment is confirmed via GCash or Maya, mark it in the session
+    if action == 'confirm' and payment['payment_method'] in ['gcash', 'maya']:
+        table_id = payment['table_id']
+        if table_id in active_sessions:
+            active_sessions[table_id]['confirmed_payment_method'] = payment['payment_method']
+            print(f"DEBUG: Payment method {payment['payment_method']} confirmed for table {table_id}")
     
     return jsonify({
         'status': payment['status'],
@@ -392,7 +408,8 @@ def get_session_details(table_id):
             'duration_minutes': session_data.get('duration_minutes', 0),
             'total_amount': session_data.get('total_amount', 0),
             'status': session_data.get('status', 'active'),
-            'session_time': session_data.get('session_time', format_duration(session_data.get('duration_minutes', 0)))
+            'session_time': session_data.get('session_time', format_duration(session_data.get('duration_minutes', 0))),
+            'confirmed_payment_method': session_data.get('confirmed_payment_method')  # Include confirmed method
         }
         
         print(f"DEBUG: Returning session details: {response_data}")
