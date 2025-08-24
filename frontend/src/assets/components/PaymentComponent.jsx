@@ -35,6 +35,7 @@ function QRCodeDisplay({ value, selectedMethod, size = 200 }) {
 function PasswordModal({ isOpen, onClose, onVerify, loading }) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleSubmit = async (e) => {
     if (e) e.preventDefault();
@@ -77,15 +78,25 @@ function PasswordModal({ isOpen, onClose, onVerify, loading }) {
         </div>   
 
         <div className='flex gap-x-3'>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Password"
-            className="w-full py-3 px-4 rounded bg-[#082137] text-white border border-[#E0A02F] focus:outline-none focus:border-[#D4AC54]"
-            disabled={loading}
-            onKeyPress={(e) => e.key === 'Enter' && handleSubmit(e)}
-          />
+          <div className='relative'>
+            <input
+              type={showPassword ? "text" : "password"}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Password"
+              className="w-full py-3 px-4 rounded bg-[#082137] text-white border border-[#E0A02F] focus:outline-none focus:border-[#D4AC54]"
+              disabled={loading}
+              onKeyPress={(e) => e.key === 'Enter' && handleSubmit(e)}
+            />
+
+            <span
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute inset-y-0 right-3 flex items-center cursor-pointer text-white"
+            >
+              {showPassword ? <i className="fa-solid fa-eye text-[#D4AC54] text-[0.8em]"></i> : <i className="fa-solid fa-eye-slash text-[#D4AC54] text-[0.8em]"></i> }
+            </span>
+          </div>
+
             <button
               onClick={handleSubmit}
               disabled={loading}
