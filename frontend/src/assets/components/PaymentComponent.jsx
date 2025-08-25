@@ -754,7 +754,7 @@ function PaymentContent({ tableID }) {
           disabled={!isDoneButtonEnabled()}
           className='bg-[#D4AC54] 2xl:py-3 2xl:px-14 py-2.5 px-12 rounded-[5px] 2xl:text-[1em] text-[0.9em] text-white font-bold font-[sans-serif] hover:opacity-75 transition-opacity duration-500 cursor-pointer uppercase disabled:opacity-50 disabled:cursor-not-allowed'
         >
-          {loading ? 'Processing...' : 'Done'}
+          Done
         </button>
        </div>
 
