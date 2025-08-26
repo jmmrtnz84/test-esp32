@@ -10,6 +10,9 @@ function DailyTable({ tableID }) {
   const [loading, setLoading] = useState(true);
   const [showConfirm, setShowConfirm] = useState(false);
   const [showNoRecordsModal, setshowNoRecordsModal] = useState(false);
+  const [showPostSaveConfirm, setShowPostSaveConfirm] = useState(false);
+  const [pendingExportType, setPendingExportType] = useState(null);
+  const [pendingSessionIds, setPendingSessionIds] = useState([]);
 
   // Debug logging
   console.log('DailyTable received tableID:', tableID);
@@ -116,8 +119,8 @@ function DailyTable({ tableID }) {
   console.log("PDF Export initiated");
   
   try {
-    // Call the backend export API
-    const response = await fetch(`${API_BASE_URL}/api/sessions/${tableID}/export-daily`, {
+    // Step 1: Get data WITHOUT marking as exported
+    const response = await fetch(`${API_BASE_URL}/api/sessions/${tableID}/prepare-export`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
@@ -141,7 +144,7 @@ function DailyTable({ tableID }) {
       return;
     }
 
-    // Generate PDF using the exported data
+    // Step 2: Generate and trigger PDF download
     const dateToday = new Date();
     const displayDate = dateToday.toLocaleString('en-US', {
       month: 'long',
@@ -173,12 +176,16 @@ function DailyTable({ tableID }) {
 
     const totalSales = todaySessions.reduce((total, session) => total + (session.total_amount || 0), 0);
     doc.text(`Total Sales: php ${totalSales.toFixed(2)}`, 14, doc.lastAutoTable.finalY + 10);
+    
+    // Save the PDF (triggers browser download dialog)
     doc.save(`${displayDate} - Sales for ${tableID}.pdf`);
 
-    // Refresh the sessions data to remove exported sessions from view
-    fetchSessionsData();
+    // Step 3: Show post-save confirmation with the session IDs
+    setPendingExportType("PDF");
+    setPendingSessionIds(exportData.session_ids); // Store session IDs for later
+    setShowPostSaveConfirm(true);
     
-    console.log(`Successfully exported ${exportData.exported_count} sessions`);
+    console.log(`Successfully prepared PDF export for ${exportData.export_count} sessions`);
 
   } catch (error) {
     console.error('PDF Export error:', error);
@@ -190,8 +197,8 @@ const exportDailySalesCSV = async () => {
   console.log("CSV Export initiated");
 
   try {
-    // Call the backend export API
-    const response = await fetch(`${API_BASE_URL}/api/sessions/${tableID}/export-daily`, {
+    // Step 1: Get data WITHOUT marking as exported
+    const response = await fetch(`${API_BASE_URL}/api/sessions/${tableID}/prepare-export`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
@@ -215,6 +222,7 @@ const exportDailySalesCSV = async () => {
       return;
     }
 
+    // Step 2: Generate and trigger CSV download
     const totalSalesToday = todaySessions.reduce((total, session) => total + (session.total_amount || 0), 0);
 
     const headers = ["Time Played", "Price", "Mode of Payment", "Payment Timestamp"];
@@ -250,10 +258,12 @@ const exportDailySalesCSV = async () => {
     link.click();
     document.body.removeChild(link);
 
-    // Refresh the sessions data to remove exported sessions from view
-    fetchSessionsData();
+    // Step 3: Show post-save confirmation with the session IDs
+    setPendingExportType("CSV");
+    setPendingSessionIds(exportData.session_ids); // Store session IDs for later
+    setShowPostSaveConfirm(true);
     
-    console.log(`Successfully exported ${exportData.exported_count} sessions`);
+    console.log(`Successfully prepared CSV export for ${exportData.export_count} sessions`);
 
   } catch (error) {
     console.error('CSV Export error:', error);
@@ -261,6 +271,38 @@ const exportDailySalesCSV = async () => {
   }
 };
 
+// Function to confirm export and mark as exported in database
+const confirmExport = async () => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/sessions/${tableID}/confirm-export`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        session_ids: pendingSessionIds
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to confirm export');
+    }
+
+    console.log('Export confirmed successfully');
+    
+    // Refresh the table to show cleared records
+    fetchSessionsData();
+    
+    // Close modal and cleanup
+    setShowPostSaveConfirm(false);
+    setPendingExportType(null);
+    setPendingSessionIds([]);
+    
+  } catch (error) {
+    console.error('Error confirming export:', error);
+    alert('Failed to confirm export: ' + error.message);
+  }
+};
 
   if (loading) {
     return <div className="text-white text-center">Loading session records...</div>;
@@ -365,6 +407,40 @@ const exportDailySalesCSV = async () => {
                   className="bg-[#FFA500] px-10 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer text-white"
                 >
                   Save as CSV
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {showPostSaveConfirm && (
+          <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center">
+            <div className="bg-[#F9FAFB] px-10 py-12 rounded-3xl shadow-lg max-w-md text-center font-[sans-serif] border-4 border-[#FFA500]">
+              <div className="flex justify-end">
+                <i onClick={() => setShowPostSaveConfirm(false)} className="fa-solid fa-xmark 2xl:text-4xl text-3xl mb-3 text-[#E0A02F] hover:scale-120 transition-transform duration-300 cursor-pointer"></i>
+              </div>
+              <i className="fa-solid fa-triangle-exclamation text-[#FFA500] text-[5em] mb-3"></i>
+              <h1 className='mb-5 uppercase font-bold'>Confirm Export</h1>
+              <p className="mb-8">
+                Your {pendingExportType} download was triggered.<br/>
+                Did you successfully save the file?
+              </p>
+              <div className="flex justify-center gap-3">
+                <button
+                  onClick={confirmExport}
+                  className="bg-[#28a745] text-white px-9 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
+                >
+                  Yes, Clear Records
+                </button>
+                <button
+                  onClick={() => {
+                    setShowPostSaveConfirm(false);
+                    setPendingExportType(null);
+                    setPendingSessionIds([]);
+                  }}
+                  className="bg-[#dc3545] text-white px-10 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
+                >
+                  No, Keep Records
                 </button>
               </div>
             </div>

@@ -671,6 +671,90 @@ def cleanup_exported_sessions(table_id):
     except Exception as e:
         print(f"ERROR in cleanup_exported_sessions: {e}")
         return jsonify({'error': str(e)}), 500
+    
+@sessions_bp.route('/api/sessions/<int:table_id>/prepare-export', methods=['POST'])
+def prepare_daily_export(table_id):
+    """Get today's sessions for export WITHOUT marking as exported"""
+    try:
+        # Get today's date
+        today = datetime.now().date()
+        
+        # Get sessions for today that are not exported (but don't mark them yet)
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        cursor.execute("""
+            SELECT * FROM sessions 
+            WHERE table_id = ? AND DATE(created_at) = ? 
+            AND status = 'completed' AND exported = 0
+            ORDER BY created_at ASC
+        """, (table_id, today.strftime('%Y-%m-%d')))
+        
+        sessions = cursor.fetchall()
+        conn.close()
+        
+        if not sessions:
+            return jsonify({'error': 'No sessions found for today'}), 404
+        
+        # Convert sessions to list of dicts
+        sessions_data = []
+        total_sales = 0
+        session_ids = []
+        
+        for session in sessions:
+            session_dict = dict(session)
+            sessions_data.append(session_dict)
+            total_sales += float(session_dict['total_amount'] or 0)
+            session_ids.append(session_dict['id'])
+        
+        # Return data for frontend processing (WITHOUT marking as exported)
+        return jsonify({
+            'message': 'Export data prepared successfully',
+            'sessions': sessions_data,
+            'total_sales': total_sales,
+            'session_ids': session_ids,  # Include IDs for later confirmation
+            'export_count': len(session_ids)
+        })
+    
+    except Exception as e:
+        print(f"ERROR in prepare_daily_export: {e}")
+        return jsonify({'error': str(e)}), 500
+
+# NEW: Confirm export after successful download
+@sessions_bp.route('/api/sessions/<int:table_id>/confirm-export', methods=['POST'])
+def confirm_daily_export(table_id):
+    """Mark sessions as exported after successful download"""
+    try:
+        data = request.get_json()
+        session_ids = data.get('session_ids', [])
+        
+        if not session_ids:
+            return jsonify({'error': 'No session IDs provided'}), 400
+        
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Mark sessions as exported
+        placeholders = ','.join(['?' for _ in session_ids])
+        cursor.execute(f"""
+            UPDATE sessions SET exported = 1 
+            WHERE id IN ({placeholders}) AND table_id = ?
+        """, session_ids + [table_id])
+        
+        updated_count = cursor.rowcount
+        conn.commit()
+        conn.close()
+        
+        print(f"DEBUG: Confirmed export for {updated_count} sessions for table {table_id}")
+        
+        return jsonify({
+            'message': f'Successfully marked {updated_count} sessions as exported',
+            'updated_count': updated_count
+        })
+        
+    except Exception as e:
+        print(f"ERROR in confirm_daily_export: {e}")
+        return jsonify({'error': str(e)}), 500
 
 # LEGACY COMPATIBILITY ROUTE
 @sessions_bp.route('/api/sessions/<int:table_id>/export', methods=['POST'])
