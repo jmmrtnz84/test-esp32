@@ -9,7 +9,6 @@ function DailyTable({ tableID }) {
   const [sessionsData, setSessionsData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showConfirm, setShowConfirm] = useState(false);
-  const [showAutoSaveModal, setShowAutoSaveModal] = useState(false);
   const [showNoRecordsModal, setshowNoRecordsModal] = useState(false);
 
   // Debug logging
@@ -121,6 +120,7 @@ function DailyTable({ tableID }) {
       return;
     }
 
+    // This is for displaying the date today
     const dateToday = today;
     const displayDate = dateToday.toLocaleString('en-US', {
       month: 'long',
@@ -128,6 +128,7 @@ function DailyTable({ tableID }) {
       year: 'numeric'
     })
 
+    // This is where PDF Contents are organized.
     const docImage = RJLogo;
     const doc = new jsPDF();
     doc.setFontSize(16);
@@ -158,81 +159,57 @@ function DailyTable({ tableID }) {
     setSessionsData(removeTodaySessions);
   };
 
-
-   const yesterdayDate = new Date();
-   yesterdayDate.setDate(new Date().getDate() - 1);
-
-  useEffect(() => {
-    const autoSaveYesterday = async () => {
-
-      const yesterdayRecords = sessionsData.filter(session => {
-        const sessionDate = new Date(session.created_at);
-        return sessionDate.toDateString() === yesterdayDate.toDateString();
-      });
-
-      if (yesterdayRecords.length > 0) {
-        try {
-          setShowAutoSaveModal(true);
-          console.log("Yesterday's data auto-saved.");
-        } catch (error) {
-          console.error("Auto-save failed:", error);
-        }
-      }
-    };
-
-    autoSaveYesterday();
-  }, [sessionsData]);
-
-  const yesterdayRecords = () => {
-    return sessionsData.filter(session => {
-      const sessionDate = new Date(session.created_at);
-      return sessionDate.toDateString() === yesterdayDate.toDateString();
-    });
-  };
-
-  const exportYesterdayPDF = () => {
-    console.log("Ako ay Napindot")
-    const yesterdaySessions = yesterdayRecords();
-    if (yesterdaySessions.length === 0) {
-      alert("No records for today to save.");
+  const exportCSV = () => {
+    const todaySessions = filterTodaysSessions();
+    if (todaySessions.length === 0) {
+      setshowNoRecordsModal(true);
       return;
     }
 
-    const displayYesterdayDate = yesterdayDate.toLocaleString('en-US', {
-      month: 'long',
-      day: 'numeric',
-      year: 'numeric'
-    })
+    const totalSalesToday = todaySessions.reduce((total, session) => total + (session.total_amount || 0), 0);
 
-    const docImage = RJLogo;
-    const doc = new jsPDF();
-    doc.setFontSize(16);
-    doc.addImage(docImage, 'PNG', 15, 15, 30, 30)
-    doc.text(`${displayYesterdayDate} Sales Report for Table ${tableID}`, 50, 33);
+    const headers = ["Time Played", "Price", "Mode of Payment", "Payment Timestamp"];
+    
+    // Setup CSV Content (Data) in readable way
+    const csvRows = [
+      headers.join(","),
+      ...todaySessions.map(session => [
+        formatTimeToHMS(session),
+        `php ${(session.total_amount || 0).toFixed(2)}`,
+        formatPaymentMethod(session.payment_method),
+        formatDateTime(session.created_at)
+      ].join(","))
+    ];
 
-    const tableColumn = ["Time Played", "Price", "Mode of Payment", "Payment Timestamp"];
-    const tableRows = yesterdaySessions.map(session => [
-      formatTimeToHMS(session),
-      `php ${(session.total_amount || 0).toFixed(2)}`,
-      formatPaymentMethod(session.payment_method),
-      formatDateTime(session.created_at)
-    ]);
+    // This push the total in a empty cell.
+    csvRows.push(`\nTotal:,php ${(totalSalesToday || 0).toFixed(2)}`); 
 
-    autoTable(doc, {
-      head: [tableColumn],
-      body: tableRows,
-      startY: 53,
-      styles: { fontSize: 10 },
-      headStyles: { fillColor: [212, 172, 84] },
+    // This prepares the data to be downloaded as a CSV file
+    const csvContent = "data:text/csv;charset=utf-8," + csvRows.join("\n");
+
+    // This ensures any special characters in the data are encoded properly so the browser 
+    // understands it as a URL.
+    const encodedUri = encodeURI(csvContent);
+
+    // "link" is the main reason why "csvExport" is downloadable when pressed.
+    const link = document.createElement("a");
+
+    const todayDate = today.toLocaleDateString('en-US', { 
+      month: 'long', 
+      day: 'numeric', 
+      year: 'numeric' 
     });
 
-    const totalSales = yesterdaySessions.reduce((total, session) => total + (session.total_amount || 0), 0);
-    doc.text(`Total Sales: php ${totalSales.toFixed(2)}`, 14, doc.lastAutoTable.finalY + 10);
-    doc.save(`${displayYesterdayDate} - Sales for ${tableID}.pdf`);
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `${todayDate} - Sales for Table ${tableID}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
 
-    const removeYesterdaySessions = sessionsData.filter(session => !yesterdaySessions.includes(session));
-    setSessionsData(removeYesterdaySessions);
+    const removeTodaySessionsCSV = sessionsData.filter(session => !todaySessions.includes(session));
+    setSessionsData(removeTodaySessionsCSV);
   };
+
 
   if (loading) {
     return <div className="text-white text-center">Loading session records...</div>;
@@ -284,64 +261,61 @@ function DailyTable({ tableID }) {
         </div>
       </div>
 
-      <div className='flex justify-center items-center flex-col xl:flex-row mb-15 gap-7 xl:gap-20 mt-10'>
-        <button 
-          onClick={() => window.location.href = '/home'}
-          className='bg-[#D4AC54] py-2.5 px-12 rounded-[5px] text-[0.9em] text-white font-bold font-[sans-serif] hover:opacity-75 transition-opacity duration-500 cursor-pointer'
-        >
-          BACK
-        </button>
+      <div className='flex justify-center items-center flex-col xl:flex-row mb-15 gap-7 xl:gap-120 2xl:gap-150 mt-10'>
 
-        <div className='border-2 py-2.5 px-12 bg-[#13394A] border-[#D4AC54] text-white rounded-[5px] text-[0.9em] font-bold font-[sans-serif] w-42 text-center'>
-          ₱ {calculateTotalSales().toFixed(2)}
+        <div className='flex gap-x-12 xl:gap-x-5'>
+          <button 
+            onClick={() => window.location.href = '/home'}
+            className='bg-[#D4AC54] py-2.5 px-12 rounded-[5px] text-[0.9em] text-white font-bold font-[sans-serif] hover:opacity-75 transition-opacity duration-500 cursor-pointer uppercase'
+          >
+            Back
+          </button>
+
+          <button
+            onClick={() => setShowConfirm(true)}
+            className="bg-[#D4AC54] py-2.5 px-12 rounded-[5px] text-[0.9em] text-white font-bold font-[sans-serif] hover:opacity-75 transition-opacity duration-500 cursor-pointer uppercase"
+          >
+            Save
+          </button>
         </div>
 
-        <button
-          onClick={() => setShowConfirm(true)}
-          className="bg-[#D4AC54] py-2.5 px-12 rounded-[5px] text-[0.9em] text-white font-bold font-[sans-serif] hover:opacity-75 transition-opacity duration-500 cursor-pointer"
-        >
-          Save PDF
-        </button>
+        <div className='flex gap-x-5 me-0 xl:me-6'>
+          
+          <div className='border-2 py-2.5 px-7 bg-[#13394A] border-[#D4AC54] text-white rounded-[5px] text-[0.9em] font-bold font-[sans-serif] w-42 text-center'>
+            <span className='text-[#FFA500]'>{filterTodaysSessions().length}</span> Total Session
+          </div>
+
+          <div className='border-2 py-2.5 px-12 bg-[#13394A] border-[#D4AC54] text-white rounded-[5px] text-[0.9em] font-bold font-[sans-serif] w-42 text-center'>
+            ₱ {calculateTotalSales().toFixed(2)}
+          </div>
+        </div>
    
       </div>
 
  
        {showConfirm && (
           <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center">
-            <div className="bg-[#F9FAFB] px-10 py-13 rounded-3xl shadow-lg max-w-sm text-center font-[sans-serif] border-4 border-[#FFA500]">
+            <div className="bg-[#F9FAFB] px-10 py-12 rounded-3xl shadow-lg max-w-md text-center font-[sans-serif] border-4 border-[#FFA500]">
+              <div className="flex justify-end">
+                <i onClick={() => setShowConfirm(false)} className="fa-solid fa-xmark 2xl:text-4xl text-3xl mb-3 text-[#E0A02F] hover:scale-120 transition-transform duration-300 cursor-pointer"></i>
+              </div>
               <i className="fa-solid fa-triangle-exclamation text-[#FFA500] text-[5em] mb-3"></i>
               <h1 className='mb-5 uppercase font-bold'>Confirm Action</h1>
-              <p className="mb-5">Do you want to save today's sales report and <span className='font-bold text-[#FFA500] uppercase'>clear</span> today's record?</p>
+              <p className="mb-8">Do you want to save today's sales record and <span className='font-bold text-[#FFA500] uppercase'>clear</span> today's record?</p>
               <div className="flex justify-center gap-3">
                 <button
                   onClick={() => { exportPDF(); setShowConfirm(false); }}
                   className="bg-[#FFA500] text-white px-9 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
                 >
-                  Yes, Save
+                  Save as PDF
                 </button>
                 <button
-                  onClick={() => setShowConfirm(false)}
-                  className="border-2 border-[#FFA500] px-10 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer "
+                  onClick={() => {exportCSV(); setShowConfirm(false)}}
+                  className="bg-[#FFA500] px-10 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer text-white"
                 >
-                  Cancel
+                  Save as CSV
                 </button>
               </div>
-            </div>
-          </div>
-        )}
-
-        {showAutoSaveModal && (
-          <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center">
-            <div className="bg-[#F9FAFB] px-10 py-13 rounded-3xl shadow-lg max-w-sm text-center font-[sans-serif] border-4 border-[#CC1616]">
-              <i className="fa-solid fa-floppy-disk text-[#CC1616] text-[5em] mb-3"></i>
-              <h1 className='mb-5 uppercase font-bold'>Save to Proceed</h1>
-              <p className="mb-5">Unsaved records from <strong className='text-[#CC1616]'>{yesterdayDate.toDateString()}</strong> have been detected. Failure to save may result in <span className='font-bold text-[#CC1616] uppercase'>data loss.</span></p>
-                <button
-                  onClick={() => { exportYesterdayPDF(); setShowAutoSaveModal(false); }}
-                  className="bg-[#CC1616] text-white px-9 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
-                >
-                  Save Now
-                </button>
             </div>
           </div>
         )}

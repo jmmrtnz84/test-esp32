@@ -8,6 +8,8 @@ import RJLogo from '../images/RJ-Logo.png'
 function WeeklyTable({ tableID }) {
   const [weeklyData, setWeeklyData] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [showSaveModal, setShowSaveModal] = useState(false);
+  const [showNoRecordsFound, setShowNoRecordsFound] = useState(false)
 
   useEffect(() => {
     fetchSalesData();
@@ -38,14 +40,15 @@ function WeeklyTable({ tableID }) {
     return weeklyData.reduce((total, record) => total + (record.total_sales || 0), 0);
   };
 
+  const dateToday = new Date();
+
   const exportWeekSalesToPDF = () => {
       console.log("Ako ay Napindot")
       if (weeklyData.length === 0) {
-        alert("Wala pa boy");
+        setShowNoRecordsFound(true);
         return;
       }
   
-      const dateToday = new Date();
       const displayDate = dateToday.toLocaleString('en-US', {
         month: 'long',
         day: 'numeric',
@@ -77,6 +80,43 @@ function WeeklyTable({ tableID }) {
       doc.save(`Weekly Sales for ${tableID} as of ${displayDate}.pdf`);
     };
 
+
+    const exportWeeklySalesToCSV = () => {
+    if (weeklyData.length === 0) {
+      setShowNoRecordsFound(true);
+      return;
+    }
+
+    const headers = ["Week, Total Sales"];
+    
+    const csvRows = [
+      headers.join(","),
+      ...weeklyData.map(record => [
+        `"${formatWeek(record.week_start, record.week_end)}"`,
+        `php ${(record.total_sales || 0).toFixed(2)}`
+      ].join(","))
+    ];
+
+    const totalWeeklySales = calculateTotalSales();
+    csvRows.push(`\nTotal:,php ${(totalWeeklySales || 0).toFixed(2)}`)
+
+    const csvContent = "data:text/csv;charset=utf-8," + csvRows.join("\n");
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+
+    const todayDate = dateToday.toLocaleDateString('en-US', { 
+      month: 'long', 
+      day: 'numeric', 
+      year: 'numeric' 
+    });
+
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `Weekly Sales for Table ${tableID} as of ${todayDate}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   if (loading) {
     return <div className="text-white text-center">Loading weekly records...</div>;
   }
@@ -104,7 +144,7 @@ function WeeklyTable({ tableID }) {
                     <td className="py-6 rounded-tl-md rounded-bl-md border-2 border-[#D4AC54] border-r-0">
                       {formatWeek(record.week_start, record.week_end)}
                     </td>
-                    <td className="py-6 rounded-tr-md rounded-bl-md border-2 border-[#D4AC54] border-l-0">
+                    <td className="py-6 rounded-tr-md rounded-br-md border-2 border-[#D4AC54] border-l-0">
                       ₱ {(record.total_sales || 0).toFixed(2)}
                     </td>
                   </tr>
@@ -115,12 +155,12 @@ function WeeklyTable({ tableID }) {
         </div>
       </div>
 
-      <div className='flex justify-center items-center flex-col xl:flex-row mb-15 gap-7 xl:gap-20 mt-10'>
+      <div className='flex justify-center items-center flex-col xl:flex-row mb-15 gap-7 xl:gap-15 mt-5'>
         <button 
           onClick={() => window.location.href = '/home'}
-          className='bg-[#D4AC54] py-2.5 px-12 rounded-[5px] text-[0.9em] text-white font-bold font-[sans-serif] hover:opacity-75 transition-opacity duration-500 cursor-pointer'
+          className='bg-[#D4AC54] py-2.5 px-12 rounded-[5px] text-[0.9em] text-white font-bold font-[sans-serif] hover:opacity-75 transition-opacity duration-500 cursor-pointer uppercase'
         >
-          BACK
+          Back
         </button>
 
         <div className='border-2 py-2.5 px-12 bg-[#13394A] border-[#D4AC54] text-white rounded-[5px] text-[0.9em] font-bold font-[sans-serif] w-42 text-center'>
@@ -128,13 +168,54 @@ function WeeklyTable({ tableID }) {
         </div>
 
         <button
-          onClick={() => exportWeekSalesToPDF()}
-          className="bg-[#D4AC54] py-2.5 px-12 rounded-[5px] text-[0.9em] text-white font-bold font-[sans-serif] hover:opacity-75 transition-opacity duration-500 cursor-pointer"
+          onClick={() => setShowSaveModal(true)}
+          className="bg-[#D4AC54] py-2.5 px-12 rounded-[5px] text-[0.9em] text-white font-bold font-[sans-serif] hover:opacity-75 transition-opacity duration-500 cursor-pointer uppercase"
         >
-          Save PDF
+          Save
         </button>
   
       </div>
+
+      {showSaveModal && (
+          <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center">
+            <div className="bg-[#F9FAFB] px-10 py-12 rounded-3xl shadow-lg max-w-md text-center font-[sans-serif] border-4 border-[#28A745]">
+              <div className="flex justify-end">
+                <i onClick={() => setShowConfirm(false)} className="fa-solid fa-xmark 2xl:text-4xl text-3xl mb-3 text-[#1F2937] hover:scale-120 transition-transform duration-300 cursor-pointer"></i>
+              </div>
+              <i className="fa-solid fa-floppy-disk text-[#1F2937] text-[5em] mb-3"></i>
+              <h1 className='mb-10 uppercase font-bold'>Save Weekly Records</h1>
+              <div className="flex justify-center gap-3">
+                <button
+                  onClick={() => { exportWeekSalesToPDF(); setShowSaveModal(false); }}
+                  className="bg-[#1F7A34] text-white px-9 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
+                >
+                  Save as PDF
+                </button>
+                <button
+                  onClick={() => {exportWeeklySalesToCSV(); setShowSaveModal(false)}}
+                  className="bg-[#1F7A34] px-10 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer text-white"
+                >
+                  Save as CSV
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+         {showNoRecordsFound && (
+          <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center">
+            <div className="bg-[#F9FAFB] px-10 py-13 rounded-3xl shadow-lg w-80 text-center font-[sans-serif] border-4 border-[#66B2FF]">
+              <i className="fa-solid fa-circle-info text-[#0056B3] text-[5em] mb-3"></i>
+              <h1 className='mb-8 uppercase font-bold'>No Records Found</h1>
+                <button
+                  onClick={() => setShowNoRecordsFound(false)}
+                  className="bg-[#007BFF] text-white px-10 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer "
+                >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
     </>
   );
 }
