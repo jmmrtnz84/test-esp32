@@ -24,7 +24,7 @@ def init_sessions_db():
     conn = get_db_connection()
     cursor = conn.cursor()
     
-    # Added additional duration_seconds column
+    # Create sessions table with exported column
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS sessions (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -36,9 +36,16 @@ def init_sessions_db():
         total_amount DECIMAL(10,2),
         payment_method TEXT,
         status TEXT DEFAULT 'active',
+        exported BOOLEAN DEFAULT 0,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )
     """)
+    
+    # Add exported column to existing tables if it doesn't exist
+    cursor.execute("PRAGMA table_info(sessions)")
+    columns = [column[1] for column in cursor.fetchall()]
+    if 'exported' not in columns:
+        cursor.execute("ALTER TABLE sessions ADD COLUMN exported BOOLEAN DEFAULT 0")
     
     conn.commit()
     conn.close()
@@ -391,8 +398,9 @@ def finalize_payment():
         
         cursor.execute("""
             INSERT INTO sessions (table_id, start_time, end_time, duration_minutes, 
-                                duration_seconds, total_amount, payment_method, status, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                duration_seconds, total_amount, payment_method, status, 
+                                exported, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             table_id,
             session_data['start_time'],
@@ -402,6 +410,7 @@ def finalize_payment():
             session_data['total_amount'],
             payment['payment_method'],
             'completed',
+            0,  # Not exported yet
             local_now.strftime('%Y-%m-%d %H:%M:%S')  # Format as string for SQLite
         ))
         
@@ -453,14 +462,16 @@ def get_session_details(table_id):
         import traceback
         traceback.print_exc()
         return jsonify({'error': str(e)}), 500
-    
+
+# MAIN ROUTE FOR DAILY RECORDS - Only shows non-exported sessions
 @sessions_bp.route('/api/sessions/<int:table_id>', methods=['GET'])
 def get_individual_sessions(table_id):
-    """Get individual session records for a specific table"""
+    """Get individual session records for a specific table - only show non-exported sessions"""
     try:
         conn = get_db_connection()
         cursor = conn.cursor()
         
+        # Only fetch sessions that are NOT exported (exported = 0)
         cursor.execute("""
             SELECT id,
                    table_id,
@@ -471,9 +482,10 @@ def get_individual_sessions(table_id):
                    total_amount,
                    payment_method,
                    status,
+                   exported,
                    created_at
             FROM sessions 
-            WHERE table_id = ? AND status = 'completed'
+            WHERE table_id = ? AND status = 'completed' AND exported = 0
             ORDER BY created_at DESC
         """, (table_id,))
         
@@ -493,6 +505,7 @@ def get_individual_sessions(table_id):
                 'total_amount': float(session['total_amount']) if session['total_amount'] else 0,
                 'payment_method': session['payment_method'],
                 'status': session['status'],
+                'exported': bool(session['exported']),
                 'created_at': session['created_at']
             })
         
@@ -506,20 +519,21 @@ def get_individual_sessions(table_id):
         print(f"ERROR in get_individual_sessions: {e}")
         return jsonify({'error': str(e)}), 500
 
+# SALES DATA FOR WEEKLY/MONTHLY - Include all records for proper reporting
 @sessions_bp.route('/api/sales/<int:table_id>', methods=['GET'])
 def get_sales_data(table_id):
-    """Get sales data for a specific table"""
+    """Get sales data for a specific table - include ALL records for weekly/monthly reports"""
     conn = get_db_connection()
     cursor = conn.cursor()
     
-    # Get daily records for the table
+    # Get daily records for the table - only non-exported for consistency with daily view
     cursor.execute("""
         SELECT DATE(created_at) as date, 
                COUNT(*) as sessions_count,
                SUM(total_amount) as total_sales,
                SUM(duration_minutes) as total_minutes
         FROM sessions 
-        WHERE table_id = ? AND status = 'completed'
+        WHERE table_id = ? AND status = 'completed' AND exported = 0
         GROUP BY DATE(created_at)
         ORDER BY date DESC
         LIMIT 30
@@ -527,7 +541,7 @@ def get_sales_data(table_id):
     
     daily_records = cursor.fetchall()
     
-    # Get weekly records
+    # Get weekly records - include ALL records (exported and non-exported) for historical reporting
     cursor.execute("""
         SELECT strftime('%Y-W%W', created_at) as week,
                MIN(DATE(created_at)) as week_start,
@@ -542,7 +556,7 @@ def get_sales_data(table_id):
     
     weekly_records = cursor.fetchall()
     
-    # Get monthly records
+    # Get monthly records - include ALL records (exported and non-exported) for historical reporting
     cursor.execute("""
         SELECT strftime('%Y-%m', created_at) as month,
                SUM(total_amount) as total_sales
@@ -562,3 +576,105 @@ def get_sales_data(table_id):
         'weekly': [dict(row) for row in weekly_records],
         'monthly': [dict(row) for row in monthly_records]
     })
+
+# EXPORT ROUTE FOR DAILY RECORDS - Mark as exported after successful export
+@sessions_bp.route('/api/sessions/<int:table_id>/export-daily', methods=['POST'])
+def export_daily_sessions(table_id):
+    """Export today's sessions and mark them as exported (for daily records)"""
+    try:
+        # Get today's date
+        today = datetime.now().date()
+        
+        # Get sessions for today that are not exported
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        cursor.execute("""
+            SELECT * FROM sessions 
+            WHERE table_id = ? AND DATE(created_at) = ? 
+            AND status = 'completed' AND exported = 0
+            ORDER BY created_at ASC
+        """, (table_id, today.strftime('%Y-%m-%d')))
+        
+        sessions = cursor.fetchall()
+        
+        if not sessions:
+            conn.close()
+            return jsonify({'error': 'No sessions found for today'}), 404
+        
+        # Convert sessions to list of dicts
+        sessions_data = []
+        total_sales = 0
+        session_ids = []
+        
+        for session in sessions:
+            session_dict = dict(session)
+            sessions_data.append(session_dict)
+            total_sales += float(session_dict['total_amount'] or 0)
+            session_ids.append(session_dict['id'])
+        
+        # Mark sessions as exported ONLY after successful data retrieval
+        placeholders = ','.join(['?' for _ in session_ids])
+        cursor.execute(f"""
+            UPDATE sessions SET exported = 1 
+            WHERE id IN ({placeholders})
+        """, session_ids)
+        conn.commit()
+        conn.close()
+        
+        print(f"DEBUG: Marked {len(session_ids)} sessions as exported for table {table_id}")
+        
+        # Return data for frontend processing
+        return jsonify({
+            'message': 'Daily sessions exported successfully',
+            'sessions': sessions_data,
+            'total_sales': total_sales,
+            'exported_count': len(session_ids)
+        })
+    
+    except Exception as e:
+        print(f"ERROR in export_daily_sessions: {e}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': str(e)}), 500
+
+# UTILITY ROUTES FOR CLEANUP (Optional)
+@sessions_bp.route('/api/sessions/<int:table_id>/cleanup-exported', methods=['POST'])
+def cleanup_exported_sessions(table_id):
+    """Permanently delete exported sessions from database (optional cleanup)"""
+    try:
+        data = request.get_json()
+        days_old = data.get('days_old', 30)  # Default: clean up sessions older than 30 days
+        
+        cutoff_date = (datetime.now() - timedelta(days=days_old)).date()
+        
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Delete exported sessions older than cutoff date
+        cursor.execute("""
+            DELETE FROM sessions 
+            WHERE table_id = ? AND DATE(created_at) <= ? 
+            AND status = 'completed' AND exported = 1
+        """, (table_id, cutoff_date.strftime('%Y-%m-%d')))
+        
+        deleted_count = cursor.rowcount
+        conn.commit()
+        conn.close()
+        
+        return jsonify({
+            'message': f'Successfully deleted {deleted_count} old exported sessions',
+            'deleted_count': deleted_count,
+            'cutoff_date': cutoff_date.strftime('%Y-%m-%d')
+        })
+        
+    except Exception as e:
+        print(f"ERROR in cleanup_exported_sessions: {e}")
+        return jsonify({'error': str(e)}), 500
+
+# LEGACY COMPATIBILITY ROUTE
+@sessions_bp.route('/api/sessions/<int:table_id>/export', methods=['POST'])
+def export_and_clear_sessions(table_id):
+    """Legacy route - redirects to daily export for backward compatibility"""
+    print("WARNING: Using legacy export route. Consider updating to /export-daily")
+    return export_daily_sessions(table_id)

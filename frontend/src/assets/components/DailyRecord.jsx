@@ -112,27 +112,47 @@ function DailyTable({ tableID }) {
     });
   };
 
-  const exportPDF = () => {
-    console.log("Ako ay Napindot")
-    const todaySessions = filterTodaysSessions();
-    if (todaySessions.length === 0) {
+  const exportDailySalesPDF = async () => {
+  console.log("PDF Export initiated");
+  
+  try {
+    // Call the backend export API
+    const response = await fetch(`${API_BASE_URL}/api/sessions/${tableID}/export-daily`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      if (response.status === 404) {
+        setshowNoRecordsModal(true);
+        return;
+      }
+      throw new Error(errorData.error || 'Export failed');
+    }
+
+    const exportData = await response.json();
+    const todaySessions = exportData.sessions;
+
+    if (!todaySessions || todaySessions.length === 0) {
       setshowNoRecordsModal(true);
       return;
     }
 
-    // This is for displaying the date today
-    const dateToday = today;
+    // Generate PDF using the exported data
+    const dateToday = new Date();
     const displayDate = dateToday.toLocaleString('en-US', {
       month: 'long',
       day: 'numeric',
       year: 'numeric'
-    })
+    });
 
-    // This is where PDF Contents are organized.
     const docImage = RJLogo;
     const doc = new jsPDF();
     doc.setFontSize(16);
-    doc.addImage(docImage, 'PNG', 15, 15, 30, 30)
+    doc.addImage(docImage, 'PNG', 15, 15, 30, 30);
     doc.text(`${displayDate} Sales Report for Table ${tableID}`, 50, 33);
 
     const tableColumn = ["Time Played", "Price", "Mode of Payment", "Payment Timestamp"];
@@ -155,13 +175,42 @@ function DailyTable({ tableID }) {
     doc.text(`Total Sales: php ${totalSales.toFixed(2)}`, 14, doc.lastAutoTable.finalY + 10);
     doc.save(`${displayDate} - Sales for ${tableID}.pdf`);
 
-    const removeTodaySessions = sessionsData.filter(session => !todaySessions.includes(session));
-    setSessionsData(removeTodaySessions);
-  };
+    // Refresh the sessions data to remove exported sessions from view
+    fetchSessionsData();
+    
+    console.log(`Successfully exported ${exportData.exported_count} sessions`);
 
-  const exportCSV = () => {
-    const todaySessions = filterTodaysSessions();
-    if (todaySessions.length === 0) {
+  } catch (error) {
+    console.error('PDF Export error:', error);
+    alert('Failed to export PDF: ' + error.message);
+  }
+};
+
+const exportDailySalesCSV = async () => {
+  console.log("CSV Export initiated");
+
+  try {
+    // Call the backend export API
+    const response = await fetch(`${API_BASE_URL}/api/sessions/${tableID}/export-daily`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      if (response.status === 404) {
+        setshowNoRecordsModal(true);
+        return;
+      }
+      throw new Error(errorData.error || 'Export failed');
+    }
+
+    const exportData = await response.json();
+    const todaySessions = exportData.sessions;
+
+    if (!todaySessions || todaySessions.length === 0) {
       setshowNoRecordsModal(true);
       return;
     }
@@ -186,15 +235,10 @@ function DailyTable({ tableID }) {
 
     // This prepares the data to be downloaded as a CSV file
     const csvContent = "data:text/csv;charset=utf-8," + csvRows.join("\n");
-
-    // This ensures any special characters in the data are encoded properly so the browser 
-    // understands it as a URL.
     const encodedUri = encodeURI(csvContent);
-
-    // "link" is the main reason why "csvExport" is downloadable when pressed.
     const link = document.createElement("a");
 
-    const todayDate = today.toLocaleDateString('en-US', { 
+    const todayDate = new Date().toLocaleDateString('en-US', { 
       month: 'long', 
       day: 'numeric', 
       year: 'numeric' 
@@ -206,9 +250,16 @@ function DailyTable({ tableID }) {
     link.click();
     document.body.removeChild(link);
 
-    const removeTodaySessionsCSV = sessionsData.filter(session => !todaySessions.includes(session));
-    setSessionsData(removeTodaySessionsCSV);
-  };
+    // Refresh the sessions data to remove exported sessions from view
+    fetchSessionsData();
+    
+    console.log(`Successfully exported ${exportData.exported_count} sessions`);
+
+  } catch (error) {
+    console.error('CSV Export error:', error);
+    alert('Failed to export CSV: ' + error.message);
+  }
+};
 
 
   if (loading) {
@@ -304,13 +355,13 @@ function DailyTable({ tableID }) {
               <p className="mb-8">Do you want to save today's sales record and <span className='font-bold text-[#FFA500] uppercase'>clear</span> today's record?</p>
               <div className="flex justify-center gap-3">
                 <button
-                  onClick={() => { exportPDF(); setShowConfirm(false); }}
+                  onClick={() => { exportDailySalesPDF(); setShowConfirm(false); }}
                   className="bg-[#FFA500] text-white px-9 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
                 >
                   Save as PDF
                 </button>
                 <button
-                  onClick={() => {exportCSV(); setShowConfirm(false)}}
+                  onClick={() => {exportDailySalesCSV(); setShowConfirm(false)}}
                   className="bg-[#FFA500] px-10 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer text-white"
                 >
                   Save as CSV

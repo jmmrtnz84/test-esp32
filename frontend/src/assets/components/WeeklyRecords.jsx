@@ -180,7 +180,7 @@ function WeeklyTable({ tableID }) {
           <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center">
             <div className="bg-[#F9FAFB] px-10 py-12 rounded-3xl shadow-lg max-w-md text-center font-[sans-serif] border-4 border-[#28A745]">
               <div className="flex justify-end">
-                <i onClick={() => setShowConfirm(false)} className="fa-solid fa-xmark 2xl:text-4xl text-3xl mb-3 text-[#1F2937] hover:scale-120 transition-transform duration-300 cursor-pointer"></i>
+                <i onClick={() => setShowSaveModal(false)} className="fa-solid fa-xmark 2xl:text-4xl text-3xl mb-3 text-[#1F2937] hover:scale-120 transition-transform duration-300 cursor-pointer"></i>
               </div>
               <i className="fa-solid fa-floppy-disk text-[#1F2937] text-[5em] mb-3"></i>
               <h1 className='mb-10 uppercase font-bold'>Save Weekly Records</h1>
