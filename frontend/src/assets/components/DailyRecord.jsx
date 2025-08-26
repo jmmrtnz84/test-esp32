@@ -3,13 +3,14 @@ import React, { useState, useEffect } from 'react';
 import { API_BASE_URL } from '../utils/config';
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable';
+import RJLogo from '../images/RJ-Logo.png'
 
 function DailyTable({ tableID }) {
   const [sessionsData, setSessionsData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showConfirm, setShowConfirm] = useState(false);
-  const [selectedDay, setSelectedDay] = useState("today");
-  const [showAutoSaveModal, setShowAutoSaveModal] = useState(false)
+  const [showAutoSaveModal, setShowAutoSaveModal] = useState(false);
+  const [showNoRecordsModal, setshowNoRecordsModal] = useState(false);
 
   // Debug logging
   console.log('DailyTable received tableID:', tableID);
@@ -102,11 +103,13 @@ function DailyTable({ tableID }) {
     return sessionsData.reduce((total, session) => total + (session.total_amount || 0), 0);
   };
 
+  const today = new Date();
+
   const filterTodaysSessions = () => {
-    const today = new Date();
+    const dateToday = today;
     return sessionsData.filter(session => {
       const sessionDate = new Date(session.created_at);
-      return sessionDate.toDateString() === today.toDateString();
+      return sessionDate.toDateString() === dateToday.toDateString();
     });
   };
 
@@ -114,20 +117,22 @@ function DailyTable({ tableID }) {
     console.log("Ako ay Napindot")
     const todaySessions = filterTodaysSessions();
     if (todaySessions.length === 0) {
-      alert("No records for today to save.");
+      setshowNoRecordsModal(true);
       return;
     }
 
-    const dateToday = new Date();
+    const dateToday = today;
     const displayDate = dateToday.toLocaleString('en-US', {
       month: 'long',
       day: 'numeric',
       year: 'numeric'
     })
 
+    const docImage = RJLogo;
     const doc = new jsPDF();
     doc.setFontSize(16);
-    doc.text(`${displayDate} Report for Table ${tableID}`, 14, 20);
+    doc.addImage(docImage, 'PNG', 15, 15, 30, 30)
+    doc.text(`${displayDate} Sales Report for Table ${tableID}`, 50, 33);
 
     const tableColumn = ["Time Played", "Price", "Mode of Payment", "Payment Timestamp"];
     const tableRows = todaySessions.map(session => [
@@ -140,7 +145,7 @@ function DailyTable({ tableID }) {
     autoTable(doc, {
       head: [tableColumn],
       body: tableRows,
-      startY: 30,
+      startY: 53,
       styles: { fontSize: 10 },
       headStyles: { fillColor: [212, 172, 84] },
     });
@@ -148,7 +153,11 @@ function DailyTable({ tableID }) {
     const totalSales = todaySessions.reduce((total, session) => total + (session.total_amount || 0), 0);
     doc.text(`Total Sales: php ${totalSales.toFixed(2)}`, 14, doc.lastAutoTable.finalY + 10);
     doc.save(`${displayDate} - Sales for ${tableID}.pdf`);
+
+    const removeTodaySessions = sessionsData.filter(session => !todaySessions.includes(session));
+    setSessionsData(removeTodaySessions);
   };
+
 
    const yesterdayDate = new Date();
    yesterdayDate.setDate(new Date().getDate() - 1);
@@ -195,9 +204,11 @@ function DailyTable({ tableID }) {
       year: 'numeric'
     })
 
+    const docImage = RJLogo;
     const doc = new jsPDF();
     doc.setFontSize(16);
-    doc.text(`${displayYesterdayDate} Report for Table ${tableID}`, 14, 20);
+    doc.addImage(docImage, 'PNG', 15, 15, 30, 30)
+    doc.text(`${displayYesterdayDate} Sales Report for Table ${tableID}`, 50, 33);
 
     const tableColumn = ["Time Played", "Price", "Mode of Payment", "Payment Timestamp"];
     const tableRows = yesterdaySessions.map(session => [
@@ -210,7 +221,7 @@ function DailyTable({ tableID }) {
     autoTable(doc, {
       head: [tableColumn],
       body: tableRows,
-      startY: 30,
+      startY: 53,
       styles: { fontSize: 10 },
       headStyles: { fillColor: [212, 172, 84] },
     });
@@ -218,6 +229,9 @@ function DailyTable({ tableID }) {
     const totalSales = yesterdaySessions.reduce((total, session) => total + (session.total_amount || 0), 0);
     doc.text(`Total Sales: php ${totalSales.toFixed(2)}`, 14, doc.lastAutoTable.finalY + 10);
     doc.save(`${displayYesterdayDate} - Sales for ${tableID}.pdf`);
+
+    const removeYesterdaySessions = sessionsData.filter(session => !yesterdaySessions.includes(session));
+    setSessionsData(removeYesterdaySessions);
   };
 
   if (loading) {
@@ -270,7 +284,7 @@ function DailyTable({ tableID }) {
         </div>
       </div>
 
-      <div className='flex justify-center items-center flex-col xl:flex-row mb-15 gap-20 mt-10'>
+      <div className='flex justify-center items-center flex-col xl:flex-row mb-15 gap-7 xl:gap-20 mt-10'>
         <button 
           onClick={() => window.location.href = '/home'}
           className='bg-[#D4AC54] py-2.5 px-12 rounded-[5px] text-[0.9em] text-white font-bold font-[sans-serif] hover:opacity-75 transition-opacity duration-500 cursor-pointer'
@@ -294,20 +308,20 @@ function DailyTable({ tableID }) {
  
        {showConfirm && (
           <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center">
-            <div className="bg-[#F9FAFB] px-10 py-13 rounded-3xl shadow-lg max-w-sm text-center font-[sans-serif] border-4 border-[#CC1616]">
-              <i className="fa-solid fa-triangle-exclamation text-[#CC1616] text-[5em] mb-3"></i>
+            <div className="bg-[#F9FAFB] px-10 py-13 rounded-3xl shadow-lg max-w-sm text-center font-[sans-serif] border-4 border-[#FFA500]">
+              <i className="fa-solid fa-triangle-exclamation text-[#FFA500] text-[5em] mb-3"></i>
               <h1 className='mb-5 uppercase font-bold'>Confirm Action</h1>
-              <p className="mb-5">Do you want to save today's sales report and <span className='font-bold text-[#CC1616] uppercase'>clear</span> today's record?</p>
+              <p className="mb-5">Do you want to save today's sales report and <span className='font-bold text-[#FFA500] uppercase'>clear</span> today's record?</p>
               <div className="flex justify-center gap-3">
                 <button
                   onClick={() => { exportPDF(); setShowConfirm(false); }}
-                  className="bg-[#CC1616] text-white px-9 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
+                  className="bg-[#FFA500] text-white px-9 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
                 >
                   Yes, Save
                 </button>
                 <button
                   onClick={() => setShowConfirm(false)}
-                  className="border-2 border-[#CC1616] px-10 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer "
+                  className="border-2 border-[#FFA500] px-10 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer "
                 >
                   Cancel
                 </button>
@@ -319,7 +333,7 @@ function DailyTable({ tableID }) {
         {showAutoSaveModal && (
           <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center">
             <div className="bg-[#F9FAFB] px-10 py-13 rounded-3xl shadow-lg max-w-sm text-center font-[sans-serif] border-4 border-[#CC1616]">
-              <i className="fa-solid fa-triangle-exclamation text-[#CC1616] text-[5em] mb-3"></i>
+              <i className="fa-solid fa-floppy-disk text-[#CC1616] text-[5em] mb-3"></i>
               <h1 className='mb-5 uppercase font-bold'>Save to Proceed</h1>
               <p className="mb-5">Unsaved records from <strong className='text-[#CC1616]'>{yesterdayDate.toDateString()}</strong> have been detected. Failure to save may result in <span className='font-bold text-[#CC1616] uppercase'>data loss.</span></p>
                 <button
@@ -327,6 +341,22 @@ function DailyTable({ tableID }) {
                   className="bg-[#CC1616] text-white px-9 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
                 >
                   Save Now
+                </button>
+            </div>
+          </div>
+        )}
+
+        {showNoRecordsModal && (
+          <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center">
+            <div className="bg-[#F9FAFB] px-10 py-13 rounded-3xl shadow-lg max-w-sm text-center font-[sans-serif] border-4 border-[#66B2FF]">
+              <i className="fa-solid fa-circle-info text-[#0056B3] text-[5em] mb-3"></i>
+              <h1 className='mb-5 uppercase font-bold'>Nothing to Save</h1>
+              <p className="mb-5">No records found for <strong className='text-[#0056B3]'>{today.toDateString()}</strong></p>
+                 <button
+                  onClick={() => setshowNoRecordsModal(false)}
+                  className="bg-[#007BFF] text-white px-10 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer "
+                >
+                  Cancel
                 </button>
             </div>
           </div>
