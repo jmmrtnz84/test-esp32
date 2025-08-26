@@ -1,7 +1,9 @@
 import './Components.css'
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom'
 import { API_BASE_URL } from '../utils/config';
+import jsPDF from 'jspdf'
+import autoTable from 'jspdf-autotable';
+import RJLogo from '../images/RJ-Logo.png'
 
 function MonthlyTable({ tableID }) {
   const [monthlyData, setMonthlyData] = useState([]);
@@ -35,6 +37,45 @@ function MonthlyTable({ tableID }) {
   const calculateTotalSales = () => {
     return monthlyData.reduce((total, record) => total + (record.total_sales || 0), 0);
   };
+
+  const exportMonthlySalesToPDF = () => {
+        console.log("Ako ay Napindot")
+        if (monthlyData.length === 0) {
+          alert("Wala pa boy");
+          return;
+        }
+    
+        const dateToday = new Date();
+        const displayDate = dateToday.toLocaleString('en-US', {
+          month: 'long',
+          day: 'numeric',
+          year: 'numeric'
+        })
+    
+        const docImage = RJLogo;
+        const doc = new jsPDF();
+        doc.setFontSize(15);
+        doc.addImage(docImage, 'PNG', 15, 15, 30, 30)
+        doc.text(`Monthly Sales Report for Table ${tableID} as of ${displayDate}`, 48, 33);
+    
+        const tableColumn = ["Month", "Total Sales"];
+        const tableRows = monthlyData.map(record => [
+          formatMonth(record.month),
+          `php ${(record.total_sales || 0).toFixed(2)}`
+        ]);
+    
+        autoTable(doc, {
+          head: [tableColumn],
+          body: tableRows,
+          startY: 53,
+          styles: { fontSize: 10 },
+          headStyles: { fillColor: [212, 172, 84] },
+        });
+    
+        const totalSales = calculateTotalSales();
+        doc.text(`Total Sales: php ${totalSales.toFixed(2)}`, 14, doc.lastAutoTable.finalY + 10);
+        doc.save(`Monthly Sales for ${tableID} as of ${displayDate}.pdf`);
+      };
 
   if (loading) {
     return <div className="text-white text-center">Loading monthly records...</div>;
@@ -74,17 +115,25 @@ function MonthlyTable({ tableID }) {
         </div>
       </div>
 
-      <div className='flex justify-center items-center flex-col xl:flex-row 2xl:gap-[48.5em] xl:gap-199 mb-15'>
+      <div className='flex justify-center items-center flex-col xl:flex-row mb-15 gap-7 xl:gap-20 mt-10'>
         <button 
           onClick={() => window.location.href = '/home'}
-          className='bg-[#D4AC54] py-2.5 px-12 rounded-[5px] text-[0.9em] text-white font-bold font-[sans-serif] hover:opacity-75 transition-opacity duration-500 cursor-pointer 2xl:mt-10'
+          className='bg-[#D4AC54] py-2.5 px-12 rounded-[5px] text-[0.9em] text-white font-bold font-[sans-serif] hover:opacity-75 transition-opacity duration-500 cursor-pointer'
         >
           BACK
         </button>
 
-        <div className='border-2 py-2.5 px-12 bg-[#13394A] border-[#D4AC54] text-white rounded-[5px] text-[0.9em] font-bold font-[sans-serif] me-0 xl:me-6 w-42 2xl:mt-10 text-center'>
+        <div className='border-2 py-2.5 px-12 bg-[#13394A] border-[#D4AC54] text-white rounded-[5px] text-[0.9em] font-bold font-[sans-serif] w-42 text-center'>
           ₱ {calculateTotalSales().toFixed(2)}
         </div>
+
+        <button
+          onClick={() => exportMonthlySalesToPDF()}
+          className="bg-[#D4AC54] py-2.5 px-12 rounded-[5px] text-[0.9em] text-white font-bold font-[sans-serif] hover:opacity-75 transition-opacity duration-500 cursor-pointer"
+        >
+          Save PDF
+        </button>
+  
       </div>
     </>
   );
