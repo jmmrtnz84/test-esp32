@@ -176,23 +176,27 @@ function MonthlyTable({ tableID }) {
       </div>
 
       {showSaveMonthlyRecords && (
-          <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center">
-            <div className="bg-[#F9FAFB] px-10 py-12 rounded-3xl shadow-lg max-w-md text-center font-[sans-serif] border-4 border-[#28A745]">
+          <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center"
+          onClick={() => setShowSaveMonthlyRecords(false)}
+          >
+            <div className="bg-[#13394A] px-10 py-12 rounded-3xl shadow-lg max-w-md text-center font-[sans-serif] border-4 border-[#D4AC54]"
+            onClick={(e) => e.stopPropagation()}
+            >
               <div className="flex justify-end">
-                <i onClick={() => setShowSaveMonthlyRecords(false)} className="fa-solid fa-xmark 2xl:text-4xl text-3xl mb-3 text-[#1F2937] hover:scale-120 transition-transform duration-300 cursor-pointer"></i>
+                <i onClick={() => setShowSaveMonthlyRecords(false)} className="fa-solid fa-xmark 2xl:text-4xl text-3xl mb-3 text-[#D4AC54] hover:scale-120 transition-transform duration-300 cursor-pointer"></i>
               </div>
-              <i className="fa-solid fa-floppy-disk text-[#1F2937] text-[5em] mb-3"></i>
-              <h1 className='mb-10 uppercase font-bold'>Save Monthly Records</h1>
+              <i className="fa-solid fa-floppy-disk text-[#D4AC54] text-[5em] mb-3"></i>
+              <h1 className='mb-10 uppercase text-white font-bold'>Save Monthly Records</h1>
               <div className="flex justify-center gap-3">
                 <button
                   onClick={() => { exportMonthlySalesToPDF(); setShowSaveMonthlyRecords(false); }}
-                  className="bg-[#1F7A34] text-white px-9 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
+                  className="bg-[#D4AC54] text-white px-9 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
                 >
                   Save as PDF
                 </button>
                 <button
                   onClick={() => {exportMonthlySalesToCSV(); setShowSaveMonthlyRecords(false)}}
-                  className="bg-[#1F7A34] px-10 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer text-white"
+                  className="bg-[#D4AC54] px-10 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer text-white"
                 >
                   Save as CSV
                 </button>
@@ -203,8 +207,8 @@ function MonthlyTable({ tableID }) {
 
          {showNoMonthlyRecords && (
           <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center">
-            <div className="bg-[#F9FAFB] px-10 py-13 rounded-3xl shadow-lg w-80 text-center font-[sans-serif] border-4 border-[#66B2FF]">
-              <i className="fa-solid fa-circle-info text-[#0056B3] text-[5em] mb-3"></i>
+            <div className="bg-[#13394A] px-10 py-13 rounded-3xl shadow-lg w-80 text-center font-[sans-serif] border-4 border-[#D4AC54]">
+              <i className="fa-solid fa-circle-info text-[#D4AC54] text-[5em] mb-3"></i>
               <h1 className='mb-8 uppercase font-bold'>No Records Found</h1>
                 <button
                   onClick={() => setShowNoMonthlyRecords(false)}

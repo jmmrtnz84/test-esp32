@@ -393,24 +393,28 @@ const confirmExport = async () => {
 
  
        {showConfirm && (
-          <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center">
-            <div className="bg-[#F9FAFB] px-10 py-12 rounded-3xl shadow-lg max-w-md text-center font-[sans-serif] border-4 border-[#FFA500]">
+          <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center"
+          onClick={() => setShowConfirm(false)} // Close the modal when clicking outside
+          >
+            <div className="bg-[#13394A] px-10 py-12 rounded-3xl shadow-lg max-w-md text-center font-[sans-serif] border-4 border-[#D4AC54]"
+            onClick={(e) => e.stopPropagation()} // Prevent closing the modal when clicking inside
+            >
               <div className="flex justify-end">
                 <i onClick={() => setShowConfirm(false)} className="fa-solid fa-xmark 2xl:text-4xl text-3xl mb-3 text-[#E0A02F] hover:scale-120 transition-transform duration-300 cursor-pointer"></i>
               </div>
-              <i className="fa-solid fa-triangle-exclamation text-[#FFA500] text-[5em] mb-3"></i>
-              <h1 className='mb-5 uppercase font-bold'>Confirm Action</h1>
-              <p className="mb-8">Do you want to save today's sales record and <span className='font-bold text-[#FFA500] uppercase'>clear</span> today's record?</p>
+              <i className="fa-solid fa-triangle-exclamation text-[#D4AC54] text-[5em] mb-3"></i>
+              <h1 className='mb-5 text-white uppercase font-bold'>Confirm Action</h1>
+              <p className="mb-8 text-white">Do you want to save today's sales record and <span className='font-bold text-[#D4AC54] uppercase'>clear</span> today's record?</p>
               <div className="flex justify-center gap-3">
                 <button
                   onClick={() => { exportDailySalesPDF(); setShowConfirm(false); }}
-                  className="bg-[#FFA500] text-white px-9 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
+                  className="bg-[#D4AC54] font-bold text-white px-9 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
                 >
                   Save as PDF
                 </button>
                 <button
                   onClick={() => {exportDailySalesCSV(); setShowConfirm(false)}}
-                  className="bg-[#FFA500] px-10 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer text-white"
+                  className="bg-[#D4AC54] font-bold px-10 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer text-white"
                 >
                   Save as CSV
                 </button>
@@ -420,14 +424,18 @@ const confirmExport = async () => {
         )}
 
         {showPostSaveConfirm && (
-          <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center">
-            <div className="bg-[#F9FAFB] px-12 py-10 rounded-3xl shadow-lg max-w-md lg:max-w-xl text-center font-[sans-serif] border-4 border-[#28a745]">
+          <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center"
+          onClick={() => setShowPostSaveConfirm(false)} // Close the modal when clicking outside
+          >
+            <div className="bg-[#13394A] px-12 py-10 rounded-3xl shadow-lg max-w-md lg:max-w-xl text-center font-[sans-serif] border-4 border-[#D4AC54]"
+            onClick={(e) => e.stopPropagation()} // Prevent closing the modal when clicking inside
+            >
               <div className="flex justify-end">
               </div>
-              <i className="fa-solid fa-circle-check text-[#28a745] text-[5em] lg:text-[7em] mb-3"></i>
-              <h1 className='mb-5 uppercase font-bold'>Confirm Export</h1>
-              <p className="mb-8 line leading-7">
-                A {pendingExportType} download for <strong>{today.toDateString()}</strong> records was initiated as of <strong>{currentTime}</strong>. Did you successfully save the file?
+              <i className="fa-solid fa-circle-question text-[#D4AC54] text-[5em] lg:text-[7em] mb-3"></i>
+              <h1 className='mb-5 uppercase font-bold text-white'>Confirm Export</h1>
+              <p className="mb-8 line leading-7 text-white">
+                A <span className='text-[#D4AC54] font-bold'>{pendingExportType}</span> download for <strong className='text-[#D4AC54]'>{today.toDateString()}</strong> records was initiated as of <strong className='text-[#D4AC54]'>{currentTime}</strong>. Did you successfully save the file?
               </p>
               <div className="flex justify-center gap-3 mb-10">
                 <button
@@ -448,17 +456,21 @@ const confirmExport = async () => {
                 </button>
               </div>
 
-              <p className=' text-[0.8em]'><strong>Note:</strong> Failure to save daily records may lead to data loss.</p>
+              <p className=' text-[0.9em] text-white italic'><strong className='text-[#D4AC54]'>Note:</strong> Failure to save daily records may lead to data loss.</p>
             </div>
           </div>
         )}
 
         {showNoRecordsModal && (
-          <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center">
-            <div className="bg-[#F9FAFB] px-10 py-13 rounded-3xl shadow-lg max-w-sm text-center font-[sans-serif] border-4 border-[#66B2FF]">
-              <i className="fa-solid fa-circle-info text-[#0056B3] text-[5em] mb-3"></i>
-              <h1 className='mb-5 uppercase font-bold'>Nothing to Save</h1>
-              <p className="mb-5">No records found for <strong className='text-[#0056B3]'>{today.toDateString()}</strong></p>
+          <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center"
+          onClick={() => setShowNoRecordsModal(false)} // Close the modal when clicking outside
+          >
+            <div className="bg-[#13394A] px-10 py-13 rounded-3xl shadow-lg max-w-sm text-center font-[sans-serif] border-4 border-[#D4AC54]"
+            onClick={(e) => e.stopPropagation()} // Prevent closing the modal when clicking inside
+            >
+              <i className="fa-solid fa-circle-info text-[#D4AC54] text-[5em] mb-3"></i>
+              <h1 className='mb-5 uppercase font-bold text-white'>Nothing to Save</h1>
+              <p className="mb-5 text-white">No records found for <strong className='text-[#D4AC54]'>{today.toDateString()}</strong></p>
                  <button
                   onClick={() => setshowNoRecordsModal(false)}
                   className="bg-[#007BFF] text-white px-10 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer "
