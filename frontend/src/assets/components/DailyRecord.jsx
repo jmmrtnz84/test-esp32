@@ -160,9 +160,29 @@ function DailyTable({ tableID }) {
 
     const docImage = RJLogo;
     const doc = new jsPDF();
-    doc.setFontSize(16);
-    doc.addImage(docImage, 'PNG', 15, 15, 30, 30);
-    doc.text(`${displayDate} Sales Report for Table ${tableID}`, 50, 33);
+    doc.setFontSize(12);
+    doc.addImage(docImage, 'PNG', 15, 20, 25, 25);
+    doc.text(`RJ Billiards`, 45, 27);
+    doc.text(`4th Floor KB Arizona Tower`, 45, 34);
+    doc.text(`838 Padre Campa Street. Sampaloc, Manila`, 45, 41);
+
+    doc.setLineWidth(0.5);
+    doc.line(14, 50, 196, 50);
+
+    doc.setFontSize(20);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Sales Report', 15 ,67);
+    
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(12.5);
+    doc.text(`${displayDate}`, 16, 79);
+    doc.text(`Table ${tableID}`, 16, 87);
+
+    doc.text(`Total Session: ${filterTodaysSessions().length}`, 161, 79);
+    doc.text(`${currentTime}`, 174, 87);
+    doc.setLineWidth(0.5);
+    doc.line(14, 99, 196, 99);
+    
 
     const tableColumn = ["Time Played", "Price", "Mode of Payment", "Payment Timestamp"];
     const tableRows = todaySessions.map(session => [
@@ -172,19 +192,33 @@ function DailyTable({ tableID }) {
       formatDateTime(session.created_at)
     ]);
 
+    const totalSales = todaySessions.reduce((total, session) => total + (session.total_amount || 0), 0);
+
+    tableRows.push([
+      'Total:', // or leave empty if you want to align it differently
+      `php ${totalSales.toFixed(2)}`,
+      '',
+      ''
+    ]);
+
     autoTable(doc, {
       head: [tableColumn],
       body: tableRows,
-      startY: 53,
-      styles: { fontSize: 10 },
+      startY: 113,
+      styles: { fontSize: 11.5, lineWidth: 0.3, lineColor: 'black' },
       headStyles: { fillColor: [212, 172, 84] },
+      didParseCell: function(lastRow) {
+        if (lastRow.row.index === tableRows.length - 1) {
+          lastRow.cell.styles.fontStyle = 'bold';
+          lastRow.cell.styles.fontSize = 14;
+        }
+      }
     });
 
-    const totalSales = todaySessions.reduce((total, session) => total + (session.total_amount || 0), 0);
-    doc.text(`Total Sales: php ${totalSales.toFixed(2)}`, 14, doc.lastAutoTable.finalY + 10);
+    doc.setFont("helvetica", "bold")
     
     // Save the PDF (triggers browser download dialog)
-    doc.save(`${displayDate} - Sales for ${tableID}.pdf`);
+    doc.save(`${displayDate} - Sales for Table ${tableID}.pdf`);
 
     // Step 3: Show post-save confirmation with the session IDs
     setPendingExportType("PDF");
@@ -360,7 +394,7 @@ const confirmExport = async () => {
         </div>
       </div>
 
-      <div className='flex justify-center items-center flex-col xl:flex-row mb-15 gap-7 xl:gap-120 2xl:gap-145 mt-10'>
+      <div className='flex justify-center items-center flex-col xl:flex-row mb-15 gap-7 xl:gap-111 2xl:gap-142 mt-10'>
 
         <div className='flex gap-x-12 xl:gap-x-5'>
           <button 
@@ -380,11 +414,11 @@ const confirmExport = async () => {
 
         <div className='flex gap-x-7 me-0 xl:me-6'>
           
-          <div className='border-2 py-2.5 px-7 bg-[#13394A] border-[#D4AC54] text-white rounded-[5px] text-[0.9em] font-bold font-[sans-serif] w-42 text-center'>
+          <div className='border-2 py-2.5 px-7 bg-[#13394A] border-[#D4AC54] text-white rounded-[5px] text-[0.9em] font-bold font-[sans-serif] w-45 text-center'>
             <span className='text-[#FFA500]'>{filterTodaysSessions().length}</span> Total Session
           </div>
 
-          <div className='border-2 py-2.5 px-12 bg-[#13394A] border-[#D4AC54] text-white rounded-[5px] text-[0.9em] font-bold font-[sans-serif] w-42 text-center'>
+          <div className='border-2 py-2.5 px-12 bg-[#13394A] border-[#D4AC54] text-white rounded-[5px] text-[0.9em] font-bold font-[sans-serif] w-45 text-center'>
             ₱ {calculateTotalSales().toFixed(2)}
           </div>
         </div>

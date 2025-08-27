@@ -42,8 +42,13 @@ function MonthlyTable({ tableID }) {
 
   const dateToday = new Date();
 
+  const currentTime = dateToday.toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit'
+  })
+  
   const exportMonthlySalesToPDF = () => {
-    setShowNoMonthlyRecords(true)
+    console.log("Ako ay Napindot")
     if (monthlyData.length === 0) {
       setShowNoMonthlyRecords(true);
       return;
@@ -57,9 +62,21 @@ function MonthlyTable({ tableID }) {
 
     const docImage = RJLogo;
     const doc = new jsPDF();
+    doc.setFontSize(12);
+    doc.addImage(docImage, 'PNG', 15, 20, 25, 25);
+    doc.text(`RJ Billiards`, 45, 27);
+    doc.text(`4th Floor KB Arizona Tower`, 45, 34);
+    doc.text(`838 Padre Campa Street. Sampaloc, Manila`, 45, 41);
+
+    doc.setLineWidth(0.5);
+    doc.line(14, 50, 196, 50);
+
     doc.setFontSize(15);
-    doc.addImage(docImage, 'PNG', 15, 15, 30, 30)
-    doc.text(`Monthly Sales Report for Table ${tableID} as of ${displayDate}`, 48, 33);
+    doc.setFont('helvetica', 'bold');
+    doc.text(`Monthly Sales Report for Table ${tableID}`, 64, 67);
+
+    doc.setLineWidth(0.5);
+    doc.line(14, 81, 196, 81);
 
     const tableColumn = ["Month", "Total Sales"];
     const tableRows = monthlyData.map(record => [
@@ -67,16 +84,34 @@ function MonthlyTable({ tableID }) {
       `php ${(record.total_sales || 0).toFixed(2)}`
     ]);
 
+    const totalSales = calculateTotalSales();
+
+    tableRows.push([
+      'Total:', // or leave empty if you want to align it differently
+      `php ${totalSales.toFixed(2)}`,
+      '',
+      ''
+    ]);
+
+    doc.setFontSize(11);
+    doc.setFont('helvetica', 'normal')
+    doc.text(`Date: ${displayDate}`, 14, 94);
+    doc.text(`Time: ${currentTime}`, 14, 100);
+    
     autoTable(doc, {
       head: [tableColumn],
       body: tableRows,
-      startY: 53,
-      styles: { fontSize: 10 },
+      startY: 106,
+      styles: { fontSize: 11.5, lineWidth: 0.3, lineColor: 'black' },
       headStyles: { fillColor: [212, 172, 84] },
+      didParseCell: function(lastRow) {
+        if (lastRow.row.index === tableRows.length - 1) {
+          lastRow.cell.styles.fontStyle = 'bold';
+          lastRow.cell.styles.fontSize = 14;
+        }
+      }
     });
 
-    const totalSales = calculateTotalSales();
-    doc.text(`Total Sales: php ${totalSales.toFixed(2)}`, 14, doc.lastAutoTable.finalY + 10);
     doc.save(`Monthly Sales for Table ${tableID} as of ${displayDate}.pdf`);
   };
 
@@ -162,7 +197,7 @@ function MonthlyTable({ tableID }) {
           Back
         </button>
 
-        <div className='border-2 py-2.5 px-12 bg-[#13394A] border-[#D4AC54] text-white rounded-[5px] text-[0.9em] font-bold font-[sans-serif] w-42 text-center'>
+        <div className='border-2 py-2.5 px-12 bg-[#13394A] border-[#D4AC54] text-white rounded-[5px] text-[0.9em] font-bold font-[sans-serif] w-45 text-center'>
           ₱ {calculateTotalSales().toFixed(2)}
         </div>
 
