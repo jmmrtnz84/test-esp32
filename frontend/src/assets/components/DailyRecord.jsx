@@ -13,6 +13,10 @@ function DailyTable({ tableID }) {
   const [showPostSaveConfirm, setShowPostSaveConfirm] = useState(false);
   const [pendingExportType, setPendingExportType] = useState(null);
   const [pendingSessionIds, setPendingSessionIds] = useState([]);
+  const [showUnsavedModal, setShowUnsavedModal] = useState(false);
+  const [unsavedDays, setUnsavedDays] = useState([]);
+  const [selectedUnsavedDate, setSelectedUnsavedDate] = useState(null);
+  const [exportingUnsaved, setExportingUnsaved] = useState(false);
 
   // Debug logging
   console.log('DailyTable received tableID:', tableID);
@@ -20,6 +24,7 @@ function DailyTable({ tableID }) {
   useEffect(() => {
     if (tableID && tableID !== 'undefined') {
       fetchSessionsData();
+      checkUnsavedRecords();
     } else {
       console.error('Invalid tableID:', tableID);
       setLoading(false);
@@ -344,6 +349,184 @@ const confirmExport = async () => {
   }
 };
 
+const checkUnsavedRecords = async () => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/sessions/${tableID}/check-unsaved`);
+    if (response.ok) {
+      const data = await response.json();
+      if (data.has_unsaved) {
+        setUnsavedDays(data.unsaved_days);
+        setShowUnsavedModal(true);
+      } else {
+        // No unsaved records - close modal after brief delay
+        setUnsavedDays([]);
+        setTimeout(() => {
+          setShowUnsavedModal(false);
+        }, 300); // Small delay for smooth transition
+      }
+    }
+  } catch (error) {
+    console.error('Error checking unsaved records:', error);
+  }
+};
+
+const exportUnsavedRecords = async (exportType, targetDate) => {
+  setExportingUnsaved(true);
+  
+  try {
+    // Get data for the specific date
+    const response = await fetch(`${API_BASE_URL}/api/sessions/${tableID}/prepare-export-date`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ date: targetDate })
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to prepare export');
+    }
+
+    const exportData = await response.json();
+    const sessions = exportData.sessions;
+
+    if (exportType === 'PDF') {
+      await generatePDFForDate(sessions, targetDate, exportData.session_ids);
+    } else {
+      await generateCSVForDate(sessions, targetDate, exportData.session_ids);
+    }
+    
+  } catch (error) {
+    console.error('Export error:', error);
+    alert('Failed to export: ' + error.message);
+  } finally {
+    setExportingUnsaved(false);
+  }
+};
+
+const generatePDFForDate = async (sessions, targetDate, sessionIds) => {
+  const exportDate = new Date(targetDate);
+  const displayDate = exportDate.toLocaleDateString('en-US', {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric'
+  });
+
+  const docImage = RJLogo;
+  const doc = new jsPDF();
+  doc.setFontSize(12);
+  doc.addImage(docImage, 'PNG', 15, 20, 25, 25);
+  doc.text(`RJ Billiards`, 45, 27);
+  doc.text(`4th Floor KB Arizona Tower`, 45, 34);
+  doc.text(`838 Padre Campa Street. Sampaloc, Manila`, 45, 41);
+
+  doc.setLineWidth(0.5);
+  doc.line(14, 50, 196, 50);
+
+  doc.setFontSize(20);
+  doc.setFont('helvetica', 'bold');
+  doc.text('Sales Report', 15, 67);
+  
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(12.5);
+  doc.text(`${displayDate}`, 16, 79);
+  doc.text(`Table ${tableID}`, 16, 87);
+
+  doc.text(`Total Session: ${sessions.length}`, 161, 79);
+  doc.text(`${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`, 174, 87);
+  doc.setLineWidth(0.5);
+  doc.line(14, 99, 196, 99);
+
+  const tableColumn = ["Time Played", "Price", "Mode of Payment", "Payment Timestamp"];
+  const tableRows = sessions.map(session => [
+    formatTimeToHMS(session),
+    `P ${(session.total_amount || 0).toFixed(2)}`,
+    formatPaymentMethod(session.payment_method),
+    formatDateTime(session.created_at)
+  ]);
+
+  const totalSales = sessions.reduce((total, session) => total + (session.total_amount || 0), 0);
+  tableRows.push(['Total:', `P ${totalSales.toFixed(2)}`, '', '']);
+
+  autoTable(doc, {
+    head: [tableColumn],
+    body: tableRows,
+    startY: 113,
+    styles: { fontSize: 11.5, lineWidth: 0.3, lineColor: 'black' },
+    headStyles: { fillColor: [212, 172, 84] },
+    didParseCell: function(lastRow) {
+      if (lastRow.row.index === tableRows.length - 1) {
+        lastRow.cell.styles.fontStyle = 'bold';
+        lastRow.cell.styles.fontSize = 14;
+      }
+    }
+  });
+
+  doc.setFont("helvetica", "bold");
+  doc.save(`${displayDate} - Sales for Table ${tableID}.pdf`);
+
+  // Confirm export and refresh
+  await confirmExportForDate(sessionIds);
+};
+
+const generateCSVForDate = async (sessions, targetDate, sessionIds) => {
+  const exportDate = new Date(targetDate);
+  const displayDate = exportDate.toLocaleDateString('en-US', {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric'
+  });
+
+  const totalSales = sessions.reduce((total, session) => total + (session.total_amount || 0), 0);
+  const headers = ["Time Played", "Price", "Mode of Payment", "Payment Timestamp"];
+  
+  const csvRows = [
+    headers.join(","),
+    ...sessions.map(session => [
+      formatTimeToHMS(session),
+      `P ${(session.total_amount || 0).toFixed(2)}`,
+      formatPaymentMethod(session.payment_method),
+      formatDateTime(session.created_at)
+    ].join(","))
+  ];
+
+  csvRows.push(`\nTotal:,P ${totalSales.toFixed(2)}`);
+
+  const csvContent = "data:text/csv;charset=utf-8," + csvRows.join("\n");
+  const encodedUri = encodeURI(csvContent);
+  const link = document.createElement("a");
+
+  link.setAttribute("href", encodedUri);
+  link.setAttribute("download", `${displayDate} - Sales for Table ${tableID}.csv`);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+
+  // Confirm export and refresh
+  await confirmExportForDate(sessionIds);
+};
+
+const confirmExportForDate = async (sessionIds) => {
+  try {
+    await fetch(`${API_BASE_URL}/api/sessions/${tableID}/confirm-export`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ session_ids: sessionIds })
+    });
+    
+    // Refresh both unsaved check and main data
+    await Promise.all([
+      checkUnsavedRecords(),
+      fetchSessionsData()
+    ]);
+    
+  } catch (error) {
+    console.error('Error confirming export:', error);
+  }
+};
+
   if (loading) {
     return <div className="text-white text-center">Loading session records...</div>;
   }
@@ -511,6 +694,61 @@ const confirmExport = async () => {
                 >
                   Cancel
                 </button>
+            </div>
+          </div>
+        )}
+
+        {showUnsavedModal && (
+          <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center">
+            <div className="bg-[#13394A] px-10 py-10 rounded-3xl shadow-lg max-w-lg text-center font-[sans-serif] border-4 border-[#D4AC54]">
+              <i className="fa-solid fa-triangle-exclamation text-[#D4AC54] text-[5em] mb-3"></i>
+              <h1 className='mb-5 text-white uppercase font-bold'>Unsaved Records Detected</h1>
+              <p className="mb-6 text-white leading-6">
+                You have unsaved records from previous days. Please save them <strong className='text-[#D4AC54]'>as PDF (recommended)</strong> before proceeding:
+              </p>
+              
+              <div className="max-h-48 overflow-y-auto mb-6 CustomScroll">
+                {unsavedDays.map((day, index) => (
+                  <div key={index} className="bg-[#0a2a36] p-4 rounded-lg mb-3 border border-[#D4AC54]/30">
+                    <div className="flex justify-between items-center mb-3">
+                      <div className="text-left">
+                        <div className="text-[#D4AC54] font-bold">
+                          {new Date(day.record_date).toLocaleDateString('en-US', {
+                            weekday: 'long',
+                            year: 'numeric',
+                            month: 'long',
+                            day: 'numeric'
+                          })}
+                        </div>
+                        <div className="text-white text-sm">
+                          {day.session_count} session(s) • ₱{parseFloat(day.total_amount).toFixed(2)}
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="flex gap-2 justify-center">
+                      <button
+                        onClick={() => exportUnsavedRecords('PDF', day.record_date)}
+                        disabled={exportingUnsaved}
+                        className="bg-[#D4AC54] text-white px-4 py-2 rounded text-sm font-bold hover:opacity-85 transition-opacity duration-500 disabled:opacity-50"
+                      >
+                        {exportingUnsaved ? 'Saving...' : 'Save as PDF'}
+                      </button>
+                      <button
+                        onClick={() => exportUnsavedRecords('CSV', day.record_date)}
+                        disabled={exportingUnsaved}
+                        className="bg-[#28a745] text-white px-4 py-2 rounded text-sm font-bold hover:opacity-85 transition-opacity duration-500 disabled:opacity-50"
+                      >
+                        {exportingUnsaved ? 'Saving...' : 'Save as CSV'}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              
+              <p className="text-[#D4AC54] text-sm italic mb-4">
+                Note: Today's records will remain visible after saving previous days.
+              </p>
             </div>
           </div>
         )}

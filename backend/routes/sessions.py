@@ -755,7 +755,89 @@ def confirm_daily_export(table_id):
     except Exception as e:
         print(f"ERROR in confirm_daily_export: {e}")
         return jsonify({'error': str(e)}), 500
+    
+@sessions_bp.route('/api/sessions/<int:table_id>/check-unsaved', methods=['GET'])
+def check_unsaved_records(table_id):
+    """Check for unsaved records from previous days"""
+    try:
+        today = datetime.now().date()
+        
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Get all unsaved records that are NOT from today
+        cursor.execute("""
+            SELECT DATE(created_at) as record_date, 
+                   COUNT(*) as session_count,
+                   SUM(total_amount) as total_amount
+            FROM sessions 
+            WHERE table_id = ? AND status = 'completed' AND exported = 0
+            AND DATE(created_at) != ?
+            GROUP BY DATE(created_at)
+            ORDER BY record_date DESC
+        """, (table_id, today.strftime('%Y-%m-%d')))
+        
+        unsaved_days = cursor.fetchall()
+        conn.close()
+        
+        return jsonify({
+            'has_unsaved': len(unsaved_days) > 0,
+            'unsaved_days': [dict(row) for row in unsaved_days]
+        })
+        
+    except Exception as e:
+        print(f"ERROR in check_unsaved_records: {e}")
+        return jsonify({'error': str(e)}), 500
 
+@sessions_bp.route('/api/sessions/<int:table_id>/prepare-export-date', methods=['POST'])
+def prepare_export_by_date(table_id):
+    """Get sessions for a specific date for export WITHOUT marking as exported"""
+    try:
+        data = request.get_json()
+        target_date = data.get('date')
+        
+        if not target_date:
+            return jsonify({'error': 'Date is required'}), 400
+        
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        cursor.execute("""
+            SELECT * FROM sessions 
+            WHERE table_id = ? AND DATE(created_at) = ? 
+            AND status = 'completed' AND exported = 0
+            ORDER BY created_at ASC
+        """, (table_id, target_date))
+        
+        sessions = cursor.fetchall()
+        conn.close()
+        
+        if not sessions:
+            return jsonify({'error': 'No sessions found for the specified date'}), 404
+        
+        # Convert sessions to list of dicts
+        sessions_data = []
+        total_sales = 0
+        session_ids = []
+        
+        for session in sessions:
+            session_dict = dict(session)
+            sessions_data.append(session_dict)
+            total_sales += float(session_dict['total_amount'] or 0)
+            session_ids.append(session_dict['id'])
+        
+        return jsonify({
+            'message': 'Export data prepared successfully',
+            'sessions': sessions_data,
+            'total_sales': total_sales,
+            'session_ids': session_ids,
+            'export_count': len(session_ids),
+            'date': target_date
+        })
+    
+    except Exception as e:
+        print(f"ERROR in prepare_export_by_date: {e}")
+        return jsonify({'error': str(e)}), 5
 # LEGACY COMPATIBILITY ROUTE
 @sessions_bp.route('/api/sessions/<int:table_id>/export', methods=['POST'])
 def export_and_clear_sessions(table_id):
