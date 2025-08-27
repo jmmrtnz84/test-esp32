@@ -81,14 +81,14 @@ function MonthlyTable({ tableID }) {
     const tableColumn = ["Month", "Total Sales"];
     const tableRows = monthlyData.map(record => [
       formatMonth(record.month),
-      `php ${(record.total_sales || 0).toFixed(2)}`
+      `P ${(record.total_sales || 0).toFixed(2)}`
     ]);
 
     const totalSales = calculateTotalSales();
 
     tableRows.push([
       'Total:', // or leave empty if you want to align it differently
-      `php ${totalSales.toFixed(2)}`,
+      `P ${totalSales.toFixed(2)}`,
       '',
       ''
     ]);
@@ -127,12 +127,12 @@ function MonthlyTable({ tableID }) {
       headers.join(","),
       ...monthlyData.map(record => [
         `\t${formatMonth(record.month)}`,
-        `php ${(record.total_sales || 0).toFixed(2)}`
+        `P ${(record.total_sales || 0).toFixed(2)}`
       ].join(","))
     ];
 
     const totalMonthlySales = calculateTotalSales();
-    csvRows.push(`\nTotal:,php ${(totalMonthlySales || 0).toFixed(2)}`)
+    csvRows.push(`\nTotal:,P ${(totalMonthlySales || 0).toFixed(2)}`)
 
     const csvContent = "data:text/csv;charset=utf-8," + csvRows.join("\n");
     const encodedUri = encodeURI(csvContent);

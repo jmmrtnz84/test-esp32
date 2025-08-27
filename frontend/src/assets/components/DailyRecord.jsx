@@ -187,7 +187,7 @@ function DailyTable({ tableID }) {
     const tableColumn = ["Time Played", "Price", "Mode of Payment", "Payment Timestamp"];
     const tableRows = todaySessions.map(session => [
       formatTimeToHMS(session),
-      `php ${(session.total_amount || 0).toFixed(2)}`,
+      `P ${(session.total_amount || 0).toFixed(2)}`,
       formatPaymentMethod(session.payment_method),
       formatDateTime(session.created_at)
     ]);
@@ -196,7 +196,7 @@ function DailyTable({ tableID }) {
 
     tableRows.push([
       'Total:', // or leave empty if you want to align it differently
-      `php ${totalSales.toFixed(2)}`,
+      `P ${totalSales.toFixed(2)}`,
       '',
       ''
     ]);
@@ -272,14 +272,14 @@ const exportDailySalesCSV = async () => {
       headers.join(","),
       ...todaySessions.map(session => [
         formatTimeToHMS(session),
-        `php ${(session.total_amount || 0).toFixed(2)}`,
+        `P ${(session.total_amount || 0).toFixed(2)}`,
         formatPaymentMethod(session.payment_method),
         formatDateTime(session.created_at)
       ].join(","))
     ];
 
     // This push the total in a empty cell.
-    csvRows.push(`\nTotal:,php ${(totalSalesToday || 0).toFixed(2)}`); 
+    csvRows.push(`\nTotal:,P ${(totalSalesToday || 0).toFixed(2)}`); 
 
     // This prepares the data to be downloaded as a CSV file
     const csvContent = "data:text/csv;charset=utf-8," + csvRows.join("\n");

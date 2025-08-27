@@ -81,14 +81,14 @@ function WeeklyTable({ tableID }) {
       const tableColumn = ["Week", "Total Sales"];
       const tableRows = weeklyData.map(record => [
         formatWeek(record.week_start, record.week_end),
-        `php ${(record.total_sales || 0).toFixed(2)}`
+        `P ${(record.total_sales || 0).toFixed(2)}`
       ]);
 
       const totalSales = calculateTotalSales();
   
       tableRows.push([
         'Total:', // or leave empty if you want to align it differently
-        `php ${totalSales.toFixed(2)}`,
+        `P ${totalSales.toFixed(2)}`,
         '',
         ''
       ]);
@@ -128,12 +128,12 @@ function WeeklyTable({ tableID }) {
       headers.join(","),
       ...weeklyData.map(record => [
         `"${formatWeek(record.week_start, record.week_end)}"`,
-        `php ${(record.total_sales || 0).toFixed(2)}`
+        `P ${(record.total_sales || 0).toFixed(2)}`
       ].join(","))
     ];
 
     const totalWeeklySales = calculateTotalSales();
-    csvRows.push(`\nTotal:,php ${(totalWeeklySales || 0).toFixed(2)}`)
+    csvRows.push(`\nTotal:,P ${(totalWeeklySales || 0).toFixed(2)}`)
 
     const csvContent = "data:text/csv;charset=utf-8," + csvRows.join("\n");
     const encodedUri = encodeURI(csvContent);
