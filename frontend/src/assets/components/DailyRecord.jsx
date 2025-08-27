@@ -107,6 +107,12 @@ function DailyTable({ tableID }) {
 
   const today = new Date();
 
+  // This is only to display the current time in "Export Confirmation"
+  const currentTime = today.toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit'
+  })
+
   const filterTodaysSessions = () => {
     const dateToday = today;
     return sessionsData.filter(session => {
@@ -354,7 +360,7 @@ const confirmExport = async () => {
         </div>
       </div>
 
-      <div className='flex justify-center items-center flex-col xl:flex-row mb-15 gap-7 xl:gap-120 2xl:gap-150 mt-10'>
+      <div className='flex justify-center items-center flex-col xl:flex-row mb-15 gap-7 xl:gap-120 2xl:gap-145 mt-10'>
 
         <div className='flex gap-x-12 xl:gap-x-5'>
           <button 
@@ -372,7 +378,7 @@ const confirmExport = async () => {
           </button>
         </div>
 
-        <div className='flex gap-x-5 me-0 xl:me-6'>
+        <div className='flex gap-x-7 me-0 xl:me-6'>
           
           <div className='border-2 py-2.5 px-7 bg-[#13394A] border-[#D4AC54] text-white rounded-[5px] text-[0.9em] font-bold font-[sans-serif] w-42 text-center'>
             <span className='text-[#FFA500]'>{filterTodaysSessions().length}</span> Total Session
@@ -415,20 +421,18 @@ const confirmExport = async () => {
 
         {showPostSaveConfirm && (
           <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center">
-            <div className="bg-[#F9FAFB] px-10 py-12 rounded-3xl shadow-lg max-w-md text-center font-[sans-serif] border-4 border-[#FFA500]">
+            <div className="bg-[#F9FAFB] px-12 py-10 rounded-3xl shadow-lg max-w-md lg:max-w-xl text-center font-[sans-serif] border-4 border-[#28a745]">
               <div className="flex justify-end">
-                <i onClick={() => setShowPostSaveConfirm(false)} className="fa-solid fa-xmark 2xl:text-4xl text-3xl mb-3 text-[#E0A02F] hover:scale-120 transition-transform duration-300 cursor-pointer"></i>
               </div>
-              <i className="fa-solid fa-triangle-exclamation text-[#FFA500] text-[5em] mb-3"></i>
+              <i className="fa-solid fa-circle-check text-[#28a745] text-[5em] lg:text-[7em] mb-3"></i>
               <h1 className='mb-5 uppercase font-bold'>Confirm Export</h1>
-              <p className="mb-8">
-                Your {pendingExportType} download was triggered.<br/>
-                Did you successfully save the file?
+              <p className="mb-8 line leading-7">
+                A {pendingExportType} download for <strong>{today.toDateString()}</strong> records was initiated as of <strong>{currentTime}</strong>. Did you successfully save the file?
               </p>
-              <div className="flex justify-center gap-3">
+              <div className="flex justify-center gap-3 mb-10">
                 <button
                   onClick={confirmExport}
-                  className="bg-[#28a745] text-white px-9 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
+                  className="bg-[#28a745] text-white px-7 lg:px-9 py-3.5 rounded-3xl hover:bg-[#218838] transition-bg duration-500 cursor-pointer"
                 >
                   Yes, Clear Records
                 </button>
@@ -438,11 +442,13 @@ const confirmExport = async () => {
                     setPendingExportType(null);
                     setPendingSessionIds([]);
                   }}
-                  className="bg-[#dc3545] text-white px-10 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
+                  className="bg-[#dc3545] text-white px-7 lg:px-10 py-3.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
                 >
                   No, Keep Records
                 </button>
               </div>
+
+              <p className=' text-[0.8em]'><strong>Note:</strong> Failure to save daily records may lead to data loss.</p>
             </div>
           </div>
         )}
