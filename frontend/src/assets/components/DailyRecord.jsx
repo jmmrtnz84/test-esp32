@@ -9,7 +9,7 @@ function DailyTable({ tableID }) {
   const [sessionsData, setSessionsData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showConfirm, setShowConfirm] = useState(false);
-  const [showNoRecordsModal, setshowNoRecordsModal] = useState(false);
+  const [showNoRecordsModal, setShowNoRecordsModal] = useState(false);
   const [showPostSaveConfirm, setShowPostSaveConfirm] = useState(false);
   const [pendingExportType, setPendingExportType] = useState(null);
   const [pendingSessionIds, setPendingSessionIds] = useState([]);
@@ -136,7 +136,7 @@ function DailyTable({ tableID }) {
     if (!response.ok) {
       const errorData = await response.json();
       if (response.status === 404) {
-        setshowNoRecordsModal(true);
+        setShowNoRecordsModal(true);
         return;
       }
       throw new Error(errorData.error || 'Export failed');
@@ -146,7 +146,7 @@ function DailyTable({ tableID }) {
     const todaySessions = exportData.sessions;
 
     if (!todaySessions || todaySessions.length === 0) {
-      setshowNoRecordsModal(true);
+      setShowNoRecordsModal(true);
       return;
     }
 
@@ -248,7 +248,7 @@ const exportDailySalesCSV = async () => {
     if (!response.ok) {
       const errorData = await response.json();
       if (response.status === 404) {
-        setshowNoRecordsModal(true);
+        setShowNoRecordsModal(true);
         return;
       }
       throw new Error(errorData.error || 'Export failed');
@@ -258,7 +258,7 @@ const exportDailySalesCSV = async () => {
     const todaySessions = exportData.sessions;
 
     if (!todaySessions || todaySessions.length === 0) {
-      setshowNoRecordsModal(true);
+      setShowNoRecordsModal(true);
       return;
     }
 
@@ -506,7 +506,7 @@ const confirmExport = async () => {
               <h1 className='mb-5 uppercase font-bold text-white'>Nothing to Save</h1>
               <p className="mb-5 text-white">No records found for <strong className='text-[#D4AC54]'>{today.toDateString()}</strong></p>
                  <button
-                  onClick={() => setshowNoRecordsModal(false)}
+                  onClick={() => setShowNoRecordsModal(false)}
                   className="bg-[#007BFF] text-white px-10 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer "
                 >
                   Cancel
