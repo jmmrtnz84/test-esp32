@@ -1,4 +1,4 @@
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import RJLogo from '../images/RJ-Logo.png'
 import { useState, useEffect } from 'react';
 import DailyTable from '../components/DailyRecord';
@@ -36,15 +36,17 @@ function SalesPage() {
     <>
      <header className='mb-10'>
         <div className='flex justify-center gap-3 sm:gap-0 sm:justify-between pt-10 pb-3 px-15'>
-          <div>
-            <img src={RJLogo} className='inline-block w-25 me-2'/>
-            <p className='inline-block text-white text-xl font-[sans-serif]'>Billiards</p>
-          </div>
+          <Link to='/home'>
+            <div>
+              <img src={RJLogo} className='inline-block w-25 me-2'/>
+              <p className='inline-block text-white text-xl font-[sans-serif]'>Billiards</p>
+            </div>
+          </Link>
 
-          <div>
-            <h1 className='text-[#E0A02F] font-[sans-serif] font-bold text-2xl sm:text-3xl mt-8'>TABLE {finalTableId} RECORD</h1>
+            <div>
+              <h1 className='text-[#E0A02F] font-[sans-serif] font-bold text-2xl sm:text-3xl mt-8'>TABLE {finalTableId} RECORD</h1>
+            </div>
           </div>
-        </div>
       </header>
 
       <section className="block xl:flex xl:justify-center xl:flex-col items-center min-h-[calc(100vh-250px)]">

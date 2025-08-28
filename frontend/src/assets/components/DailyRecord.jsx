@@ -577,7 +577,7 @@ const confirmExportForDate = async (sessionIds) => {
         </div>
       </div>
 
-      <div className='flex justify-center items-center flex-col xl:flex-row mb-15 gap-7 xl:gap-111 2xl:gap-142 mt-10'>
+      <div className='flex justify-center items-center flex-col xl:flex-row mb-15 gap-7 xl:gap-111 2xl:gap-136 mt-10'>
 
         <div className='flex gap-x-12 xl:gap-x-5'>
           <button 
@@ -595,10 +595,10 @@ const confirmExportForDate = async (sessionIds) => {
           </button>
         </div>
 
-        <div className='flex gap-x-7 me-0 xl:me-6'>
+        <div className='flex gap-x-7 me-0 xl:me-4'>
           
-          <div className='border-2 py-2.5 px-7 bg-[#13394A] border-[#D4AC54] text-white rounded-[5px] text-[0.9em] font-bold font-[sans-serif] w-45 text-center'>
-            <span className='text-[#FFA500]'>{filterTodaysSessions().length}</span> Total Session
+          <div className='border-2 py-2.5 px-7 bg-[#13394A] border-[#D4AC54] text-white rounded-[5px] text-[0.9em] font-bold font-[sans-serif] w-50 text-center'>
+            Today's Session: <span className='text-[#FFA500]'>{filterTodaysSessions().length}</span>
           </div>
 
           <div className='border-2 py-2.5 px-12 bg-[#13394A] border-[#D4AC54] text-white rounded-[5px] text-[0.9em] font-bold font-[sans-serif] w-45 text-center'>
@@ -730,14 +730,14 @@ const confirmExportForDate = async (sessionIds) => {
                       <button
                         onClick={() => exportUnsavedRecords('PDF', day.record_date)}
                         disabled={exportingUnsaved}
-                        className="bg-[#D4AC54] text-white px-4 py-2 rounded text-sm font-bold hover:opacity-85 transition-opacity duration-500 disabled:opacity-50"
+                        className="bg-[#D4AC54] text-white px-4 py-2 rounded text-sm font-bold hover:opacity-85 transition-opacity duration-500 disabled:opacity-50 cursor-pointer"
                       >
                         {exportingUnsaved ? 'Saving...' : 'Save as PDF'}
                       </button>
                       <button
                         onClick={() => exportUnsavedRecords('CSV', day.record_date)}
                         disabled={exportingUnsaved}
-                        className="bg-[#28a745] text-white px-4 py-2 rounded text-sm font-bold hover:opacity-85 transition-opacity duration-500 disabled:opacity-50"
+                        className="bg-[#28a745] text-white px-4 py-2 rounded text-sm font-bold hover:opacity-85 transition-opacity duration-500 disabled:opacity-50 cursor-pointer"
                       >
                         {exportingUnsaved ? 'Saving...' : 'Save as CSV'}
                       </button>

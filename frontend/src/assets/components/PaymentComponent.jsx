@@ -106,7 +106,7 @@ function PasswordModal({ isOpen, onClose, onVerify, loading }) {
             </button>
         </div>
 
-        <p className="text-red-400 text-sm mt-2 font-[sans-serif] ms-0.5">{error}</p>
+        <p className="text-red-400 text-sm mt-2 font-[sans-serif] ms-5.5">{error}</p>
 
         <h1 className='uppercase font-[sans-serif] text-red-400 font-bold text-center mt-8'>Security Verification Required</h1>
       </div>
@@ -117,6 +117,20 @@ function PasswordModal({ isOpen, onClose, onVerify, loading }) {
 // FloatingWindowContent - styled like the old QRComponent
 function FloatingWindowContent({ isOpen, show, selectedMethod, data, onClose, paymentData, tableID }) {
   const [paymentStatus, setPaymentStatus] = useState('pending');
+
+  useEffect(() => {
+    if (paymentStatus === 'confirmed') {
+      const automaticClose = setTimeout(() => {
+        onClose();
+      }, 5000);
+
+      // This stops the 'automaticClose' variable to stop counting.
+      return () => clearTimeout(automaticClose);
+    }
+    // Payment status is on dependencies, to keep tracking its state, real-time.
+    // There is no need to include "onClose" in dependencies, as its functionality never change.
+    // It's function is only for closing the modal.
+  }, [paymentStatus]); 
   
   useEffect(() => {
     if (!show || !paymentData) return;

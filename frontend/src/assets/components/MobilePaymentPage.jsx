@@ -63,7 +63,7 @@ function MayaPayment({ amount, onConfirm, onCancel, isProcessing }) {
   return (
     <div className="min-h-screen bg-white flex flex-col">
       {/* Header */} 
-      <div className='mb-10'>
+      <div className='mb-10 bg-[#0A0A0A]'>
         <img className='w-40 mx-auto' src={MayaLogo} />
         <hr className='text-gray-300'/>
       </div>
