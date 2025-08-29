@@ -93,15 +93,19 @@ function WeeklyTable({ tableID }) {
         ''
       ]);
 
+      doc.setFont('helvetica', 'italic');
       doc.setFontSize(11);
+      doc.text("Report Generated on: ", 16, 95);
+
+      doc.setFont('helvetica', 'bolditalic');
+      doc.text(`${displayDate}, ${currentTime}`, 55, 95);
+
       doc.setFont('helvetica', 'normal');
-      doc.text(`Date: ${displayDate}`, 14, 94)
-      doc.text(`Time: ${currentTime}`, 14, 100)
       
       autoTable(doc, {
         head: [tableColumn],
         body: tableRows,
-        startY: 106,
+        startY: 100,
         styles: { fontSize: 11.5, lineWidth: 0.3, lineColor: 'black' },
         headStyles: { fillColor: [212, 172, 84] },
         didParseCell: function(lastRow) {
