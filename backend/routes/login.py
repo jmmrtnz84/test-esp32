@@ -1,15 +1,9 @@
 from flask import Blueprint, request, jsonify, session
-import sqlite3
 from werkzeug.security import check_password_hash, generate_password_hash
 from functools import wraps
+from db_helpers import get_db_connection
 
 login_bp = Blueprint('login', __name__)
-DB_PATH = "database/sargo_capstone.db"
-
-def get_db_connection():
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    return conn
 
 def login_required(f):
     @wraps(f)

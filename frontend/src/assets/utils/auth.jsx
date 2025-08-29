@@ -1,5 +1,7 @@
+import { API_ENDPOINT } from './config'
+
 export const authAPI = {
-  baseURL: 'http://localhost:5000/api',
+  baseURL: API_ENDPOINT,
 
   // Login function
   login: async (credentials) => {
