@@ -1,10 +1,13 @@
 # SARGO: Smart Automated Rental Game Operation
 
-![Project Status](https://img.shields.io/badge/Status-Active-green)
-![Hardware](https://img.shields.io/badge/Hardware-ESP32%20%2B%20Raspberry%20Pi-blue)
-![Frontend](https://img.shields.io/badge/Frontend-React-61DAFB)
-![Backend](https://img.shields.io/badge/Backend-Flask-000000)
-![Protocol](https://img.shields.io/badge/Protocol-MQTT%20%7C%20HTTP-orange)
+![Project Status](https://img.shields.io/badge/Status-Active-brightgreen?style=for-the-badge)
+![ESP32](https://img.shields.io/badge/ESP32-000000?style=for-the-badge&logo=espressif&logoColor=white)
+![Raspberry Pi](https://img.shields.io/badge/Raspberry%20Pi-C51A4A?style=for-the-badge&logo=raspberrypi&logoColor=white)
+![React](https://img.shields.io/badge/React-61DAFB?style=for-the-badge&logo=react&logoColor=black)
+![Flask](https://img.shields.io/badge/Flask-000000?style=for-the-badge&logo=flask&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
+![MQTT](https://img.shields.io/badge/MQTT-660066?style=for-the-badge&logo=apachekafka&logoColor=white)
+![HTTP API](https://img.shields.io/badge/HTTP%20API-FF6F00?style=for-the-badge&logo=fastapi&logoColor=white)
 
 ## 📌 Overview
 
@@ -33,8 +36,8 @@
 
 ## 👥 Team
 
-- **[Joanna Mae Martinez]** - Project Leader
-- **[Andreiy Enriquez]** - Hardware Developer
-- **[Raymond Charles Palatino]** - Frontend Developer
-- **[Mark Nathan Olmedo]** - Backend Developer
-- **[Marco Antonio Tecson]** - DevOps
+- **Joanna Mae Martinez** - Project Leader
+- **Andreiy Enriquez** - Hardware Developer
+- **Raymond Charles Palatino** - Frontend Developer
+- **Mark Nathan Olmedo** - Backend Developer
+- **Marco Antonio Tecson** - DevOps
