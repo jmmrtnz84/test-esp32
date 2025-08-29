@@ -434,11 +434,17 @@ function PaymentContent({ tableID }) {
 
   const handleSelectedMethod = async (btnKey) => {
     console.log('Payment method selected:', btnKey);
+    console.log("Pwede Pa")
     
     // Check if this method is restricted
     if (confirmedPaymentMethod && confirmedPaymentMethod !== btnKey && ['gcash', 'maya'].includes(confirmedPaymentMethod)) {
       alert(`Payment method already confirmed as ${confirmedPaymentMethod.toUpperCase()}. You cannot change to a different payment method.`);
       return;
+    }
+
+    if (confirmedPaymentMethod === selectedMethod) {
+      setIsOpen(true)
+      setFloatingWindow(true)
     }
     
     setSelectedMethod(btnKey);
@@ -706,7 +712,7 @@ function PaymentContent({ tableID }) {
                   key={key}
                   onClick={() => !isDisabled && !loading && handleSelectedMethod(key)}
                   className={`relative w-34 md:w-43 overflow-hidden rounded-[7px] transition-all duration-200 before:absolute before:bottom-0 before:left-0 before:right-0 before:top-0 before:m-auto before:h-0 before:w-0 before:rounded-sm before:duration-300 before:ease-out before:content-[''] before:bg-[var(--payment-method-bg)] hover:before:h-40 hover:before:w-43 hover:before:opacity-80  font-[sans-serif] font-bold ${
-                    isDisabled 
+                    isDisabled
                       ? 'cursor-not-allowed opacity-30' 
                       : loading 
                         ? 'opacity-50 cursor-not-allowed' 
