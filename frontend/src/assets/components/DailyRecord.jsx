@@ -156,7 +156,7 @@ function DailyTable({ tableID }) {
     }
 
     // Step 2: Generate and trigger PDF download
-    const dateToday = new Date();
+    const dateToday = today;
     const displayDate = dateToday.toLocaleString('en-US', {
       month: 'long',
       day: 'numeric',
@@ -174,21 +174,27 @@ function DailyTable({ tableID }) {
     doc.setLineWidth(0.5);
     doc.line(14, 50, 196, 50);
 
-    doc.setFontSize(20);
+    doc.setFontSize(18);
     doc.setFont('helvetica', 'bold');
-    doc.text('Sales Report', 15 ,67);
+    doc.text(`Sales Report - ${displayDate}`, 15 ,67);
     
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(12.5);
-    doc.text(`${displayDate}`, 16, 79);
-    doc.text(`Table ${tableID}`, 16, 87);
+    doc.text(`Table ${tableID}`, 16, 82);
 
-    doc.text(`Total Session: ${filterTodaysSessions().length}`, 161, 79);
-    doc.text(`${currentTime}`, 174, 87);
+    doc.text(`Total Session: ${filterTodaysSessions().length}`, 161, 82);
     doc.setLineWidth(0.5);
-    doc.line(14, 99, 196, 99);
-    
+    doc.line(14, 92, 196, 92);
 
+    doc.setFont('helvetica', 'italic');
+    doc.setFontSize(11);
+    doc.text("Report Generated on: ", 16, 107);
+
+    doc.setFont('helvetica', 'bolditalic');
+    doc.text(`${displayDate}, ${currentTime}`, 55, 107);
+
+    doc.setFont('helvetica', 'normal');
+    
     const tableColumn = ["Time Played", "Price", "Mode of Payment", "Payment Timestamp"];
     const tableRows = todaySessions.map(session => [
       formatTimeToHMS(session),
@@ -209,7 +215,7 @@ function DailyTable({ tableID }) {
     autoTable(doc, {
       head: [tableColumn],
       body: tableRows,
-      startY: 113,
+      startY: 112,
       styles: { fontSize: 11.5, lineWidth: 0.3, lineColor: 'black' },
       headStyles: { fillColor: [212, 172, 84] },
       didParseCell: function(lastRow) {
@@ -406,11 +412,18 @@ const exportUnsavedRecords = async (exportType, targetDate) => {
 
 const generatePDFForDate = async (sessions, targetDate, sessionIds) => {
   const exportDate = new Date(targetDate);
-  const displayDate = exportDate.toLocaleDateString('en-US', {
+  const displayYesterdayDate = exportDate.toLocaleDateString('en-US', {
     month: 'long',
     day: 'numeric',
     year: 'numeric'
   });
+
+  const dateToday = today;
+    const displayTodayDate = dateToday.toLocaleString('en-US', {
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric'
+    });
 
   const docImage = RJLogo;
   const doc = new jsPDF();
@@ -423,19 +436,26 @@ const generatePDFForDate = async (sessions, targetDate, sessionIds) => {
   doc.setLineWidth(0.5);
   doc.line(14, 50, 196, 50);
 
-  doc.setFontSize(20);
+  doc.setFontSize(18);
   doc.setFont('helvetica', 'bold');
-  doc.text('Sales Report', 15, 67);
+  doc.text(`Sales Report - ${displayYesterdayDate}`, 15, 67);
   
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(12.5);
-  doc.text(`${displayDate}`, 16, 79);
-  doc.text(`Table ${tableID}`, 16, 87);
+  doc.text(`Table ${tableID}`, 16, 82);
 
-  doc.text(`Total Session: ${sessions.length}`, 161, 79);
-  doc.text(`${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`, 174, 87);
+  doc.text(`Total Session: ${sessions.length}`, 161, 82);
   doc.setLineWidth(0.5);
-  doc.line(14, 99, 196, 99);
+  doc.line(14, 92, 196, 92);
+
+  doc.setFont('helvetica', 'italic');
+  doc.setFontSize(11);
+  doc.text("Report Generated on: ", 16, 107);
+
+  doc.setFont('helvetica', 'bolditalic');
+  doc.text(`${displayTodayDate}, ${currentTime}`, 55, 107);
+
+  doc.setFont('helvetica', 'normal');
 
   const tableColumn = ["Time Played", "Price", "Mode of Payment", "Payment Timestamp"];
   const tableRows = sessions.map(session => [
@@ -463,7 +483,7 @@ const generatePDFForDate = async (sessions, targetDate, sessionIds) => {
   });
 
   doc.setFont("helvetica", "bold");
-  doc.save(`${displayDate} - Sales for Table ${tableID}.pdf`);
+  doc.save(`${displayYesterdayDate} - Sales for Table ${tableID}.pdf`);
 
   // Confirm export and refresh
   await confirmExportForDate(sessionIds);
