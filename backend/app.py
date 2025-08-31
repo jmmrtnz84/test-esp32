@@ -2,8 +2,14 @@ from flask import Flask
 from flask_cors import CORS
 import os
 from dotenv import load_dotenv
+
+# Blueprints
 from routes.login import login_bp
 from routes.sessions import sessions_bp
+from routes.payments import payments_bp
+from routes.exports import exports_bp
+from routes.sales import sales_bp
+
 from db_helpers import init_db
 
 load_dotenv()
@@ -20,6 +26,9 @@ app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY')
 # Blueprints for routing
 app.register_blueprint(login_bp)
 app.register_blueprint(sessions_bp)
+app.register_blueprint(payments_bp)
+app.register_blueprint(exports_bp)
+app.register_blueprint(sales_bp)
 
 if __name__ == '__main__':
     app.run(debug=True, host='0.0.0.0', port=5000)

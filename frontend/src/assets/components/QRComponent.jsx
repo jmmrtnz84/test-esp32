@@ -68,9 +68,9 @@ function FloatingWindowContent({ isOpen, show, selectedMethod, data, onClose, pa
   if (!show || !selectedMethod) return null;
 
   const getPaymentUrl = () => {
-    const laptopIP = window.location.hostname;
+    const serverHost = window.location.hostname;
     const port = '5173';
-    return `http://${laptopIP}:${port}/mobile-payment/${paymentData.payment_id}`;
+    return `http://${serverHost}:${port}/mobile-payment/${paymentData.payment_id}`;
   };
 
   return (

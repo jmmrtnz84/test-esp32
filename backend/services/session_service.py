@@ -1,0 +1,164 @@
+from datetime import datetime
+from utils.pricing import calculate_price
+from utils.formatters import format_session_time, calculate_elapsed_time
+from services.database_service import save_session_to_db
+
+# In-memory storage for active sessions
+active_sessions = {}
+
+class SessionService:
+    @staticmethod
+    def get_all_tables_status():
+        """Get status of all tables (1-6) with their current session info"""
+        tables = []
+        for i in range(1, 7):  # Tables 1-6
+            table_data = {
+                'id': i,
+                'name': f'Table {i}',
+                'session': '0:00:00',
+                'status': 'Vacant'
+            }
+            
+            # Check if table has active session
+            if i in active_sessions:
+                session_data = active_sessions[i]
+                
+                # Check if session is ended (waiting for payment)
+                if session_data.get('status') == 'ended':
+                    table_data['session'] = session_data.get('session_time', '0:00:00')
+                    table_data['status'] = 'Done'  # This will show the READY indicator
+                    # Add payment method info if confirmed
+                    table_data['confirmed_payment_method'] = session_data.get('confirmed_payment_method')
+                else:
+                    # Session is still active
+                    elapsed_info = calculate_elapsed_time(session_data['start_time'])
+                    table_data['session'] = elapsed_info['formatted_time']
+                    table_data['status'] = 'In Session'
+            
+            tables.append(table_data)
+        
+        # Only log when there are active sessions (less spam)
+        if active_sessions:
+            print(f"DEBUG: Active sessions: {list(active_sessions.keys())}")
+        
+        return tables
+
+    @staticmethod
+    def start_session(table_id):
+        """Start a new session for a table"""
+        print(f"DEBUG: Starting session for table {table_id}")
+        
+        if table_id in active_sessions:
+            raise ValueError('Session already active for this table')
+        
+        # Start new session
+        start_time = datetime.now()
+        active_sessions[table_id] = {
+            'start_time': start_time,
+            'table_id': table_id,
+            'status': 'active'
+        }
+        
+        print(f"DEBUG: Session started for table {table_id}. Active sessions: {list(active_sessions.keys())}")
+        
+        return {
+            'table_id': table_id,
+            'start_time': start_time.isoformat()
+        }
+
+    @staticmethod
+    def end_session(table_id):
+        """End an active session for a table"""
+        print(f"DEBUG: Ending session for table {table_id}")
+        print(f"DEBUG: Current active_sessions: {active_sessions}")
+        
+        if table_id not in active_sessions:
+            raise ValueError('No active session for this table')
+        
+        # Calculate session details
+        session_data = active_sessions[table_id]
+        end_time = datetime.now()
+        start_time = session_data['start_time']
+        
+        # Calculate duration using utility function
+        elapsed_info = calculate_elapsed_time(start_time, end_time)
+        duration_seconds = elapsed_info['duration_seconds']
+        duration_minutes = elapsed_info['duration_minutes']
+        
+        # Minimum billing is 1 minute
+        billing_duration_minutes = max(duration_minutes, 1)
+        total_amount = calculate_price(billing_duration_minutes)
+        session_time_string = elapsed_info['formatted_time']
+        
+        # Store session data for payment - IMPORTANT: Keep all the data
+        active_sessions[table_id].update({
+            'end_time': end_time,
+            'duration_minutes': billing_duration_minutes,  # For billing
+            'actual_duration_seconds': duration_seconds,    # For display
+            'total_amount': total_amount,
+            'status': 'ended',
+            'session_time': session_time_string  # Store actual formatted time
+        })
+        
+        print(f"DEBUG: Session ended for table {table_id}.")
+        print(f"DEBUG: Start time: {start_time}")
+        print(f"DEBUG: End time: {end_time}")
+        print(f"DEBUG: Actual duration: {duration_seconds} seconds")
+        print(f"DEBUG: Billing duration: {billing_duration_minutes} minutes")
+        print(f"DEBUG: Total amount: {total_amount}")
+        print(f"DEBUG: Session time string: {session_time_string}")
+        print(f"DEBUG: Updated session data: {active_sessions[table_id]}")
+        
+        return {
+            'table_id': table_id,
+            'duration_minutes': billing_duration_minutes,
+            'total_amount': total_amount,
+            'session_time': session_time_string
+        }
+
+    @staticmethod
+    def get_session_details(table_id):
+        """Get detailed session information for a specific table"""
+        print(f"DEBUG: get_session_details called for table {table_id}")
+        print(f"DEBUG: Current active_sessions: {active_sessions}")
+        
+        if table_id not in active_sessions:
+            print(f"DEBUG: No session found for table {table_id}")
+            raise ValueError('No active session for this table')
+        
+        session_data = active_sessions[table_id]
+        print(f"DEBUG: Session data found: {session_data}")
+        
+        # Prepare response data
+        response_data = {
+            'table_id': table_id,
+            'start_time': session_data['start_time'].isoformat(),
+            'end_time': session_data.get('end_time').isoformat() if session_data.get('end_time') else None,
+            'duration_minutes': session_data.get('duration_minutes', 0),
+            'total_amount': session_data.get('total_amount', 0),
+            'status': session_data.get('status', 'active'),
+            'session_time': session_data.get('session_time', format_session_time(session_data.get('duration_minutes', 0) * 60)),
+            'confirmed_payment_method': session_data.get('confirmed_payment_method')
+        }
+        
+        print(f"DEBUG: Returning session details: {response_data}")
+        return response_data
+
+    @staticmethod
+    def cleanup_session(table_id):
+        """Remove session from active sessions after completion"""
+        if table_id in active_sessions:
+            del active_sessions[table_id]
+            print(f"DEBUG: Cleaned up session for table {table_id}")
+
+    @staticmethod
+    def confirm_payment_method(table_id, payment_method):
+        """Confirm payment method for a session"""
+        if table_id in active_sessions:
+            active_sessions[table_id]['confirmed_payment_method'] = payment_method
+            print(f"DEBUG: Payment method {payment_method} confirmed for table {table_id}")
+
+    @staticmethod
+    def get_active_session(table_id):
+        """Get active session data for a table"""
+        return active_sessions.get(table_id)
