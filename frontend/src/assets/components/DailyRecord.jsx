@@ -15,7 +15,6 @@ function DailyTable({ tableID }) {
   const [pendingSessionIds, setPendingSessionIds] = useState([]);
   const [showUnsavedModal, setShowUnsavedModal] = useState(false);
   const [unsavedDays, setUnsavedDays] = useState([]);
-  const [selectedUnsavedDate, setSelectedUnsavedDate] = useState(null);
   const [exportingUnsaved, setExportingUnsaved] = useState(false);
 
   // Debug logging
