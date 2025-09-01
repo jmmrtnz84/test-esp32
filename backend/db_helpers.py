@@ -1,9 +1,20 @@
 import os
 import sqlite3
 from werkzeug.security import generate_password_hash
+from dotenv import load_dotenv
+
+load_dotenv()
 
 DB_FOLDER = "database"
 DB_PATH = os.path.join(DB_FOLDER, "sargo_capstone.db")
+
+# Default credentials from env
+ADMIN_USERNAME = os.environ["ADMIN_USERNAME"]
+ADMIN_PASSWORD = os.environ["ADMIN_PASSWORD"]
+USER_USERNAME = os.environ["USER_USERNAME"]
+USER_PASSWORD = os.environ["USER_PASSWORD"]
+USER_SECURITY_QUESTION = os.environ["USER_SECURITY_QUESTION"]
+USER_SECURITY_ANSWER = os.environ["USER_SECURITY_ANSWER"]
 
 def get_db_connection():
     conn = sqlite3.connect(DB_PATH)
@@ -37,26 +48,26 @@ def init_db():
 
 def seed_accounts(cursor):
     # Admin account
-    if not account_exists(cursor, "admin"):
+    if not account_exists(cursor, ADMIN_USERNAME):
         cursor.execute("""
             INSERT INTO accounts (username, password_hash, security_question, security_answer_hash, role)
             VALUES (?, ?, NULL, NULL, ?)
         """, (
-            "admin",
-            generate_password_hash("legendslangnakakaalam"),
+            ADMIN_USERNAME,
+            generate_password_hash(ADMIN_PASSWORD),
             "admin"
         ))
 
     # Receptionist account
-    if not account_exists(cursor, "sargocsp"):
+    if not account_exists(cursor, USER_USERNAME):
         cursor.execute("""
             INSERT INTO accounts (username, password_hash, security_question, security_answer_hash, role)
             VALUES (?, ?, ?, ?, ?)
         """, (
-            "sargocsp",
-            generate_password_hash("ilovekaisotto"),
-            "Name of first pet",
-            generate_password_hash("Cater"),
+            USER_USERNAME,
+            generate_password_hash(USER_PASSWORD),
+            USER_SECURITY_QUESTION,
+            generate_password_hash(USER_SECURITY_ANSWER),
             "user"
         ))
 
