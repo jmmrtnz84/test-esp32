@@ -1,5 +1,4 @@
-version: '3.8'
-
+# Development configuration with live code reloading
 services:
   backend:
     build: 
@@ -8,11 +7,11 @@ services:
     ports:
       - "5000:5000"
     volumes:
-      - ../backend:/app
+      - ../backend:/app  # Live reload: changes reflect immediately
       - /app/database
     environment:
-      - SECRET_KEY=the_generated_hex_string
-      - FLASK_ENV=development
+      - SECRET_KEY=${SECRET_KEY}
+      - FLASK_ENV=${FLASK_ENV}
       - PYTHONUNBUFFERED=1
 
   frontend:
@@ -22,7 +21,7 @@ services:
     ports:
       - "5173:5173"
     volumes:
-      - ../frontend/src:/app/src
+      - ../frontend/src:/app/src      # Live reload for source files
       - ../frontend/public:/app/public
       - ../frontend/index.html:/app/index.html
       - ../frontend/vite.config.js:/app/vite.config.js

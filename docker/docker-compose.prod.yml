@@ -1,0 +1,22 @@
+services:
+  backend:
+    build: 
+      context: ..
+      dockerfile: docker/backend/Dockerfile
+    ports:
+      - "5000:5000"
+    environment:
+      - SECRET_KEY=${SECRET_KEY}
+      - FLASK_ENV=production
+      - PYTHONUNBUFFERED=1
+    # No volumes - uses code baked into the image
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: docker/frontend/Dockerfile
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+    # No volumes - uses code baked into the image
