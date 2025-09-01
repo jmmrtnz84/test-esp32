@@ -7,4 +7,5 @@ docker/resources.txt
 **/.env
 
 # Build releases (must be separate from the branches)
-sargo-v1.0.0-beta.1-deployment.zip
+sargo-*-deployment.zip
+sargo-deployment-*/
