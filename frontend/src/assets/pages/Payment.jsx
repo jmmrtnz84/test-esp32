@@ -48,6 +48,7 @@ function PaymentPage () {
 
       {navigationModal && (
           <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center"
+          onClick={() => setNavigationModal(false)}
           >
             <div className="bg-[#13394A] px-10 py-13 rounded-3xl shadow-lg w-110 text-center font-[sans-serif] border-4 border-[#D4AC54]"
             onClick={(e) => e.stopPropagation()}

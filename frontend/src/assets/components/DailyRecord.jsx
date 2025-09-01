@@ -630,10 +630,10 @@ const confirmExportForDate = async (sessionIds) => {
  
        {showConfirm && (
           <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center"
-          onClick={() => setShowConfirm(false)} // Close the modal when clicking outside
+          onClick={() => setShowConfirm(false)}
           >
             <div className="bg-[#13394A] px-10 py-12 rounded-3xl shadow-lg max-w-md text-center font-[sans-serif] border-4 border-[#D4AC54]"
-            onClick={(e) => e.stopPropagation()} // Prevent closing the modal when clicking inside
+            onClick={(e) => e.stopPropagation()}
             >
               <div className="flex justify-end">
                 <i onClick={() => setShowConfirm(false)} className="fa-solid fa-xmark 2xl:text-4xl text-3xl mb-3 text-[#E0A02F] hover:scale-120 transition-transform duration-300 cursor-pointer"></i>
@@ -661,10 +661,10 @@ const confirmExportForDate = async (sessionIds) => {
 
         {showPostSaveConfirm && (
           <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center"
-          onClick={() => setShowPostSaveConfirm(false)} // Close the modal when clicking outside
+          onClick={() => setShowPostSaveConfirm(false)}
           >
             <div className="bg-[#13394A] px-12 py-10 rounded-3xl shadow-lg max-w-md lg:max-w-xl text-center font-[sans-serif] border-4 border-[#D4AC54]"
-            onClick={(e) => e.stopPropagation()} // Prevent closing the modal when clicking inside
+            onClick={(e) => e.stopPropagation()}
             >
               <div className="flex justify-end">
               </div>
@@ -699,10 +699,10 @@ const confirmExportForDate = async (sessionIds) => {
 
         {showNoRecordsModal && (
           <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center"
-          onClick={() => setShowNoRecordsModal(false)} // Close the modal when clicking outside
+          onClick={() => setShowNoRecordsModal(false)}
           >
             <div className="bg-[#13394A] px-10 py-13 rounded-3xl shadow-lg max-w-sm text-center font-[sans-serif] border-4 border-[#D4AC54]"
-            onClick={(e) => e.stopPropagation()} // Prevent closing the modal when clicking inside
+            onClick={(e) => e.stopPropagation()}
             >
               <i className="fa-solid fa-circle-info text-[#D4AC54] text-[5em] mb-3"></i>
               <h1 className='mb-5 uppercase font-bold text-white'>Nothing to Save</h1>
