@@ -4,13 +4,13 @@ import Maya from '../images/Maya.png'
 import Cash from '../images/Cash.png'
 import FloatingWindowContent from './QRComponent';
 import PasswordModal from './PasswordModal';
+import { RestrictWhen } from './RestrictBackButton';
 import './Components.css'
 import { useState, useEffect } from 'react';
 import { API_BASE_URL } from '../utils/config';
 
-function PaymentContent({ tableID }) {
+function PaymentContent({ tableID, sessionData, setSessionData, navigateToHomepage }) {
   const navigation = useNavigate();
-  const [sessionData, setSessionData] = useState(null);
   const [selectedMethod, setSelectedMethod] = useState(null);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [paymentData, setPaymentData] = useState(null);
@@ -22,6 +22,28 @@ function PaymentContent({ tableID }) {
   // Responsible for handling the state of floating window
   const [isOpen, setIsOpen] = useState(false);
   const [floatingWindow, setFloatingWindow] = useState(false);
+
+  useEffect(() => {
+    console.log(`Anong status BOY?: ${sessionData?.status}`);
+    console.log(`Gumagana Siya`)
+    const handleBeforeUnload = (e) => {
+      if (sessionData.status === 'Done') {
+        e.preventDefault();
+        // Some browsers require this
+        e.returnValue = ''
+      }
+    };
+
+    if (sessionData) {
+      window.addEventListener("beforeunload", handleBeforeUnload);
+    }
+
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
+  }, [sessionData]);
+
+  RestrictWhen(sessionData?.status === 'Done');
 
   // This object handles the data of payment method. 
   // Including the background color, image and content.
@@ -498,11 +520,9 @@ function PaymentContent({ tableID }) {
       )}
 
        <div className='flex flex-col md:flex-row justify-center items-center 2xl:gap-120 md:gap-111 mb-13 gap-5'>
-        <Link to="/home">
-          <button className='bg-[#D4AC54] 2xl:py-3 2xl:px-14 py-2.5 px-12 rounded-[5px] 2xl:text-[1em] text-[0.9em] text-white font-bold font-[sans-serif] hover:opacity-75 transition-opacity duration-500 cursor-pointer uppercase'>
+          <button className='bg-[#D4AC54] 2xl:py-3 2xl:px-14 py-2.5 px-12 rounded-[5px] 2xl:text-[1em] text-[0.9em] text-white font-bold font-[sans-serif] hover:opacity-75 transition-opacity duration-500 cursor-pointer uppercase' onClick={navigateToHomepage}>
             Back
           </button>
-        </Link>
 
         <button 
           onClick={handleDoneButton} 
