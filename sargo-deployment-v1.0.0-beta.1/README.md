@@ -1,4 +1,4 @@
-# Sargo v1.0.0-beta - Production Deployment
+# Sargo v1.0.0-beta.1 - Production Deployment
 
 ## Prerequisites
 - Docker & Docker Compose installed
@@ -58,8 +58,8 @@ docker-compose -f docker-compose.standalone.yml down
 ```
 
 ## Docker Images Used
-- **Backend**: `symbio626/sargo-backend:1.0.0-beta`
-- **Frontend**: `symbio626/sargo-frontend:1.0.0-beta`
+- **Backend**: `symbio626/sargo-backend:1.0.0-beta.1`
+- **Frontend**: `symbio626/sargo-frontend:1.0.0-beta.1`
 
 ## Ports
 - **5173**: Frontend (React)
