@@ -5,9 +5,9 @@ services:
       dockerfile: docker/backend/Dockerfile
     ports:
       - "5000:5000"
+    env_file:
+      - ../.env
     environment:
-      - SECRET_KEY=${SECRET_KEY}
-      - FLASK_ENV=production
       - PYTHONUNBUFFERED=1
     # No volumes - uses code baked into the image
 

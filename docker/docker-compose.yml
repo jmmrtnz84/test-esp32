@@ -9,9 +9,9 @@ services:
     volumes:
       - ../backend:/app  # Live reload: changes reflect immediately
       - /app/database
+    env_file:
+      - ../.env
     environment:
-      - SECRET_KEY=${SECRET_KEY}
-      - FLASK_ENV=${FLASK_ENV}
       - PYTHONUNBUFFERED=1
 
   frontend:
