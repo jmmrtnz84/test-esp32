@@ -1,8 +1,6 @@
 services:
   backend:
-    build: 
-      context: ..
-      dockerfile: docker/backend/Dockerfile
+    image: symbio626/sargo-backend:1.0.0-beta
     ports:
       - "5000:5000"
     env_file:
@@ -12,9 +10,7 @@ services:
     # No volumes - uses code baked into the image
 
   frontend:
-    build:
-      context: ..
-      dockerfile: docker/frontend/Dockerfile
+    image: symbio626/sargo-frontend:1.0.0-beta
     ports:
       - "5173:5173"
     depends_on:
