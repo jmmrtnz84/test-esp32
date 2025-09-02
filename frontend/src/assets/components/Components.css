@@ -30,3 +30,22 @@
   box-shadow: 0 6px 1px rgba(46, 182, 49, 1);
   cursor: pointer;
 }
+
+@keyframes rotateHour {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes rotateMinute {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Apply animations via classes */
+.hour-hand {
+  animation: rotateHour 1.2s linear infinite;
+}
+
+.min-hand {
+  animation: rotateMinute 3s linear infinite;
+}

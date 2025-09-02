@@ -4,6 +4,7 @@ import Maya from '../images/Maya.png'
 import Cash from '../images/Cash.png'
 import FloatingWindowContent from './QRComponent';
 import PasswordModal from './PasswordModal';
+import SessionAnimation from './Loaders';
 import { RestrictWhen } from './RestrictBackButton';
 import './Components.css'
 import { useState, useEffect } from 'react';
@@ -358,14 +359,14 @@ function PaymentContent({ tableID, sessionData, setSessionData, navigateToHomepa
             <hr className='text-amber-500 border w-105 md:w-170 mx-auto'/>
             <div className='flex items-center justify-center 2xl:h-100 h-80'>
               <div className='text-center'>
-                <p className='uppercase text-[#F5F5F580] font-[sans-serif] text-[1em] 2xl:text-[1.1em] mb-4'>
+                {sessionData?.status === 'In Session' && (
+                  <SessionAnimation/>
+                )}
+                <p className={`uppercase text-[#F5F5F580] font-[sans-serif] text-[1em] 2xl:text-[1.1em] mb-4 ${sessionData?.status === 'In Session' ? 'mt-7' : 'mt-0'}`}>
                   {sessionData?.status === 'Vacant' ? 'No Active Session' : 
-                   sessionData?.status === 'In Session' ? 'Session Still Active' : 
+                   sessionData?.status === 'In Session' ? 'Active Session in Progress' : 
                    'No Recorded Session'}
                 </p>
-                {sessionData?.status === 'In Session' && (
-                  <p className='text-yellow-400 text-sm'>Please end the session first</p>
-                )}
               </div>
             </div>
           </div>
