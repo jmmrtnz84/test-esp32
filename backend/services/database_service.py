@@ -241,10 +241,15 @@ def cleanup_old_exported_sessions(table_id, days_old=30):
 def verify_operator_password(password):
     """Verify operator password against database"""
     from werkzeug.security import check_password_hash
+    from dotenv import load_dotenv
+    import os
+    
+    load_dotenv()
+    USER_USERNAME = os.environ["USER_USERNAME"]
     
     conn = get_db_connection()
     cursor = conn.cursor()
-    cursor.execute("SELECT password_hash FROM accounts WHERE username = ?", ("sargocsp",))
+    cursor.execute("SELECT password_hash FROM accounts WHERE username = ?", (USER_USERNAME,))
     account = cursor.fetchone()
     conn.close()
     
