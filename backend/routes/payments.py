@@ -1,22 +1,6 @@
 from flask import Blueprint, request, jsonify
 from services.payment_service import PaymentService
-from db_helpers import get_db_connection
-from werkzeug.security import check_password_hash
-
-payments_bp = Blueprint('payments', __name__)
-
-def verify_operator_password(password):
-    """Verify operator password against database using existing db_helpers"""
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    cursor.execute("SELECT password_hash FROM accounts WHERE username = ?", ("sargocsp",))
-    account = cursor.fetchone()
-    conn.close()
-    
-    if not account or not check_password_hash(account['password_hash'], password):
-        return False
-    
-    return True
+from db_helpers import get_db_connection, verify_operator_password
 
 payments_bp = Blueprint('payments', __name__)
 

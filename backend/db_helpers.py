@@ -1,6 +1,6 @@
 import os
 import sqlite3
-from werkzeug.security import generate_password_hash
+from werkzeug.security import generate_password_hash, check_password_hash
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -70,6 +70,19 @@ def seed_accounts(cursor):
             generate_password_hash(USER_SECURITY_ANSWER),
             "user"
         ))
+
+def verify_operator_password(password):
+    """Verify operator password against database"""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT password_hash FROM accounts WHERE username = ?", (USER_USERNAME,))
+    account = cursor.fetchone()
+    conn.close()
+    
+    if not account or not check_password_hash(account['password_hash'], password):
+        return False
+    
+    return True
 
 def account_exists(cursor, username):
     cursor.execute("SELECT 1 FROM accounts WHERE username = ?", (username,))
