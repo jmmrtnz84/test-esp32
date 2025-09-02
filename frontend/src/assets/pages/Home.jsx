@@ -118,7 +118,7 @@ function Home () {
       </header>
 
       <section className='flex justify-center'>
-        <div className='grid grid-cols-1 lg:grid-cols-2 gap-7'>
+        <div className='grid grid-cols-1 lg:grid-cols-2 gap-8 gap-x-12'>
           {tableData.map((table) => (
             <TableContent
               key={table.id}

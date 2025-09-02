@@ -5,3 +5,7 @@ docker/resources.txt
 # Environment files (contain secrets)
 .env
 **/.env
+
+# Build releases (must be separate from the branches)
+sargo-*-deployment.zip
+sargo-deployment-*/
