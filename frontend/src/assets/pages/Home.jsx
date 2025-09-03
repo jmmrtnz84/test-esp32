@@ -7,6 +7,25 @@ import { API_BASE_URL } from '../utils/config';
 function Home () {
   const [tableData, setTableData] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [displayTime, setDisplayTime] = useState(new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setDisplayTime(new Date());
+    }, 1000);
+
+    return (() => clearInterval(timer));
+  }, []);
+
+  const today = new Date();
+
+  const displayDateToday = today.toLocaleString("en-US", {
+                              month : 'long', 
+                              day : 'numeric', 
+                              year : 'numeric'
+                            });
+
+  const displayTimeToday = displayTime.toLocaleTimeString("en-US", { hour12 : false });
 
   const fetchTables = async () => {
     try {
@@ -102,23 +121,31 @@ function Home () {
 
   return(
     <>
-      <header>
-        <div className='flex justify-between pt-10 pb-3 px-15'>
+      <header className='mb-7'>
+        <div className='flex justify-center items-center flex-col gap-y-6 sm:flex-row sm:justify-between pt-10 pb-3 px-15'>
           <div>
             <img src={RJLogo} className='inline-block w-25 me-2' alt="RJ Logo"/>
             <p className='inline-block text-white text-xl font-[sans-serif]'>Billiards</p>
           </div>
 
-          <div>
-            <LogoutButton className="bg-transparent text-[#D4AC54] hover:text-white p-2 rounded transition-all duration-300">
-              <i className="fa-solid fa-arrow-right-from-bracket text-3xl hover:scale-120 transition-transform duration-300"></i>
+          <div className='flex items-center gap-x-6'>
+            
+            <div className='font-[sans-serif] text-[#F5F5F5]'>
+              <p>{displayDateToday}</p>
+              <p className='text-right'>{displayTimeToday}</p>
+            </div>
+
+            <div class="w-[2px] h-12 bg-[#D4AC54]"></div>
+
+            <LogoutButton className="bg-transparent text-[#D4AC54] hover:text-white rounded transition-all duration-300">
             </LogoutButton>
+
           </div>
         </div>
       </header>
 
       <section className='flex justify-center'>
-        <div className='grid grid-cols-1 lg:grid-cols-2 gap-8 gap-x-12'>
+        <div className='grid grid-cols-1 lg:grid-cols-2 gap-17 gap-x-30 mb-10'>
           {tableData.map((table) => (
             <TableContent
               key={table.id}

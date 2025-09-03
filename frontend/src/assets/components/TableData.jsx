@@ -41,7 +41,7 @@ function TableContent({tableID, name, time, status, onStartSession, onEndSession
 
   return (
     <div className="flex items-center gap-4">
-      <div className='relative w-120 sm:w-140 group' id={`${tableID}`}>
+      <div className='relative w-110 sm:w-125 group' id={`${tableID}`}>
         <img src={Table} className='object-cover w-full h-full'/>
         <div className='absolute inset-0 flex flex-col items-center justify-center gap-3 sm:gap-5 opacity-100 group-hover:opacity-0 transition-opacity duration-300'>
           <p className='text-white text-[0.9em] font-[sans-serif] font-bold'>{name}</p>
@@ -63,7 +63,7 @@ function TableContent({tableID, name, time, status, onStartSession, onEndSession
               onClick={handleImageClick}
             />
           </div>
-          <div className='flex flex-col justify-center items-center gap-y-6'>
+          <div className='flex flex-col justify-center items-center gap-y-4'>
             <button onClick={salesPageNavigation} className="relative h-10.5 w-30 sm:w-39 overflow-hidden border bg-[#18230F] border-[#D4AC54] text-white rounded-[5px] text-[0.9em] transition-all duration-200 before:absolute before:bottom-0 before:left-0 before:right-0 before:top-0 before:m-auto before:h-0 before:w-0 before:rounded-sm before:bg-[#D4AC54] before:duration-300 before:ease-out hover:before:h-40 hover:before:w-40 hover:before:opacity-80 font-[sans-serif] font-bold cursor-pointer">
               <span className="relative z-10">SALES</span>
             </button>
