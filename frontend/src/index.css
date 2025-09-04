@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import '@fortawesome/fontawesome-free/css/all.min.css';
 
 body {
   background: linear-gradient(to bottom, #06141C, #0F2C39, #486A79, #0F2C39, #06141C);

@@ -10,6 +10,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.0.1",
     "@tailwindcss/vite": "^4.1.11",
     "jspdf": "^3.0.1",
     "jspdf-autotable": "^5.0.2",

@@ -50,14 +50,14 @@ function PaymentPage () {
           <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center"
           onClick={() => setNavigationModal(false)}
           >
-            <div className="bg-[#13394A] px-10 py-13 rounded-3xl shadow-lg w-110 text-center font-[sans-serif] border-4 border-[#D4AC54]"
+            <div className="bg-[#13394A] px-10 py-12 rounded-3xl shadow-lg w-112 text-center font-[sans-serif] border-4 border-[#D4AC54]"
             onClick={(e) => e.stopPropagation()}
             >
               <i className="fa-solid fa-triangle-exclamation text-[#D4AC54] text-[5em] mb-3"></i>
               <h1 className='mb-6 uppercase font-bold text-white'>Unsettled Payment Detected</h1>
-               <p className='mb-7 text-white'>Exiting without completing the payment may result in <strong className='text-[#D4AC54] uppercase'>permanent</strong> loss of payment data.</p>
+               <p className='mb-8 text-white'>Are you sure you want to leave without completing the payment?</p>
 
-               <div className='flex justify-center gap-x-5'>
+               <div className='flex justify-center gap-x-5 mb-8'>
                   <button
                     onClick={() => setNavigationModal(false)}
                     className="bg-[#D4AC54] text-white px-11 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer font-bold"
@@ -73,6 +73,8 @@ function PaymentPage () {
                   </button>
                 </Link>
               </div>
+
+              <p className='text-[0.8em] text-white italic'><span className='text-[#D4AC54] font-bold'>Note: </span>Failure to complete the transaction may not be recorded.</p>
             </div>
           </div>
         )}
