@@ -7,7 +7,11 @@ docker/start.bat
 # Environment files (contain secrets)
 .env
 **/.env
+*/.env
 
 # Build releases (must be separate from the branches)
-sargo-*-deployment.zip
-sargo-deployment-*/
+sargo_*.zip
+sargo_*/
+secrets/
+# Docker secrets
+secrets/
