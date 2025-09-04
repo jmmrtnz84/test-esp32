@@ -11,8 +11,8 @@ Simple Docker containers for the SARGO project.
 
 ## What This Does
 
-- **Backend**: Runs on http://localhost:5000
-- **Frontend**: Runs on http://localhost:5173
+- **Backend**: Runs on http://[YOUR_IP]:5000
+- **Frontend**: Runs on http://[YOUR_IP]:5173
 
 ## Manual Commands
 
