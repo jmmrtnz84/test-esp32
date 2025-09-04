@@ -1,6 +1,6 @@
 import sqlite3
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 import pytz
 from db_helpers import get_db_connection, verify_operator_password
 
@@ -33,6 +33,44 @@ def init_sessions_db():
     columns = [column[1] for column in cursor.fetchall()]
     if 'exported' not in columns:
         cursor.execute("ALTER TABLE sessions ADD COLUMN exported BOOLEAN DEFAULT 0")
+    
+    # Create summary tables for daily, weekly, monthly aggregates
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS daily_summaries (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        table_id INTEGER NOT NULL,
+        summary_date DATE NOT NULL,
+        sessions_count INTEGER NOT NULL,
+        total_sales DECIMAL(10,2) NOT NULL,
+        total_minutes INTEGER NOT NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE(table_id, summary_date)
+    )
+    """)
+    
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS weekly_summaries (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        table_id INTEGER NOT NULL,
+        year_week TEXT NOT NULL,
+        week_start DATE NOT NULL,
+        week_end DATE NOT NULL,
+        total_sales DECIMAL(10,2) NOT NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE(table_id, year_week)
+    )
+    """)
+    
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS monthly_summaries (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        table_id INTEGER NOT NULL,
+        year_month TEXT NOT NULL,
+        total_sales DECIMAL(10,2) NOT NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE(table_id, year_month)
+    )
+    """)
     
     conn.commit()
     conn.close()
@@ -165,11 +203,12 @@ def get_unsaved_records(table_id, exclude_date=None):
     return unsaved_days
 
 def get_sales_analytics(table_id):
-    """Get sales analytics data for a table"""
+    """Get sales analytics data for a table - uses both live sessions and historical summaries"""
     conn = get_db_connection()
     cursor = conn.cursor()
     
-    # Daily records - only non-exported for consistency with daily view
+    # DAILY RECORDS - Hybrid approach
+    # Get recent live data (non-exported sessions)
     cursor.execute("""
         SELECT DATE(created_at) as date, 
                COUNT(*) as sessions_count,
@@ -178,50 +217,229 @@ def get_sales_analytics(table_id):
         FROM sessions 
         WHERE table_id = ? AND status = 'completed' AND exported = 0
         GROUP BY DATE(created_at)
-        ORDER BY date DESC
-        LIMIT 30
     """, (table_id,))
-    daily_records = cursor.fetchall()
+    live_daily = cursor.fetchall()
     
-    # Weekly records - include ALL records for historical reporting
+    # Get historical data from summaries (for dates that were already exported/cleaned)
     cursor.execute("""
-        SELECT strftime('%Y-W%W', created_at) as week,
-               MIN(DATE(created_at)) as week_start,
-               MAX(DATE(created_at)) as week_end,
-               SUM(total_amount) as total_sales
-        FROM sessions 
-        WHERE table_id = ? AND status = 'completed'
-        GROUP BY strftime('%Y-W%W', created_at)
-        ORDER BY week DESC
+        SELECT summary_date as date,
+               sessions_count,
+               total_sales,
+               total_minutes
+        FROM daily_summaries 
+        WHERE table_id = ?
+        ORDER BY summary_date DESC
+    """, (table_id,))
+    summary_daily = cursor.fetchall()
+    
+    # Combine live + historical, avoiding duplicates
+    daily_data = {}
+    
+    # Add live data first (most current)
+    for row in live_daily:
+        daily_data[row['date']] = dict(row)
+    
+    # Add historical data only if not already covered by live data
+    for row in summary_daily:
+        if row['date'] not in daily_data:
+            daily_data[row['date']] = dict(row)
+    
+    # Sort by date and limit to 30 most recent
+    daily_records = sorted(daily_data.values(), 
+                          key=lambda x: x['date'], 
+                          reverse=True)[:30]
+    
+    # WEEKLY RECORDS - Use summaries if available, fallback to live calculation
+    cursor.execute("""
+        SELECT year_week as week, week_start, week_end, total_sales
+        FROM weekly_summaries 
+        WHERE table_id = ?
+        ORDER BY year_week DESC
         LIMIT 10
     """, (table_id,))
-    weekly_records = cursor.fetchall()
+    weekly_from_summaries = cursor.fetchall()
     
-    # Monthly records - include ALL records for historical reporting
+    if len(weekly_from_summaries) == 0:
+        # Fallback: Calculate from live sessions if no summaries exist
+        cursor.execute("""
+            SELECT strftime('%Y-W%W', created_at) as week,
+                   MIN(DATE(created_at)) as week_start,
+                   MAX(DATE(created_at)) as week_end,
+                   SUM(total_amount) as total_sales
+            FROM sessions 
+            WHERE table_id = ? AND status = 'completed'
+            GROUP BY strftime('%Y-W%W', created_at)
+            ORDER BY week DESC
+            LIMIT 10
+        """, (table_id,))
+        weekly_records = cursor.fetchall()
+    else:
+        # Use summaries + recent live data for current week
+        current_week = datetime.now().strftime('%Y-W%W')
+        
+        # Get current week's live data
+        cursor.execute("""
+            SELECT strftime('%Y-W%W', created_at) as week,
+                   MIN(DATE(created_at)) as week_start,
+                   MAX(DATE(created_at)) as week_end,
+                   SUM(total_amount) as total_sales
+            FROM sessions 
+            WHERE table_id = ? AND status = 'completed' 
+            AND strftime('%Y-W%W', created_at) = ?
+            GROUP BY strftime('%Y-W%W', created_at)
+        """, (table_id, current_week))
+        current_week_live = cursor.fetchone()
+        
+        weekly_records = []
+        
+        # Add current week's live data if it exists
+        if current_week_live:
+            weekly_records.append(dict(current_week_live))
+        
+        # Add historical weeks, but skip current week if we already added it
+        for row in weekly_from_summaries:
+            if not current_week_live or row['week'] != current_week:
+                weekly_records.append(dict(row))
+        
+        # Sort by week and limit to 10
+        weekly_records = sorted(weekly_records, 
+                               key=lambda x: x['week'], 
+                               reverse=True)[:10]
+    
+    # MONTHLY RECORDS - Similar hybrid approach
     cursor.execute("""
-        SELECT strftime('%Y-%m', created_at) as month,
-               SUM(total_amount) as total_sales
-        FROM sessions 
-        WHERE table_id = ? AND status = 'completed'
-        GROUP BY strftime('%Y-%m', created_at)
-        ORDER BY month DESC
+        SELECT year_month as month, total_sales
+        FROM monthly_summaries 
+        WHERE table_id = ?
+        ORDER BY year_month DESC
         LIMIT 12
     """, (table_id,))
-    monthly_records = cursor.fetchall()
+    monthly_from_summaries = cursor.fetchall()
+    
+    if len(monthly_from_summaries) == 0:
+        # Fallback: Calculate from live sessions if no summaries exist
+        cursor.execute("""
+            SELECT strftime('%Y-%m', created_at) as month,
+                   SUM(total_amount) as total_sales
+            FROM sessions 
+            WHERE table_id = ? AND status = 'completed'
+            GROUP BY strftime('%Y-%m', created_at)
+            ORDER BY month DESC
+            LIMIT 12
+        """, (table_id,))
+        monthly_records = cursor.fetchall()
+    else:
+        # Use summaries + recent live data for current month
+        current_month = datetime.now().strftime('%Y-%m')
+        
+        # Get current month's live data
+        cursor.execute("""
+            SELECT strftime('%Y-%m', created_at) as month,
+                   SUM(total_amount) as total_sales
+            FROM sessions 
+            WHERE table_id = ? AND status = 'completed' 
+            AND strftime('%Y-%m', created_at) = ?
+            GROUP BY strftime('%Y-%m', created_at)
+        """, (table_id, current_month))
+        current_month_live = cursor.fetchone()
+        
+        monthly_records = []
+        
+        # Add current month's live data if it exists
+        if current_month_live:
+            monthly_records.append(dict(current_month_live))
+        
+        # Add historical months, but skip current month if already added it
+        for row in monthly_from_summaries:
+            if not current_month_live or row['month'] != current_month:
+                monthly_records.append(dict(row))
+        
+        # Sort by month and limit to 12
+        monthly_records = sorted(monthly_records, 
+                                key=lambda x: x['month'], 
+                                reverse=True)[:12]
     
     conn.close()
     
     return {
-        'daily': [dict(row) for row in daily_records],
+        'daily': daily_records,
         'weekly': [dict(row) for row in weekly_records],
         'monthly': [dict(row) for row in monthly_records]
     }
 
+# Function to populate summary tables
+def update_summary_tables(table_id, target_date=None):
+    """Update summary tables with aggregated data - backup for future use"""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    
+    try:
+        if target_date is None:
+            # Update all missing summaries
+            date_condition = ""
+            params = [table_id]
+        else:
+            # Update specific date
+            date_condition = "AND DATE(created_at) = ?"
+            params = [table_id, target_date]
+        
+        # Update daily summaries
+        cursor.execute(f"""
+            INSERT OR REPLACE INTO daily_summaries (table_id, summary_date, sessions_count, total_sales, total_minutes)
+            SELECT 
+                table_id,
+                DATE(created_at) as summary_date,
+                COUNT(*) as sessions_count,
+                SUM(total_amount) as total_sales,
+                SUM(duration_minutes) as total_minutes
+            FROM sessions 
+            WHERE table_id = ? AND status = 'completed' {date_condition}
+            GROUP BY table_id, DATE(created_at)
+        """, params)
+        
+        # Update weekly summaries
+        cursor.execute(f"""
+            INSERT OR REPLACE INTO weekly_summaries (table_id, year_week, week_start, week_end, total_sales)
+            SELECT 
+                table_id,
+                strftime('%Y-W%W', created_at) as year_week,
+                MIN(DATE(created_at)) as week_start,
+                MAX(DATE(created_at)) as week_end,
+                SUM(total_amount) as total_sales
+            FROM sessions 
+            WHERE table_id = ? AND status = 'completed' {date_condition}
+            GROUP BY table_id, strftime('%Y-W%W', created_at)
+        """, params)
+        
+        # Update monthly summaries
+        cursor.execute(f"""
+            INSERT OR REPLACE INTO monthly_summaries (table_id, year_month, total_sales)
+            SELECT 
+                table_id,
+                strftime('%Y-%m', created_at) as year_month,
+                SUM(total_amount) as total_sales
+            FROM sessions 
+            WHERE table_id = ? AND status = 'completed' {date_condition}
+            GROUP BY table_id, strftime('%Y-%m', created_at)
+        """, params)
+        
+        conn.commit()
+        print(f"Summary tables updated successfully for table {table_id}")
+        
+    except Exception as e:
+        print(f"Error updating summary tables: {e}")
+        conn.rollback()
+    finally:
+        conn.close()
+
+# Create backups before deletion
 def cleanup_old_exported_sessions(table_id, days_old=30):
     """Delete exported sessions older than specified days"""
-    from datetime import timedelta
-    
     cutoff_date = (datetime.now() - timedelta(days=days_old)).date()
+    
+    # Create backup summaries before deletion
+    print(f"Creating summary backups before cleanup for table {table_id}")
+    update_summary_tables(table_id)
     
     conn = get_db_connection()
     cursor = conn.cursor()

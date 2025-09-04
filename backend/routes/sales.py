@@ -6,7 +6,7 @@ sales_bp = Blueprint('sales', __name__)
 
 @sales_bp.route('/api/sessions/<int:table_id>', methods=['GET'])
 def get_individual_sessions(table_id):
-    """Get individual session records for a specific table - only show non-exported sessions"""
+    """Get individual session records for a specific table - only show non-exported daily sessions"""
     try:
         sessions = get_sessions_by_table(table_id, exported_only=False)
         
