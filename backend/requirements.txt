@@ -2,3 +2,4 @@ flask # Python framework
 flask-cors # For handling CORS
 python-dotenv # For environment variable management
 pytz # For timezone support
+paho-mqtt # MQTT client library
