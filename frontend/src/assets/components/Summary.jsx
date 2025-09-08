@@ -35,13 +35,14 @@ function TotalSalesSummary({ tableData, setShowSummary, setShowOptions }) {
       let monthTotal = 0;
 
       const promises = tableIds.map(async (id) => {
-        // Fetch today's/live sessions
-        const sessionRes = await fetch(`${API_BASE_URL}/api/sessions/${id}`);
-        console.log(`Status: ${sessionRes.status}`)
-        const sessionData = await sessionRes.json();
-        const today = new Date().toISOString().split('T')[0];
-        const todaySessions = sessionData.sessions?.filter(s => s.created_at?.startsWith(today)) || [];
-        todayTotal += todaySessions.reduce((sum, s) => sum + (s.total_amount || 0), 0);
+        // Fetch today's sales - INCLUDING EXPORTED SESSIONS (for summary only)
+        const todaySessionRes = await fetch(`${API_BASE_URL}/api/sessions/${id}?include_today_exported=true`);
+        console.log(`Today's sessions status: ${todaySessionRes.status}`)
+        
+        if (todaySessionRes.ok) {
+          const todaySessionData = await todaySessionRes.json();
+          todayTotal += todaySessionData.total_amount || 0;
+        }
 
         // Fetch archived sales
         const salesRes = await fetch(`${API_BASE_URL}/api/sales/${id}`);
@@ -56,30 +57,30 @@ function TotalSalesSummary({ tableData, setShowSummary, setShowOptions }) {
         const weekly = salesData.weekly || [];
         const monthly = salesData.monthly || [];
 
-       weekTotal += weekly.reduce((sum, record) => {
-        const weekStart = new Date(record.week_start);
-        const weekEnd = new Date(record.week_end);
+        weekTotal += weekly.reduce((sum, record) => {
+          const weekStart = new Date(record.week_start);
+          const weekEnd = new Date(record.week_end);
 
-        console.log(`Week Start: ${weekStart}`); 
-        console.log(`Week End: ${weekEnd}`); 
-        console.log(`Date Today ${dateToday}`);
+          console.log(`Week Start: ${weekStart}`); 
+          console.log(`Week End: ${weekEnd}`); 
+          console.log(`Date Today ${dateToday}`);
 
-        weekStart.setHours(0, 0, 0, 0);
-        weekEnd.setHours(0, 0, 0, 0);
+          weekStart.setHours(0, 0, 0, 0);
+          weekEnd.setHours(0, 0, 0, 0);
 
-        console.log(`Week Start Filtered: ${weekStart}`); 
-        console.log(`Week End Filtered: ${weekEnd}`); 
-        console.log(`Date Today Filtered: ${dateToday}`);
+          console.log(`Week Start Filtered: ${weekStart}`); 
+          console.log(`Week End Filtered: ${weekEnd}`); 
+          console.log(`Date Today Filtered: ${dateToday}`);
 
-        if (weekStart >= monday && weekEnd <= sunday) {
-          setWeekRange({
-            weekStart: monday.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-            weekEnd: sunday.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-          });
-          return sum + (record.total_sales || 0);
-        }
-        return sum;
-      }, 0);
+          if (weekStart >= monday && weekEnd <= sunday) {
+            setWeekRange({
+              weekStart: monday.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+              weekEnd: sunday.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+            });
+            return sum + (record.total_sales || 0);
+          }
+          return sum;
+        }, 0);
 
         monthTotal += monthly.reduce((sum, record) => {
           const recordMonth = new Date(record.month).getMonth();
@@ -115,8 +116,12 @@ function TotalSalesSummary({ tableData, setShowSummary, setShowOptions }) {
 
   return (
     <div 
-      className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center" onClick={() => setShowSummary(false)}>
-      <div className="bg-[#082137] px-7 sm:px-10 py-13 rounded-2xl shadow-lg w-lg sm:w-xl text-center font-[sans-serif] border-4 border-[#D4AC54] text-white h-148">
+      className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center" 
+      onClick={() => setShowSummary(false)}
+      >
+      <div className="bg-[#13394A] px-7 sm:px-10 py-13 rounded-2xl shadow-lg w-lg sm:w-xl text-center font-[sans-serif] border-4 border-[#D4AC54] text-white h-148"
+      onClick={(e) => e.stopPropagation()}
+      >
         <h2 className="text-[1.5em] sm:text-[1.7em] font-bold text-[#D4AC54] mb-5 text-center uppercase">{dateSumarry} - Summary</h2>
 
         <div className='text-[0.7em] sm:text-[0.9em] font-bold mb-10'>
