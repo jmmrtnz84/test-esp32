@@ -47,8 +47,9 @@ const LogoutButton = ({ className = '' }) => {
     <>
       <button
         onClick={handleLogoutClick}
-        className={`fa-solid fa-arrow-right-from-bracket text-[#D4AC54] text-[2em] cursor-pointer hover:scale-115 transition-transform duration-300 ${className}`}
+        className={`${className}`}
       >
+        Logout
       </button>
 
       {showConfirmation && (
