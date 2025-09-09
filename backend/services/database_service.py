@@ -153,6 +153,30 @@ def get_sessions_by_date(table_id, target_date, exported_only=False):
     
     return sessions
 
+def get_sessions_by_date_with_export_option(table_id, target_date, include_exported=False):
+    """Get sessions for a specific table and date with option to include exported sessions"""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    
+    query = """
+        SELECT id, table_id, start_time, end_time, duration_minutes, duration_seconds,
+               total_amount, payment_method, status, exported, created_at
+        FROM sessions 
+        WHERE table_id = ? AND DATE(created_at) = ? AND status = 'completed'
+    """
+    params = [table_id, target_date]
+    
+    if not include_exported:
+        query += " AND exported = 0"
+    
+    query += " ORDER BY created_at DESC"
+    
+    cursor.execute(query, params)
+    sessions = cursor.fetchall()
+    conn.close()
+    
+    return sessions
+
 def mark_sessions_as_exported(session_ids):
     """Mark multiple sessions as exported"""
     if not session_ids:

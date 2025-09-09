@@ -1,7 +1,6 @@
 from flask import Blueprint, jsonify, request
-from services.database_service import get_sessions_by_table, get_sales_analytics
+from services.database_service import get_sessions_by_table, get_sessions_by_date_with_export_option, get_sales_analytics
 from utils.formatters import convert_session_to_dict
-from db_helpers import get_db_connection
 from datetime import datetime
 import pytz
 
@@ -15,22 +14,9 @@ def get_individual_sessions(table_id):
         
         if include_today_exported:
             # Get today's sessions regardless of export status
-            conn = get_db_connection()
-            cursor = conn.cursor()
-            
             ph_tz = pytz.timezone('Asia/Manila')
             today = datetime.now(ph_tz).date().strftime('%Y-%m-%d')
-            
-            cursor.execute("""
-                SELECT id, table_id, start_time, end_time, duration_minutes, duration_seconds,
-                       total_amount, payment_method, status, exported, created_at
-                FROM sessions 
-                WHERE table_id = ? AND DATE(created_at) = ? AND status = 'completed'
-                ORDER BY created_at DESC
-            """, (table_id, today))
-            
-            sessions = cursor.fetchall()
-            conn.close()
+            sessions = get_sessions_by_date_with_export_option(table_id, today, include_exported=True)
         else:
             sessions = get_sessions_by_table(table_id, exported_only=False)
         
