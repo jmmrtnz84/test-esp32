@@ -117,9 +117,9 @@ function TotalSalesSummary({ tableData, setShowSummary, setShowOptions }) {
   return (
     <div 
       className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center" 
-      onClick={() => setShowSummary(false)}
+      onClick={() => {setShowSummary(false); setShowOptions(false)}}
       >
-      <div className="bg-[#13394A] px-7 sm:px-10 py-13 rounded-2xl shadow-lg w-lg sm:w-xl text-center font-[sans-serif] border-4 border-[#D4AC54] text-white h-148"
+      <div className="bg-[#082137] px-7 sm:px-10 py-13 rounded-2xl shadow-lg w-lg sm:w-xl text-center font-[sans-serif] border-4 border-[#D4AC54] text-white h-148"
       onClick={(e) => e.stopPropagation()}
       >
         <h2 className="text-[1.5em] sm:text-[1.7em] font-bold text-[#D4AC54] mb-5 text-center uppercase">{dateSumarry} - Summary</h2>
@@ -151,7 +151,7 @@ function TotalSalesSummary({ tableData, setShowSummary, setShowOptions }) {
           <div className='grid grid-cols-2 gap-x-15 mb-3'>
             <div>
               <p className="text-xl font-bold">This Week </p>
-              <p className='text-[0.8em] italic text-[#D4AC54] font-bold'>({weekRange.weekStart || 'N/A'} - {weekRange.weekEnd || 'N/A'})</p>
+              <p className='text-[0.8em] italic text-[#D4AC54] font-bold'>({weekRange.weekStart || {dateSumarry}} - {weekRange.weekEnd})</p>
             </div>
             <p className="text-xl font-bold mb-4 text-[#FFA500] mt-2">₱ {weeklySales.toFixed(2)}</p>
           </div>

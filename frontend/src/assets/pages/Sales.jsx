@@ -4,14 +4,36 @@ import { useState, useEffect } from 'react';
 import DailyTable from '../components/DailyRecord';
 import WeeklyTable from '../components/WeeklyRecords';
 import MonthlyTable from '../components/MonthlyRecords';
+import { API_BASE_URL } from '../utils/config';
 
 function SalesPage() {
+  const [tableNumber, setTableNumber] = useState([]);
+  const [showTableNumber, setShowTableNumber] = useState(false);
   const [viewTable, setViewTable] = useState('Daily');
   const { tableId } = useParams(); // Use React Router's useParams
   
   // Debug logging
   console.log('tableId from useParams:', tableId);
   console.log('current pathname:', window.location.pathname);
+
+  const fetchAllTables = async () => {
+    try {
+      console.log('Fetching tables...');
+      const response = await fetch(`${API_BASE_URL}/api/tables`);
+      if (response.ok) {
+        const data = await response.json();
+        console.log('Tables data received:', data);
+        setTableNumber(data);
+        console.log(`Table na to is: ${data.table_id}`)
+      } else {
+        console.error('Failed to fetch tables:', response.status, response.statusText);
+      }
+    } catch (error) {
+      console.error('Error fetching tables:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
   
   // Fallback to extract from URL if useParams fails
   const getTableIdFromURL = () => {
@@ -30,12 +52,13 @@ function SalesPage() {
   useEffect(() => {
     console.log('finalTableId:', finalTableId);
     document.title = `Table ${finalTableId} Record`;
+    fetchAllTables()
   }, [finalTableId]);
 
   return (
     <>
      <header className='mb-10'>
-        <div className='flex justify-center gap-3 sm:gap-0 sm:justify-between pt-10 pb-3 px-15'>
+        <div className='flex flex-col sm:flex-row items-center gap-3 sm:gap-0 sm:justify-between pt-10 pb-3 px-15 gap-y-10 sm:gap-y-0'>
           <Link to='/home'>
             <div>
               <img src={RJLogo} className='inline-block w-25 me-2'/>
@@ -43,10 +66,56 @@ function SalesPage() {
             </div>
           </Link>
 
-            <div>
-              <h1 className='text-[#E0A02F] font-[sans-serif] font-bold text-2xl sm:text-3xl mt-8'>TABLE {finalTableId} RECORD</h1>
+           <div>
+            <div
+              className="text-[#E0A02F] font-[sans-serif] font-bold text-2xl sm:text-3xl cursor-pointer relative h-10"
+              onMouseLeave={() => setShowTableNumber(false)}
+              onMouseEnter={() => setShowTableNumber(true)}
+            >
+              {/* Record Text */}
+              <div
+                className={`relative inset-0 transition-opacity duration-300 flex ${
+                  showTableNumber ? 'opacity-0' : 'opacity-100'
+                }`}
+              >
+                TABLE {finalTableId} RECORD
+              </div>
+
+              {/* Table List */}
+              <div
+                className={`absolute inset-0 transition-opacity duration-300 flex flex-col justify-center ${
+                  showTableNumber ? 'opacity-100' : 'opacity-0'
+                }`}
+              >
+                <div>
+                  <p className='text-[0.5em] font-normal mb-2 text-[#F5F5F5]'>Switch to Table:</p>
+                </div>
+                <div className='flex justify-center'>
+                  {tableNumber.map((table) => (
+                    <Link to={`/sales/${table.id}`} key={table.id}>
+                      <div
+                        className={`hover:bg-[#E0A02F] text-[0.6em] hover:text-white transition-all duration-300 border-2 border-[#E0A02F] px-4 py-1.5 text-xl 
+                          ${String(table.id) === finalTableId
+                            ? 'bg-[#E0A02F] text-white'
+                            : 'bg-none text-[#E0A02F]'}
+                          ${table.id === 6
+                            ? 'rounded-br-sm rounded-tr-sm'
+                            : ''
+                          }
+                          ${table.id === 1
+                            ? 'rounded-bl-sm rounded-tl-sm'
+                            : ''
+                          }`}
+                      >
+                        {table.id}
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
+        </div>
       </header>
 
       <section className="block xl:flex xl:justify-center xl:flex-col items-center min-h-[calc(100vh-250px)]">
