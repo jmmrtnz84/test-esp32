@@ -78,7 +78,7 @@ function SalesPage() {
                   showTableNumber ? 'opacity-0' : 'opacity-100'
                 }`}
               >
-                TABLE {finalTableId} RECORD
+                TABLE {finalTableId} RECORD <i className="fa-solid fa-chevron-down text-[0.5em] mt-2 ms-3"></i>
               </div>
 
               {/* Table List */}
@@ -87,14 +87,14 @@ function SalesPage() {
                   showTableNumber ? 'opacity-100' : 'opacity-0'
                 }`}
               >
-                <div>
-                  <p className='text-[0.5em] font-normal mb-2 text-[#F5F5F5]'>Switch to Table:</p>
+                <div className='flex justify-center'>
+                  <p className='text-[0.5em] font-normal mb-2 text-[#F5F5F5]'>Switch to Table</p>
                 </div>
                 <div className='flex justify-center'>
                   {tableNumber.map((table) => (
                     <Link to={`/sales/${table.id}`} key={table.id}>
                       <div
-                        className={`hover:bg-[#E0A02F] text-[0.6em] hover:text-white transition-all duration-300 border-2 border-[#E0A02F] px-4 py-1.5 text-xl 
+                        className={`hover:bg-[#E0A02F] text-[0.6em] hover:rounded-sm hover:scale-115 transition-all hover:text-white duration-400 border-2 border-[#E0A02F] px-4 py-1.5 text-xl 
                           ${String(table.id) === finalTableId
                             ? 'bg-[#E0A02F] text-white'
                             : 'bg-none text-[#E0A02F]'}
