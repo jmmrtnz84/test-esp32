@@ -90,9 +90,9 @@ class MQTTService:
 # Global MQTT service instance
 mqtt_service = None
 
-def init_mqtt_service(broker_host='localhost'):
+def init_mqtt_service(broker_host='localhost', broker_port=1883):
     """Initialize and start MQTT service"""
     global mqtt_service
-    mqtt_service = MQTTService(broker_host=broker_host)
+    mqtt_service = MQTTService(broker_host=broker_host, broker_port=broker_port)
     mqtt_service.start()
     return mqtt_service
