@@ -47,9 +47,9 @@ const LogoutButton = ({ className = '' }) => {
     <>
       <button
         onClick={handleLogoutClick}
-        className={`${className}`}
+        className="px-1 py-3 text-[#D4AC54] text-[2em] transition-all duration-150 transform hover:scale-105 active:scale-95 font-medium shadow-lg cursor-pointer"
       >
-        Logout
+        <i className="fa-solid fa-arrow-right-from-bracket mr-2"></i>
       </button>
 
       {showConfirmation && (

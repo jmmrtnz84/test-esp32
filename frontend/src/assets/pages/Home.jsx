@@ -136,10 +136,10 @@ function Home () {
             {showOptions ? (
               <div className='font-[sans-serif]'>
                 <button 
-                  className='bg-[#D4AC54] px-4 py-2 rounded-sm me-3 cursor-pointer hover:bg-[#c69944] transition-all duration-300 text-[#18230F]'
+                  className="px-6 py-3 text-[#D4AC54] text-[2em] transition-all duration-150 transform hover:scale-105 active:scale-95 font-medium shadow-lg cursor-pointer"
                   onClick={() => setShowSummary(true)}
                 >
-                  Summary
+                  <i className="fa-solid fa-chart-simple"></i>
                 </button>
                 <LogoutButton className="bg-[#D4AC54] px-5 py-2 rounded-sm cursor-pointer hover:bg-[#c69944] transition-all duration-300 text-[#18230F]">
                 </LogoutButton>
