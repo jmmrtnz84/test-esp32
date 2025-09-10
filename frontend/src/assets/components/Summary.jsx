@@ -151,7 +151,7 @@ function TotalSalesSummary({ tableData, setShowSummary, setShowOptions }) {
           <div className='grid grid-cols-2 gap-x-15 mb-3'>
             <div>
               <p className="text-xl font-bold">This Week </p>
-              <p className='text-[0.8em] italic text-[#D4AC54] font-bold'>({weekRange.weekStart || {dateSumarry}} - {weekRange.weekEnd})</p>
+              <p className='text-[0.8em] italic text-[#D4AC54] font-bold'>({weekRange.weekStart || dateSumarry} - {weekRange.weekEnd})</p>
             </div>
             <p className="text-xl font-bold mb-4 text-[#FFA500] mt-2">₱ {weeklySales.toFixed(2)}</p>
           </div>
