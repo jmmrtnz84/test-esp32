@@ -133,15 +133,13 @@ function Home () {
 
           <div className='flex items-center gap-x-6'>
 
-             <div className="relative"> {/* parent must be relative */}
-              {/* Date and Time */}
+             <div className="relative">
               <div className={`font-[sans-serif] text-[#F5F5F5] transition-opacity duration-250 
                 ${showOptions ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
                 <p>{displayDateToday}</p>
                 <p className='text-right'>{displayTimeToday}</p>
               </div>
 
-              {/* Icons, same spot */}
               <div className={`absolute top-[8px] left-10 flex items-center justify-center gap-x-5 font-[sans-serif] transition-opacity duration-250
                 ${showOptions ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}>
                 <i 
