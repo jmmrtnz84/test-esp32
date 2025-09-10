@@ -32,7 +32,7 @@ app.register_blueprint(exports_bp)
 app.register_blueprint(sales_bp)
 
 # Initialize MQTT service
-#mqtt_service = init_mqtt_service(broker_host=os.environ.get("MQTT_BROKER_HOST", "localhost"))
+mqtt_service = init_mqtt_service(broker_host=os.environ.get("MQTT_BROKER_HOST", "localhost"))
 
 if __name__ == '__main__':
     app.run(debug=True, host='0.0.0.0', port=5000)
