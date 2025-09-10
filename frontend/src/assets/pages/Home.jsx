@@ -3,11 +3,14 @@ import React, {useState, useEffect} from 'react'
 import TableContent from '../components/TableData'; 
 import LogoutButton from '../components/LogoutButton';
 import { API_BASE_URL } from '../utils/config';
+import TotalSalesSummary from '../components/Summary';
 
 function Home () {
   const [tableData, setTableData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [displayTime, setDisplayTime] = useState(new Date());
+  const [showOptions, setShowOptions] = useState(false);
+  const [showSummary, setShowSummary] = useState(false);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -130,15 +133,32 @@ function Home () {
 
           <div className='flex items-center gap-x-6'>
             
-            <div className='font-[sans-serif] text-[#F5F5F5]'>
-              <p>{displayDateToday}</p>
-              <p className='text-right'>{displayTimeToday}</p>
-            </div>
+            {showOptions ? (
+              <div className='font-[sans-serif]'>
+                <button 
+                  className='bg-[#D4AC54] px-4 py-2 rounded-sm me-3 cursor-pointer hover:bg-[#c69944] transition-all duration-300 text-[#18230F]'
+                  onClick={() => setShowSummary(true)}
+                >
+                  Summary
+                </button>
+                <LogoutButton className="bg-[#D4AC54] px-5 py-2 rounded-sm cursor-pointer hover:bg-[#c69944] transition-all duration-300 text-[#18230F]">
+                </LogoutButton>
+              </div>
+            ):(
+               <div className='font-[sans-serif] text-[#F5F5F5]'>
+                <p>{displayDateToday}</p>
+                <p className='text-right'>{displayTimeToday}</p>
+              </div>
+            )}
 
-            <div class="w-[2px] h-12 bg-[#D4AC54]"></div>
+            <div className={`w-[3px] h-12 ${
+              showOptions ? 'bg-white' : 'bg-[#D4AC54]'
+            }`}></div>
 
-            <LogoutButton className="bg-transparent text-[#D4AC54] hover:text-white rounded transition-all duration-300">
-            </LogoutButton>
+            <i 
+              className="fa-solid fa-user text-[#D4AC54] text-[2em] cursor-pointer hover:scale-115 transition-transform duration-300"
+              onClick={() => setShowOptions(prev => !prev)}
+            />
 
           </div>
         </div>
@@ -159,6 +179,14 @@ function Home () {
           ))}
         </div>
       </section>
+      
+      {showSummary && (
+        <TotalSalesSummary 
+          tableData={tableData}
+          setShowSummary={setShowSummary}
+          setShowOptions={setShowOptions}
+        />
+      )}
     </>
   )
 }

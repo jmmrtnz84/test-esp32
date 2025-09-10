@@ -11,6 +11,7 @@ from routes.exports import exports_bp
 from routes.sales import sales_bp
 
 from db_helpers import init_db
+from services.mqtt_service import init_mqtt_service
 
 load_dotenv()
 
@@ -29,6 +30,9 @@ app.register_blueprint(sessions_bp)
 app.register_blueprint(payments_bp)
 app.register_blueprint(exports_bp)
 app.register_blueprint(sales_bp)
+
+# Initialize MQTT service
+#mqtt_service = init_mqtt_service(broker_host=os.environ.get("MQTT_BROKER_HOST", "localhost"))
 
 if __name__ == '__main__':
     app.run(debug=True, host='0.0.0.0', port=5000)

@@ -39,7 +39,7 @@ class SessionService:
         
         # Only log when there are active sessions (less spam)
         if active_sessions:
-            print(f"DEBUG: Active sessions: {list(active_sessions.keys())}")
+            print(f"Active Tables: {list(active_sessions.keys())}")
         
         return tables
 
