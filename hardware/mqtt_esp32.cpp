@@ -15,10 +15,8 @@ const int TABLE_ID = 1;
 const char* mqtt_client_id = "ESP32_Table_1";  // Make unique for each table
 
 // Hardware pins setup
-const int LED_PIN = 21;
 const int START_BUTTON_PIN = 4;
 const int END_BUTTON_PIN = 16;
-const int BUZZER_PIN = 15;
 const int TIMER_CLK_PIN = 18;
 const int TIMER_DIO_PIN = 19;
 
@@ -36,9 +34,6 @@ unsigned long start_time = 0;
 unsigned long elapsed_seconds = 0;
 
 // Function declarations
-void beep(int duration = 200);
-void blink_led(int times = 5);
-void beep_multiple(int times = 5);
 bool button_pressed(int button_pin);
 void display_time(unsigned long seconds);
 
@@ -46,20 +41,14 @@ void setup() {
   Serial.begin(115200);
   
   // Hardware pin setup
-  pinMode(LED_PIN, OUTPUT);
   pinMode(START_BUTTON_PIN, INPUT_PULLUP);
   pinMode(END_BUTTON_PIN, INPUT_PULLUP);
-  pinMode(BUZZER_PIN, OUTPUT);
   
   // Initialize display
   timer_display.setBrightness(0x0a);
   
   // Initial state
-  digitalWrite(LED_PIN, LOW);
   timer_display.showNumberDecEx(0, 0b01000000, true);
-  
-  // Buzzer off at boot
-  digitalWrite(BUZZER_PIN, LOW);
   
   // Connect to WiFi
   setup_wifi();
@@ -72,7 +61,7 @@ void setup() {
   Serial.println("Table ID: " + String(TABLE_ID));
   Serial.println("MQTT Server: " + String(mqtt_server) + ":" + String(mqtt_port));
   Serial.println("MQTT Topic: " + mqtt_topic);
-  Serial.println("Initial State: LED OFF, Timer 00:00");
+  Serial.println("Initial State: Timer 00:00");
   Serial.println("=================================");
 }
 
@@ -140,20 +129,16 @@ void loop() {
     timer_display.showNumberDecEx(0, 0b01000000, true); // Show 00:00 with colon
     timer_running = true;
     start_time = millis();
-    digitalWrite(LED_PIN, HIGH);
     publishButtonPress("start");
-    Serial.println("Timer started, LED ON");
+    Serial.println("Timer started");
   }
   
   // END button logic
   if (button_pressed(END_BUTTON_PIN) && timer_running) {
     Serial.println("END BUTTON PRESSED");
     timer_running = false;
-    blink_led(5);
-    beep_multiple(5);
-    digitalWrite(LED_PIN, LOW);
     publishButtonPress("end");
-    Serial.println("Timer stopped, LED OFF");
+    Serial.println("Timer stopped");
   }
   
   // Timer display logic
@@ -164,27 +149,6 @@ void loop() {
   }
   
   delay(100);
-}
-
-void beep(int duration) {
-  tone(BUZZER_PIN, 1000, duration);
-  delay(duration);
-}
-
-void blink_led(int times) {
-  for (int i = 0; i < times; i++) {
-    digitalWrite(LED_PIN, LOW);
-    delay(300);
-    digitalWrite(LED_PIN, HIGH);
-    delay(300);
-  }
-}
-
-void beep_multiple(int times) {
-  for (int i = 0; i < times; i++) {
-    beep(200);
-    delay(200);
-  }
 }
 
 bool button_pressed(int button_pin) {
