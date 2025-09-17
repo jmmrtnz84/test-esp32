@@ -23,7 +23,7 @@ PubSubClient client(espClient);
 
 // Button pins
 const int START_BUTTON_PIN = 14;
-const int END_BUTTON_PIN = 27;
+const int END_BUTTON_PIN = 32;
 
 // TM1637 Display Pins
 const int CLK_PIN = 18;
@@ -216,14 +216,6 @@ void loop() {
       counter = 0;
       display_time(counter);
       publishButtonPress("start");
-      openPanel();
-      delay(1100);
-      stopMotor();
-      Serial.println("Session started");
-    }
-    else if (millis() - pressTime >= 1000 && sessionState == DONE) {
-      // Provide feedback when trying to start while waiting for payment
-      Serial.println("Cannot start - waiting for payment completion");
     }
   } else {
     startButtonPressed = false;
@@ -240,10 +232,6 @@ void loop() {
       sessionState = DONE;
       finalTime = counter;  // Store final time
       publishButtonPress("end");
-      closePanel();
-      delay(1050);
-      stopMotor();
-      Serial.println("Session done - waiting for payment");
     }
   } else {
     endButtonPressed = false;
