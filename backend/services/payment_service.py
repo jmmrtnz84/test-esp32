@@ -130,6 +130,13 @@ class PaymentService:
         
         save_session_to_db(session_data, payment)
         
+        # Notify ESP32 that payment is completed
+        from services.mqtt_service import mqtt_service
+        if mqtt_service:
+            status_topic = f"billiards/table/{table_id}/status"
+            mqtt_service.client.publish(status_topic, "payment_completed")
+            print(f"DEBUG: Sent payment_completed to {status_topic}")
+        
         # Clean up
         SessionService.cleanup_session(table_id)
         del payment_data[payment_id]
