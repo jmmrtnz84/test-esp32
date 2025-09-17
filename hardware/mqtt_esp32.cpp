@@ -47,7 +47,7 @@ unsigned long startMillis = 0;
 enum SessionState {
   VACANT,      // No session, can start new one
   ACTIVE,      // Session running
-  DONE  // Session done, waiting for payment
+  WAITING_PAYMENT  // Session ended, waiting for payment
 };
 
 SessionState sessionState = VACANT;
@@ -137,10 +137,12 @@ void on_message(char* topic, byte* payload, unsigned int length) {
       sessionState = VACANT;
       finalTime = 0;
       counter = 0;
-      counting = false;          // Add this line
-      startMillis = 0;          // Add this line
-      startButtonPressed = false; // Add this line
+      counting = false;
+      startMillis = 0;
+      // Reset button states to prevent timing issues
+      startButtonPressed = false;
       endButtonPressed = false;
+      pressTime = 0;
       display.showNumberDecEx(0, 0b01000000, true);  // Reset display to 00:00
       Serial.println("Payment completed - Table ready for new session");
     }
@@ -209,11 +211,12 @@ void loop() {
 
   // Start Button logic (Long Press) - Only allow if table is vacant
   if (digitalRead(START_BUTTON_PIN) == LOW) {
-    if (!startButtonPressed) {
+    if (!startButtonPressed && sessionState == VACANT) {
       pressTime = millis();
       startButtonPressed = true;
+      Serial.println("Start button pressed - hold for 1 second");
     } 
-    else if (millis() - pressTime >= 1000 && sessionState == VACANT) {
+    else if (startButtonPressed && millis() - pressTime >= 1000 && sessionState == VACANT) {
       counting = true;
       sessionState = ACTIVE;
       startMillis = millis();
@@ -224,6 +227,7 @@ void loop() {
       delay(1100);
       stopMotor();
       Serial.println("Session started");
+      startButtonPressed = false;
     }
     else if (millis() - pressTime >= 1000 && sessionState == DONE) {
       // Provide feedback when trying to start while waiting for payment
@@ -231,6 +235,7 @@ void loop() {
     }
   } else {
     startButtonPressed = false;
+    pressTime = 0; // Reset press time when button is released
   }
 
   // End Button Logic (Long Press) - Only allow if session is active
@@ -241,7 +246,7 @@ void loop() {
     } 
     else if (millis() - pressTime >= 2000) {
       counting = false;
-      sessionState = DONE;
+      sessionState = WAITING_PAYMENT;
       finalTime = counter;  // Store final time
       publishButtonPress("end");
       closePanel();
@@ -261,9 +266,9 @@ void loop() {
       display_time(counter);
     }
   }
-
-  // If session is done, keep displaying the final time
-  if (sessionState == DONE && !counting) {
+  
+  // If waiting for payment, keep displaying the final time
+  if (sessionState == WAITING_PAYMENT && !counting) {
     display_time(finalTime);
   }
 
