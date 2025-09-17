@@ -22,12 +22,19 @@ PubSubClient client(espClient);
 
 // Button pins
 const int START_BUTTON_PIN = 14;
-const int END_BUTTON_PIN = 27;
+const int END_BUTTON_PIN = 32;
 
 // TM1637 Display Pins
 const int CLK_PIN = 18;
 const int DIO_PIN = 19;
 TM1637Display display(CLK_PIN, DIO_PIN);
+
+// Motor Pins
+const int input1 = 26;
+const int input2 = 27;
+const int enableA = 25;
+
+int motorSpeed = 200;
 
 // Timer variables
 bool counting = false;
@@ -46,6 +53,10 @@ void setup() {
   pinMode(END_BUTTON_PIN, INPUT_PULLUP);
   display.setBrightness(7);
   display.showNumberDecEx(0, 0b01000000, true);  // show 00:00 with colon
+  pinMode(input1, OUTPUT);
+  pinMode(input2, OUTPUT);
+  pinMode(enableA, OUTPUT);
+  stopMotor();  // ensure motor is off at startup
   
   // Connect to WiFi
   setup_wifi();
@@ -129,6 +140,25 @@ void display_time(unsigned long seconds) {
   }
 }
 
+void openPanel() {
+  digitalWrite(input1, HIGH);
+  digitalWrite(input2, LOW);
+  analogWrite(enableA, motorSpeed);
+}
+
+void closePanel() {
+  digitalWrite(input1, LOW);
+  digitalWrite(input2, HIGH);
+  analogWrite(enableA, motorSpeed);
+}
+
+void stopMotor() {
+  digitalWrite(input1, LOW);
+  digitalWrite(input2, LOW);
+  analogWrite(enableA, 0);
+  Serial.println("⏹ Motor Stopped");
+}
+
 void loop() {
   // Ensure MQTT connection
   if (!client.connected()) {
@@ -148,6 +178,9 @@ void loop() {
       counter = 0;
       display_time(counter);
       publishButtonPress("start");
+      openPanel();
+      delay(1100);
+      stopMotor();
     }
   } else {
     startButtonPressed = false;
@@ -163,6 +196,9 @@ void loop() {
       counting = false;
       counter = 0;
       publishButtonPress("end");
+      closePanel();
+      delay(1050);
+      stopMotor();
     }
   } else {
     endButtonPressed = false;
