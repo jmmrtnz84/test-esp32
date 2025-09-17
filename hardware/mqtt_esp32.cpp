@@ -33,6 +33,7 @@ TM1637Display display(CLK_PIN, DIO_PIN);
 bool counting = false;
 unsigned long counter = 0;
 unsigned long lastUpdate = 0;
+unsigned long startMillis = 0;
 
 // Button state tracking
 bool startButtonPressed = false;
@@ -143,8 +144,9 @@ void loop() {
     } 
     else if (millis() - pressTime >= 1000 && !counting) {
       counting = true;
+      startMillis = millis();   // record the start time
       counter = 0;
-      lastUpdate = millis();
+      display_time(counter);
       publishButtonPress("start");
     }
   } else {
@@ -160,18 +162,21 @@ void loop() {
     else if (millis() - pressTime >= 2000) {
       counting = false;
       counter = 0;
+      display_time(counter);
       publishButtonPress("end");
     }
   } else {
     endButtonPressed = false;
   }
 
-  // Timer Display (replaced with improved logic)
-  if (counting && millis() - lastUpdate >= 1000) {
-    counter++;
-    display_time(counter);
-    lastUpdate = millis();
+  // Stopwatch logic based on millis()
+  if (counting) {
+    unsigned long elapsed = (millis() - startMillis) / 1000; // elapsed seconds
+    if (elapsed != counter) {  // update only when a new second passes
+      counter = elapsed;
+      display_time(counter);
+    }
   }
 
-  delay(50);
+  delay(10);  // small delay to prevent 100% CPU usage
 }
