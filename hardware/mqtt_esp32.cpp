@@ -47,7 +47,7 @@ unsigned long startMillis = 0;
 enum SessionState {
   VACANT,      // No session, can start new one
   ACTIVE,      // Session running
-  WAITING_PAYMENT  // Session ended, waiting for payment
+  DONE  // Session done, waiting for payment
 };
 
 SessionState sessionState = VACANT;
@@ -134,17 +134,16 @@ void on_message(char* topic, byte* payload, unsigned int length) {
   if (String(topic) == status_topic) {
     if (message == "payment_completed") {
       // Payment is done, reset to vacant state
+      Serial.println("PAYMENT COMPLETED - Resetting table state");
+      Serial.println("Previous state: " + String(sessionState));
+      
       sessionState = VACANT;
       finalTime = 0;
       counter = 0;
-      counting = false;
-      startMillis = 0;
-      // Reset button states to prevent timing issues
-      startButtonPressed = false;
-      endButtonPressed = false;
-      pressTime = 0;
+      counting = false;  // Make sure counting is stopped
       display.showNumberDecEx(0, 0b01000000, true);  // Reset display to 00:00
-      Serial.println("Payment completed - Table ready for new session");
+      
+      Serial.println("New state: VACANT, ready for new session");
     }
   }
 }
@@ -211,31 +210,33 @@ void loop() {
 
   // Start Button logic (Long Press) - Only allow if table is vacant
   if (digitalRead(START_BUTTON_PIN) == LOW) {
-    if (!startButtonPressed && sessionState == VACANT) {
+    if (!startButtonPressed) {
       pressTime = millis();
       startButtonPressed = true;
-      Serial.println("Start button pressed - hold for 1 second");
     } 
-    else if (startButtonPressed && millis() - pressTime >= 1000 && sessionState == VACANT) {
+    else if (millis() - pressTime >= 1000 && sessionState == VACANT) {
+      // Start new session
       counting = true;
       sessionState = ACTIVE;
-      startMillis = millis();
-      counter = 0;
+      startMillis = millis(); // CRITICAL: Reset the start time for new session
+      counter = 0;            // CRITICAL: Reset the counter
       display_time(counter);
       publishButtonPress("start");
       openPanel();
       delay(1100);
       stopMotor();
-      Serial.println("Session started");
+      Serial.println("✅ NEW SESSION STARTED - Timer initialized");
+      Serial.println("Start time: " + String(startMillis));
+      
+      // Reset button state to prevent multiple triggers
       startButtonPressed = false;
     }
     else if (millis() - pressTime >= 1000 && sessionState == DONE) {
       // Provide feedback when trying to start while waiting for payment
-      Serial.println("Cannot start - waiting for payment completion");
+      Serial.println("❌ Cannot start - waiting for payment completion");
     }
   } else {
     startButtonPressed = false;
-    pressTime = 0; // Reset press time when button is released
   }
 
   // End Button Logic (Long Press) - Only allow if session is active
@@ -246,29 +247,38 @@ void loop() {
     } 
     else if (millis() - pressTime >= 2000) {
       counting = false;
-      sessionState = WAITING_PAYMENT;
+      sessionState = DONE;
       finalTime = counter;  // Store final time
       publishButtonPress("end");
       closePanel();
       delay(1050);
       stopMotor();
-      Serial.println("Session done - waiting for payment");
+      Serial.println("Session ended - Final time: " + String(finalTime) + " seconds");
+      endButtonPressed = false; // Reset button state
     }
   } else {
     endButtonPressed = false;
   }
 
-  // Stopwatch logic based on millis()
+  // Timer logic based on millis()
   if (counting && sessionState == ACTIVE) {
-    unsigned long elapsed = (millis() - startMillis) / 1000; // elapsed seconds
-    if (elapsed != counter) {  // update only when a new second passes
+    unsigned long currentMillis = millis();
+    unsigned long elapsed = (currentMillis - startMillis) / 1000; // elapsed seconds
+    
+    // Only update display and counter when a full second has passed
+    if (elapsed != counter) {
       counter = elapsed;
       display_time(counter);
+      
+      // Debug output every 10 seconds to avoid spam
+      if (counter % 10 == 0 || counter < 5) {
+        Serial.println("Timer running: " + String(counter) + " seconds");
+      }
     }
   }
-  
-  // If waiting for payment, keep displaying the final time
-  if (sessionState == WAITING_PAYMENT && !counting) {
+
+  // If session is done, keep displaying the final time
+  if (sessionState == DONE && !counting) {
     display_time(finalTime);
   }
 
