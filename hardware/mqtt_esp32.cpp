@@ -162,7 +162,6 @@ void loop() {
     else if (millis() - pressTime >= 2000) {
       counting = false;
       counter = 0;
-      display_time(counter);
       publishButtonPress("end");
     }
   } else {
