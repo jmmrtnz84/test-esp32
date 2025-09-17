@@ -137,6 +137,10 @@ void on_message(char* topic, byte* payload, unsigned int length) {
       sessionState = VACANT;
       finalTime = 0;
       counter = 0;
+      counting = false;          // Add this line
+      startMillis = 0;          // Add this line
+      startButtonPressed = false; // Add this line
+      endButtonPressed = false;
       display.showNumberDecEx(0, 0b01000000, true);  // Reset display to 00:00
       Serial.println("Payment completed - Table ready for new session");
     }
