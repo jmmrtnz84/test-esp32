@@ -15,8 +15,8 @@ const int TABLE_ID = 1;
 const char* mqtt_client_id = "ESP32_Table_1";  // Make unique for each table
 
 // Hardware pins setup
-const int START_BUTTON_PIN = 4;
-const int END_BUTTON_PIN = 16;
+const int START_BUTTON_PIN = 14;
+const int END_BUTTON_PIN = 27;
 const int TIMER_CLK_PIN = 18;
 const int TIMER_DIO_PIN = 19;
 
@@ -33,8 +33,22 @@ bool timer_running = false;
 unsigned long start_time = 0;
 unsigned long elapsed_seconds = 0;
 
+// Button state tracking for non-blocking debounce
+struct ButtonState {
+  bool last_reading = HIGH;
+  bool current_state = HIGH;
+  bool last_state = HIGH;
+  unsigned long last_debounce_time = 0;
+  bool pressed = false;
+};
+
+ButtonState start_button;
+ButtonState end_button;
+
+const unsigned long DEBOUNCE_DELAY = 50; // 50ms debounce delay
+
 // Function declarations
-bool button_pressed(int button_pin);
+bool check_button_press(int button_pin, ButtonState &button_state);
 void display_time(unsigned long seconds);
 
 void setup() {
@@ -115,6 +129,36 @@ void publishButtonPress(String action) {
   }
 }
 
+bool check_button_press(int button_pin, ButtonState &button_state) {
+  // Read the current state of the button
+  bool reading = digitalRead(button_pin);
+  
+  // Check if the reading has changed (noise or actual press/release)
+  if (reading != button_state.last_reading) {
+    button_state.last_debounce_time = millis();
+  }
+  
+  // Check if enough time has passed since the last change
+  if ((millis() - button_state.last_debounce_time) > DEBOUNCE_DELAY) {
+    // If the button state has actually changed
+    if (reading != button_state.current_state) {
+      button_state.current_state = reading;
+      
+      // Check for button press (transition from HIGH to LOW due to pull-up)
+      if (button_state.last_state == HIGH && button_state.current_state == LOW) {
+        button_state.last_state = button_state.current_state;
+        button_state.last_reading = reading;
+        return true; // Button was just pressed
+      }
+      
+      button_state.last_state = button_state.current_state;
+    }
+  }
+  
+  button_state.last_reading = reading;
+  return false; // No press detected
+}
+
 void loop() {
   // Ensure MQTT connection
   if (!client.connected()) {
@@ -123,7 +167,7 @@ void loop() {
   client.loop();
   
   // START button logic
-  if (button_pressed(START_BUTTON_PIN) && !timer_running) {
+  if (check_button_press(START_BUTTON_PIN, start_button) && !timer_running) {
     Serial.println("START BUTTON PRESSED");
     elapsed_seconds = 0;
     timer_display.showNumberDecEx(0, 0b01000000, true); // Show 00:00 with colon
@@ -134,34 +178,21 @@ void loop() {
   }
   
   // END button logic
-  if (button_pressed(END_BUTTON_PIN) && timer_running) {
+  if (check_button_press(END_BUTTON_PIN, end_button) && timer_running) {
     Serial.println("END BUTTON PRESSED");
     timer_running = false;
     publishButtonPress("end");
     Serial.println("Timer stopped");
   }
   
-  // Timer display logic
+  // Timer display logic - This will continue running even when buttons are held
   if (timer_running) {
     unsigned long current_time = millis();
     elapsed_seconds = (current_time - start_time) / 1000;
     display_time(elapsed_seconds);
   }
   
-  delay(100);
-}
-
-bool button_pressed(int button_pin) {
-  if (digitalRead(button_pin) == LOW) { // Pressed (LOW due to pull-up)
-    delay(50); // Debounce delay
-    if (digitalRead(button_pin) == LOW) {
-      while (digitalRead(button_pin) == LOW) { // Wait for release
-        delay(10);
-      }
-      return true;
-    }
-  }
-  return false;
+  delay(10); // Reduced delay for more responsive button handling and smoother timer updates
 }
 
 void display_time(unsigned long seconds) {
