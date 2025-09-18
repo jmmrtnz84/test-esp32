@@ -2,20 +2,21 @@
 #include <WiFi.h>
 #include <PubSubClient.h>
 
-// WiFi credentials - UPDATE THESE
+// WiFi credentials
 const char* ssid = "Internet 2";
 const char* password = "p@$$w0rD";
 
-// MQTT Broker settings - UPDATE THE IP TO YOUR SYSTEM'S IP
+// MQTT Broker settings
 const char* mqtt_server = "192.168.1.92";  // Raspberry Pi IP
 const int mqtt_port = 1883;
 
-// Table configuration - CHANGE FOR EACH ESP32
-const int TABLE_ID = 1;  // Change this for each table (1, 2, 3, 4, 5, 6)
-const char* mqtt_client_id = "ESP32_Table_1";  // Make unique for each table
+// Table configuration
+const int TABLE_ID = 1;
+const char* mqtt_client_id = "ESP32_Table_1";  // Unique ID for ESP32
 
 // MQTT topic (matches what your mqtt_service.py expects)
 String mqtt_topic = "billiards/table/" + String(TABLE_ID) + "/button";
+String status_topic = "billiards/table/" + String(TABLE_ID) + "/status";
 
 WiFiClient espClient;
 PubSubClient client(espClient);
@@ -42,6 +43,16 @@ unsigned long counter = 0;
 unsigned long lastUpdate = 0;
 unsigned long startMillis = 0;
 
+// Session state tracking
+enum SessionState {
+  VACANT,      // No session active
+  ACTIVE,      // Session running
+  DONE  // Session done, waiting for payment
+};
+
+SessionState sessionState = VACANT;
+unsigned long finalTime = 0;  // Store the final time when session ends
+
 // Button state tracking
 bool startButtonPressed = false;
 bool endButtonPressed = false;
@@ -52,7 +63,7 @@ void setup() {
   pinMode(START_BUTTON_PIN, INPUT_PULLUP);
   pinMode(END_BUTTON_PIN, INPUT_PULLUP);
   display.setBrightness(7);
-  display.showNumberDecEx(0, 0b01000000, true);  // show 00:00 with colon
+  display.showNumberDecEx(0, 0b01000000, true);
   pinMode(input1, OUTPUT);
   pinMode(input2, OUTPUT);
   pinMode(enableA, OUTPUT);
@@ -63,6 +74,7 @@ void setup() {
   
   // Setup MQTT
   client.setServer(mqtt_server, mqtt_port);
+  client.setCallback(on_message);  // Set callback for incoming messages
   
   Serial.println("=================================");
   Serial.println("ESP32 Billiards Button Controller Ready");
@@ -97,11 +109,40 @@ void reconnect_mqtt() {
     
     if (client.connect(mqtt_client_id)) {
       Serial.println(" connected!");
+      // Subscribe to status updates from backend
+      client.subscribe(status_topic.c_str());
+      Serial.println("Subscribed to: " + status_topic);
     } else {
       Serial.print(" failed, rc=");
       Serial.print(client.state());
       Serial.println(" retrying in 5 seconds...");
       delay(5000);
+    }
+  }
+}
+
+// Callback for incoming MQTT messages
+void on_message(char* topic, byte* payload, unsigned int length) {
+  String message = "";
+  for (int i = 0; i < length; i++) {
+    message += (char)payload[i];
+  }
+  
+  Serial.println("RECEIVED: " + message + " on " + String(topic));
+  
+  // Handle status updates from backend
+  if (String(topic) == status_topic) {
+    if (message == "payment_completed") {
+      // Payment is done, reset to vacant state
+      Serial.println("PAYMENT COMPLETED - Resetting table state");
+      
+      sessionState = VACANT;
+      finalTime = 0;
+      counter = 0;
+      counting = false;
+      display.showNumberDecEx(0, 0b01000000, true);  // Reset display to 00:00
+      
+      Serial.println("State: VACANT, ready for new session");
     }
   }
 }
@@ -156,7 +197,7 @@ void stopMotor() {
   digitalWrite(input1, LOW);
   digitalWrite(input2, LOW);
   analogWrite(enableA, 0);
-  Serial.println("⏹ Motor Stopped");
+  Serial.println("Motor Stopped");
 }
 
 void loop() {
@@ -166,51 +207,77 @@ void loop() {
   }
   client.loop();
 
-  // Start Button logic (Long Press)
+  // Start Button logic (Long Press) - Only allow if table is vacant
   if (digitalRead(START_BUTTON_PIN) == LOW) {
     if (!startButtonPressed) {
       pressTime = millis();
       startButtonPressed = true;
     } 
-    else if (millis() - pressTime >= 1000 && !counting) {
+    else if (millis() - pressTime >= 1000 && sessionState == VACANT) {
       counting = true;
-      startMillis = millis();   // record the start time
+      sessionState = ACTIVE;
+      startMillis = millis();
       counter = 0;
       display_time(counter);
       publishButtonPress("start");
       openPanel();
       delay(1100);
       stopMotor();
+      Serial.println("NEW SESSION STARTED - Timer initialized");
+      Serial.println("Start time: " + String(startMillis));
+      
+      // Reset button state to prevent multiple triggers
+      startButtonPressed = false;
+    }
+    else if (millis() - pressTime >= 1000 && sessionState == DONE) {
+      // Provide feedback when trying to start while waiting for payment
+      Serial.println("Cannot start - waiting for payment completion");
     }
   } else {
     startButtonPressed = false;
   }
 
-  // End Button Logic (Long Press)
-  if (counting && digitalRead(END_BUTTON_PIN) == LOW) {
+  // End Button Logic (Long Press) - Only allow if session is active
+  if (sessionState == ACTIVE && counting && digitalRead(END_BUTTON_PIN) == LOW) {
     if (!endButtonPressed) {
       pressTime = millis();
       endButtonPressed = true;
     } 
     else if (millis() - pressTime >= 2000) {
       counting = false;
-      counter = 0;
+      sessionState = DONE;
+      finalTime = counter;  // Store final time
       publishButtonPress("end");
       closePanel();
       delay(1050);
       stopMotor();
+      Serial.println("Session ended - Final time: " + String(finalTime) + " seconds");
+      endButtonPressed = false; // Reset button state
     }
   } else {
     endButtonPressed = false;
   }
 
-  // Stopwatch logic based on millis()
-  if (counting) {
-    unsigned long elapsed = (millis() - startMillis) / 1000; // elapsed seconds
-    if (elapsed != counter) {  // update only when a new second passes
+  // Timer logic based on millis()
+  if (counting && sessionState == ACTIVE) {
+    unsigned long currentMillis = millis();
+    unsigned long elapsed = (currentMillis - startMillis) / 1000; // elapsed seconds
+    
+    // Only update display and counter when a full second has passed
+    if (elapsed != counter) {
       counter = elapsed;
       display_time(counter);
+      
+      // Debug output every 10 seconds to avoid spam
+      if (counter % 10 == 0 || counter < 5) {
+        Serial.println("Timer running: " + String(counter) + " seconds");
+      }
     }
+  }
+
+  // If session is done, keep displaying the final time
+  if (sessionState == DONE && !counting) {
+    display_time(finalTime);
   }
 
   delay(10);  // small delay to prevent 100% CPU usage
