@@ -6,6 +6,7 @@
 ![React](https://img.shields.io/badge/React-61DAFB?style=for-the-badge&logo=react&logoColor=black)
 ![TailwindCSS](https://img.shields.io/badge/TailwindCSS-0F172A?style=for-the-badge&logo=tailwind-css&logoColor=white)
 ![Flask](https://img.shields.io/badge/Flask-000000?style=for-the-badge&logo=flask&logoColor=white)
+![C++](https://img.shields.io/badge/C++-00599C?style=for-the-badge&logo=cplusplus&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
 ![MQTT](https://img.shields.io/badge/MQTT-660066?style=for-the-badge&logo=apachekafka&logoColor=white)
 
@@ -15,7 +16,7 @@
 
 ### System Components
 
-**🔧 Hardware Side (ESP32 + Raspberry Pi):**
+**🔧 Hardware Side (ESP32 (C++) + Raspberry Pi):**
 - Controls billiard tables using start/end buttons
 - LED indicators and buzzer alerts for session notifications
 - Automated table access control with servo-powered panels
