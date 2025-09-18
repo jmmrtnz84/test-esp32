@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Auto Browser
+Exec=sh -c 'rm -rf ~/.config/chromium/Default/Cookies ~/.config/chromium/Default/Local\ Storage/ && sleep 10 && chromium-browser --no-first-run http://192.168.1.92:5173'
+Hidden=false
+NoDisplay=false
+X-GNOME-Autostart-enabled=true

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=SARGO
+Comment=Runs my Raspberry Pi script
+Exec=sh -c 'rm -rf ~/.config/chromium/Default/Cookies ~/.config/chromium/Default/Local\ Storage/ && chromium-browser --no-first-run http://192.168.1.92:5173'
+Icon=/home/iotgroup/Documents/sargo/RJ-Logo.png
+Terminal=false
+Type=Application
