@@ -1,8 +1,44 @@
 import { useState, useEffect } from 'react';
+import QRCode from 'qrcode';
 import { API_BASE_URL } from '../utils/config';
 
 // QR Code component using a simple library approach
 function QRCodeDisplay({ value, selectedMethod, size = 200 }) {
+  const [qrDataUrl, setQrDataUrl] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    const generateQR = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        
+        const options = {
+          width: size,
+          margin: 1,
+          color: {
+            dark: '#000000',
+            light: '#FFFFFF'
+          },
+          errorCorrectionLevel: 'M'
+        };
+        
+        const url = await QRCode.toDataURL(value, options);
+        setQrDataUrl(url);
+      } catch (err) {
+        console.error('Error generating QR code:', err);
+        setError('Failed to generate QR code');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (value) {
+      generateQR();
+    }
+  }, [value, size]);
+
   const method = selectedMethod?.toLowerCase();
   return (
     <div className="flex flex-col items-center p-4">
@@ -14,11 +50,21 @@ function QRCodeDisplay({ value, selectedMethod, size = 200 }) {
         }`}
         style={{ width: size + 70, height: size + 70 }}
       >
-        <img 
-          src={`https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(value)}`}
-          alt="QR Code"
-          className="w-full h-full rounded-lg bg-white p-2"
-        />
+        {loading ? (
+          <div className="w-full h-full flex items-center justify-center bg-white rounded-lg">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
+          </div>
+        ) : error ? (
+          <div className="w-full h-full flex items-center justify-center bg-white rounded-lg">
+            <p className="text-red-500 text-sm text-center">Error loading QR</p>
+          </div>
+        ) : (
+          <img 
+            src={qrDataUrl}
+            alt="QR Code"
+            className="w-full h-full rounded-lg bg-white p-2"
+          />
+        )}
       </div>
       <p className="text-white text-sm mt-2 text-center">Scan to pay with your mobile device</p>
     </div>
