@@ -45,9 +45,9 @@ unsigned long startMillis = 0;
 
 // Session state tracking
 enum SessionState {
-  VACANT,      // No session active
-  ACTIVE,      // Session running
-  DONE  // Session done, waiting for payment
+  VACANT,
+  ACTIVE,
+  DONE
 };
 
 SessionState sessionState = VACANT;
@@ -98,7 +98,7 @@ void setup_wifi() {
   }
   
   Serial.println("");
-  Serial.println("✅ WiFi connected successfully!");
+  Serial.println("WiFi connected successfully!");
   Serial.print("ESP32 IP address: ");
   Serial.println(WiFi.localIP());
 }
@@ -151,12 +151,12 @@ void publishButtonPress(String action) {
   if (client.connected()) {
     String message = "{\"action\":\"" + action + "\",\"table_id\":" + String(TABLE_ID) + "}";
     if (client.publish(mqtt_topic.c_str(), message.c_str())) {
-      Serial.println("📤 SENT: " + message + " to " + mqtt_topic);
+      Serial.println("SENT: " + message + " to " + mqtt_topic);
     } else {
-      Serial.println("❌ Failed to publish message!");
+      Serial.println("Failed to publish message!");
     }
   } else {
-    Serial.println("❌ MQTT not connected, cannot send message");
+    Serial.println("MQTT not connected, cannot send message");
   }
 }
 
@@ -197,7 +197,6 @@ void stopMotor() {
   digitalWrite(input1, LOW);
   digitalWrite(input2, LOW);
   analogWrite(enableA, 0);
-  Serial.println("Motor Stopped");
 }
 
 void loop() {
@@ -213,7 +212,7 @@ void loop() {
       pressTime = millis();
       startButtonPressed = true;
     } 
-    else if (millis() - pressTime >= 1000 && sessionState == VACANT) {
+    else if (millis() - pressTime >= 500 && sessionState == VACANT) {
       counting = true;
       sessionState = ACTIVE;
       startMillis = millis();
@@ -226,11 +225,9 @@ void loop() {
       Serial.println("NEW SESSION STARTED - Timer initialized");
       Serial.println("Start time: " + String(startMillis));
       
-      // Reset button state to prevent multiple triggers
       startButtonPressed = false;
     }
-    else if (millis() - pressTime >= 1000 && sessionState == DONE) {
-      // Provide feedback when trying to start while waiting for payment
+    else if (millis() - pressTime >= 500 && sessionState == DONE) {
       Serial.println("Cannot start - waiting for payment completion");
     }
   } else {
@@ -243,7 +240,7 @@ void loop() {
       pressTime = millis();
       endButtonPressed = true;
     } 
-    else if (millis() - pressTime >= 2000) {
+    else if (millis() - pressTime >= 1000) {
       counting = false;
       sessionState = DONE;
       finalTime = counter;  // Store final time
@@ -252,7 +249,7 @@ void loop() {
       delay(1050);
       stopMotor();
       Serial.println("Session ended - Final time: " + String(finalTime) + " seconds");
-      endButtonPressed = false; // Reset button state
+      endButtonPressed = false;
     }
   } else {
     endButtonPressed = false;
