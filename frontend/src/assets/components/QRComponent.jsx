@@ -152,8 +152,8 @@ function FloatingWindowContent({ isOpen, show, selectedMethod, data, onClose, pa
                   )}
 
                   <div className='text-[0.9em] md:text-xl mb-8'>
-                    <i className="relative fa-solid fa-qrcode inline-block text-white bg-blue-500 rounded-[7px] py-3 px-4 z-10"></i>
-                    <p className='relative -ms-2.5 inline-block py-2 px-4 bg-white rounded-[7px] text-black'>
+                    <i className="relative fa-solid fa-qrcode inline-block text-white bg-blue-500 rounded-[7px] py-3 px-4 pr-8 z-10"></i>
+                    <p className='relative -ms-2.5 inline-block pt-[8.4px] pb-[7.4px] px-7 bg-white rounded-[7px] text-black'>
                       {paymentStatus === 'pending' ? 'Scan Me' : 
                        paymentStatus === 'confirmed' ? 'Payment Confirmed!' : 
                        'Scan Me'}
@@ -196,8 +196,8 @@ function FloatingWindowContent({ isOpen, show, selectedMethod, data, onClose, pa
                     )}
 
                     <div className='text-[0.9em] md:text-xl mb-8'>
-                      <i className="relative fa-solid fa-qrcode inline-block text-white bg-[#2EB631] rounded-[7px] py-3 px-4 z-10"></i>
-                      <p className='relative -ms-2.5 inline-block py-2 px-4 bg-white rounded-[7px] text-black'>
+                      <i className="relative fa-solid fa-qrcode inline-block text-white bg-[#2EB631] rounded-[7px] py-3 px-4 pr-8 z-10"></i>
+                      <p className='relative -ms-2.5 inline-block pt-[8.4px] pb-[7.4px] px-7 bg-white rounded-[7px] text-black'>
                         {paymentStatus === 'pending' ? 'Scan Me' : 
                          paymentStatus === 'confirmed' ? 'Payment Confirmed!' : 
                          'Scan Me'}
