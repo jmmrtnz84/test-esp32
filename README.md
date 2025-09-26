@@ -30,10 +30,11 @@
 - Decoupled architecture supporting both standalone and integrated operation modes
 
 ## 📦 Prerequisites
-- Python installed
+- Python with pip
 - Node.js and npm
 - Raspberry Pi
 - ESP32 development board
+- Arduino IDE
 
 ## 👥 Team
 
