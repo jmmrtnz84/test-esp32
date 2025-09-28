@@ -37,6 +37,7 @@
 - Raspberry Pi
 - ESP32 development board
 - Arduino IDE
+- Docker
 
 ## 👥 Team
 
