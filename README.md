@@ -9,8 +9,7 @@
 ![C++](https://img.shields.io/badge/C++-00599C?style=for-the-badge&logo=cplusplus&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
 ![MQTT](https://img.shields.io/badge/MQTT-660066?style=for-the-badge&logo=apachekafka&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-Ready-blue?logo=docker&style=for-the-badge)
-
+![Docker](https://img.shields.io/badge/Docker-blue?logo=docker&logoColor=white&style=for-the-badge)
 
 
 ## 📌 Overview
