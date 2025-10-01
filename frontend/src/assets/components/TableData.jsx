@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import StartBall from '../images/StartBall.png'
 import EndBall from '../images/EndBall.png'
 import DoneBall from '../images/DoneBall.png'
+import DoneTable from '../images/DoneTable.png'
+import SessionTable from '../images/SessionTable.png'
 
 function TableContent({tableID, name, time, status, onStartSession, onEndSession}) {
   console.log(tableID)
@@ -42,7 +44,13 @@ function TableContent({tableID, name, time, status, onStartSession, onEndSession
   return (
     <div className="flex items-center gap-4">
       <div className='relative w-110 sm:w-125 2xl:w-150 group' id={`${tableID}`}>
-        <img src={Table} className='object-cover w-full h-full'/>
+        <img 
+          src={status === 'Vacant' ? Table :
+               status === 'In Session' ? SessionTable :
+               status === 'Done' ? DoneTable : Table
+          } 
+          className='object-cover w-full h-full'
+        />
         <div className='absolute inset-0 flex flex-col items-center justify-center gap-3 sm:gap-5 opacity-100 group-hover:opacity-0 transition-opacity duration-300'>
           <p className='text-white text-[1.1em] font-[sans-serif] font-bold'>{name}</p>
           <h1 className='text-3xl sm:text-[2.5em] text-white font-bold'>{time}</h1>
