@@ -7,7 +7,7 @@ const char* ssid = "Internet 2";
 const char* password = "p@$$w0rD";
 
 // MQTT Broker settings
-const char* mqtt_server = "192.168.1.92";  // Raspberry Pi IP
+const char* mqtt_server = "192.168.1.34";  // Raspberry Pi IP
 const int mqtt_port = 1883;
 
 // Table configuration
@@ -34,6 +34,9 @@ TM1637Display display(CLK_PIN, DIO_PIN);
 const int input1 = 26;
 const int input2 = 27;
 const int enableA = 25;
+
+// Buzzer Pins
+const int relayPin = 5;
 
 int motorSpeed = 200;
 
@@ -67,6 +70,7 @@ void setup() {
   pinMode(input1, OUTPUT);
   pinMode(input2, OUTPUT);
   pinMode(enableA, OUTPUT);
+  pinMode(relayPin, OUTPUT);
   stopMotor();  // ensure motor is off at startup
   
   // Connect to WiFi
@@ -220,7 +224,7 @@ void loop() {
       display_time(counter);
       publishButtonPress("start");
       openPanel();
-      delay(1100);
+      delay(1400);
       stopMotor();
       Serial.println("NEW SESSION STARTED - Timer initialized");
       Serial.println("Start time: " + String(startMillis));
@@ -246,8 +250,10 @@ void loop() {
       finalTime = counter;  // Store final time
       publishButtonPress("end");
       closePanel();
-      delay(1050);
+      digitalWrite(relayPin, HIGH);
+      delay(1350);
       stopMotor();
+      digitalWrite(relayPin, LOW);
       Serial.println("Session ended - Final time: " + String(finalTime) + " seconds");
       endButtonPressed = false;
     }

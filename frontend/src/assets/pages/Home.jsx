@@ -140,7 +140,7 @@ function Home () {
                 <p className='text-right'>{displayTimeToday}</p>
               </div>
 
-              <div className={`absolute top-[8px] left-10 flex items-center justify-center gap-x-5 font-[sans-serif] transition-opacity duration-250
+              <div className={`absolute top-[8px] left-[8px] flex items-center justify-center gap-x-5 font-[sans-serif] transition-opacity duration-250
                 ${showOptions ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}>
                 <i 
                   className="fa-solid fa-chart-simple text-[#D4AC54] text-[2em] transition-all duration-300 transform hover:scale-115 active:scale-95 cursor-pointer"
