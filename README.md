@@ -9,6 +9,8 @@
 ![C++](https://img.shields.io/badge/C++-00599C?style=for-the-badge&logo=cplusplus&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
 ![MQTT](https://img.shields.io/badge/MQTT-660066?style=for-the-badge&logo=apachekafka&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-blue?logo=docker&logoColor=white&style=for-the-badge)
+
 
 ## 📌 Overview
 
@@ -30,10 +32,12 @@
 - Decoupled architecture supporting both standalone and integrated operation modes
 
 ## 📦 Prerequisites
-- Python installed
+- Python with pip
 - Node.js and npm
 - Raspberry Pi
 - ESP32 development board
+- Arduino IDE
+- Docker
 
 ## 👥 Team
 
