@@ -143,6 +143,38 @@ class SessionService:
         
         print(f"DEBUG: Returning session details: {response_data}")
         return response_data
+    
+    @staticmethod
+    def get_active_session_price(table_id):
+        """Get real-time price calculation for an ACTIVE session"""
+        print(f"DEBUG: get_active_session_price called for table {table_id}")
+        
+        if table_id not in active_sessions:
+            raise ValueError('No active session for this table')
+        
+        session_data = active_sessions[table_id]
+        
+        # Only calculate for active sessions
+        if session_data.get('status') != 'active' and session_data.get('status') != 'ended':
+            raise ValueError('Session is not active')
+        
+        # Calculate real-time duration and price
+        elapsed_info = calculate_elapsed_time(session_data['start_time'])
+        duration_minutes = elapsed_info['duration_minutes']
+        billing_duration_minutes = max(duration_minutes, 1)  # Minimum 1 minute billing
+        current_price = calculate_price(billing_duration_minutes)
+        
+        response_data = {
+            'table_id': table_id,
+            'start_time': session_data['start_time'].isoformat(),
+            'duration_minutes': billing_duration_minutes,
+            'total_amount': current_price,
+            'session_time': elapsed_info['formatted_time'],
+            'status': 'active'
+        }
+        
+        print(f"DEBUG: Returning active session price: {response_data}")
+        return response_data
 
     @staticmethod
     def cleanup_session(table_id):

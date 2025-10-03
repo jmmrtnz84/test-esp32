@@ -50,3 +50,22 @@
 .min-hand {
   animation: rotateMinute 3s linear infinite;
 }
+
+@keyframes borderDraw {
+  0% {
+    clip-path: inset(0 100% 100% 0);
+  }
+  25% {
+    clip-path: inset(0 0 100% 0);
+  }
+  50% {
+    clip-path: inset(0 0 0 100%);
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.border-draw {
+  animation: borderDraw 1s ease forwards;
+}

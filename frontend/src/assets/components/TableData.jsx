@@ -1,5 +1,7 @@
 import Table from '../images/DashboardTable.png'
+import { API_BASE_URL } from '../utils/config';
 import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
 import StartBall from '../images/StartBall.png'
 import EndBall from '../images/EndBall.png'
 import DoneBall from '../images/DoneBall.png'
@@ -9,6 +11,44 @@ import SessionTable from '../images/SessionTable.png'
 function TableContent({tableID, name, time, status, onStartSession, onEndSession}) {
   console.log(tableID)
   const navigation = useNavigate();
+  const [priceData, setPriceData] = useState(null);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    // Only fetch price if session is active and done
+    if (status === 'Vacant') {
+      setPriceData(null);
+      setError(null);
+      return;
+    }
+
+    const fetchPrice = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/session/${tableID}/active-price`);
+        console.log(`[Table ${tableID}] Response status:`, response.status);
+        if (!response.ok) {
+          throw new Error('Failed to fetch price');
+        }
+        const data = await response.json();
+        setPriceData(data);
+        setError(null);
+      } catch (err) {
+        console.error('Error fetching price:', err);
+        setError(err.message);
+      }
+    };
+
+    fetchPrice();
+
+    const interval = setInterval(fetchPrice, 5000);
+
+    // Cleanup on unmount
+    return () => clearInterval(interval);
+  }, [tableID, status]);
+
+  const displayPrice = priceData?.total_amount?.toFixed(2);
+
+  console.log(`Table ${tableID} - Status: ${status} - Price Data:`, priceData);
 
   const salesPageNavigation = () => {
     navigation(`/sales/${tableID}`)
@@ -52,7 +92,27 @@ function TableContent({tableID, name, time, status, onStartSession, onEndSession
           className='object-cover w-full h-full'
         />
         <div className='absolute inset-0 flex flex-col items-center justify-center gap-3 sm:gap-5 opacity-100 group-hover:opacity-0 transition-opacity duration-300'>
-          <p className='text-white text-[1.1em] font-[sans-serif] font-bold'>{name}</p>
+
+          <div className='flex gap-x-2 font-[sans-serif] text-white text-[1.1em]'>
+            <p className='font-bold'>
+              {name}
+            </p>
+
+            <div className={`relative ${(status === 'In Session' || status === 'Done') ? "border-draw px-3" : ''}`}>
+            
+              <span>
+                {(status === 'In Session' || status === 'Done') && displayPrice ? `₱ ${displayPrice}` : ""}
+              </span>
+            
+              {(status === 'In Session' || status === 'Done') && (
+                <span className={`absolute inset-0 border-2 rounded-lg border-draw ${
+                                  status === 'In Session' ? 'border-[#F44336]' :
+                                  status === 'Done' ? 'border-[#4CAF50]' : ''
+                }`}></span>
+              )}
+            </div>
+          </div>
+
           <h1 className='text-3xl sm:text-[2.5em] text-white font-bold'>{time}</h1>
           <p className={`text-[1em] sm:text-[1.1em] font-bold font-[sans-serif] ${
             status === 'Done' ? 'text-[#4CAF50]' : 

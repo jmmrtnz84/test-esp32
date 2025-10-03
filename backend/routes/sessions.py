@@ -89,3 +89,16 @@ def get_session_details(table_id):
     except Exception as e:
         print(f"ERROR in get_session_details: {e}")
         return jsonify({'error': str(e)}), 500
+
+@sessions_bp.route('/api/session/<int:table_id>/active-price', methods=['GET'])
+def get_active_session_price(table_id):
+    """Get real-time price for an active session"""
+    try:
+        price_info = SessionService.get_active_session_price(table_id)
+        return jsonify(price_info)
+    except ValueError as e:
+        print(f"ERROR in get_active_session_price: {e}")
+        return jsonify({'error': str(e)}), 404
+    except Exception as e:
+        print(f"ERROR in get_active_session_price: {e}")
+        return jsonify({'error': str(e)}), 500
