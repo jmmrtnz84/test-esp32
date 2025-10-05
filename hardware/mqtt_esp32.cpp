@@ -14,7 +14,7 @@ const int mqtt_port = 1883;
 const int TABLE_ID = 1;
 const char* mqtt_client_id = "ESP32_Table_1";  // Unique ID for ESP32
 
-// MQTT topic (matches what your mqtt_service.py expects)
+// MQTT topic
 String mqtt_topic = "billiards/table/" + String(TABLE_ID) + "/button";
 String status_topic = "billiards/table/" + String(TABLE_ID) + "/status";
 
@@ -136,7 +136,48 @@ void on_message(char* topic, byte* payload, unsigned int length) {
   
   // Handle status updates from backend
   if (String(topic) == status_topic) {
-    if (message == "payment_completed") {
+    if (message == "start_timer") {
+      Serial.println("Starting timer");
+      
+      if (sessionState == VACANT) {
+        counting = true;
+        sessionState = ACTIVE;
+        startMillis = millis();
+        counter = 0;
+        display_time(counter);
+        
+        // Open panel
+        openPanel();
+        delay(1400);
+        stopMotor();
+        
+        Serial.println("Timer started");
+        Serial.println("Start time: " + String(startMillis));
+      } else {
+        Serial.println("Cannot start - table not vacant");
+      }
+    }
+    else if (message == "end_timer") {
+      Serial.println("Stopping timer");
+      
+      if (sessionState == ACTIVE && counting) {
+        counting = false;
+        sessionState = DONE;
+        finalTime = counter;  // Store final time
+        
+        // Close panel and trigger buzzer
+        closePanel();
+        digitalWrite(relayPin, HIGH);
+        delay(1350);
+        stopMotor();
+        digitalWrite(relayPin, LOW);
+        
+        Serial.println("Timer stopped - Final time: " + String(finalTime) + " seconds");
+      } else {
+        Serial.println("Timer already stopped or not active");
+      }
+    }
+    else if (message == "payment_completed") {
       // Payment is done, reset to vacant state
       Serial.println("PAYMENT COMPLETED - Resetting table state");
       
@@ -170,7 +211,7 @@ void display_time(unsigned long seconds) {
     int minutes = seconds / 60;
     int secs = seconds % 60;
     int display_value = minutes * 100 + secs;
-    display.showNumberDecEx(display_value, 0b01000000, true); // colon ON
+    display.showNumberDecEx(display_value, 0b01000000, true);
   } else {
     // HH:MM mode
     int hours = seconds / 3600;
@@ -181,7 +222,7 @@ void display_time(unsigned long seconds) {
       minutes = 59;
     }
     int display_value = hours * 100 + minutes;
-    display.showNumberDecEx(display_value, 0b01000000, true); // colon ON
+    display.showNumberDecEx(display_value, 0b01000000, true);
   }
 }
 
