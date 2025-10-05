@@ -6,6 +6,15 @@ from services.database_service import save_session_to_db
 # In-memory storage for active sessions
 active_sessions = {}
 
+# MQTT client reference
+mqtt_client = None
+
+def set_mqtt_client(client):
+    """Set the MQTT client reference for publishing messages"""
+    global mqtt_client
+    mqtt_client = client
+    print("DEBUG: MQTT client reference set in SessionService")
+
 class SessionService:
     @staticmethod
     def get_all_tables_status():
@@ -61,6 +70,18 @@ class SessionService:
         
         print(f"DEBUG: Session started for table {table_id}. Active sessions: {list(active_sessions.keys())}")
         
+        # Send MQTT message to ESP32 to start the timer
+        if mqtt_client:
+            try:
+                status_topic = f"billiards/table/{table_id}/status"
+                message = "start_timer"
+                mqtt_client.publish(status_topic, message)
+                print(f"DEBUG: Sent MQTT message '{message}' to {status_topic}")
+            except Exception as e:
+                print(f"ERROR: Failed to send MQTT message: {e}")
+        else:
+            print("WARNING: MQTT client not available, cannot send start signal to ESP32")
+        
         return {
             'table_id': table_id,
             'start_time': start_time.isoformat()
@@ -108,6 +129,18 @@ class SessionService:
         print(f"DEBUG: Total amount: {total_amount}")
         print(f"DEBUG: Session time string: {session_time_string}")
         print(f"DEBUG: Updated session data: {active_sessions[table_id]}")
+        
+        # Send MQTT message to ESP32 to end the timer
+        if mqtt_client:
+            try:
+                status_topic = f"billiards/table/{table_id}/status"
+                message = "end_timer"
+                mqtt_client.publish(status_topic, message)
+                print(f"DEBUG: Sent MQTT message '{message}' to {status_topic}")
+            except Exception as e:
+                print(f"ERROR: Failed to send MQTT message: {e}")
+        else:
+            print("WARNING: MQTT client not available, cannot send stop signal to ESP32")
         
         return {
             'table_id': table_id,

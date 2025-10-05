@@ -1,7 +1,7 @@
 import paho.mqtt.client as mqtt
 import json
 import threading
-from services.session_service import SessionService
+from services.session_service import SessionService, set_mqtt_client
 
 class MQTTService:
     def __init__(self, broker_host='localhost', broker_port=1883):
@@ -22,6 +22,9 @@ class MQTTService:
             # Subscribe to all table topics
             client.subscribe("billiards/table/+/button")
             print("MQTT: Subscribed to billiards/table/+/button")
+            
+            # Pass the MQTT client to SessionService so it can publish messages
+            set_mqtt_client(client)
         else:
             print(f"MQTT: Failed to connect, return code {rc}")
             
