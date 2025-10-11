@@ -14,6 +14,7 @@ function TableContent({tableID, name, time, status, onStartSession, onEndSession
   const [priceData, setPriceData] = useState(null);
   const [error, setError] = useState(null);
   const [endModal, setEndModal] = useState(false);
+  const [startModal, setStartModal] = useState(false);
 
   useEffect(() => {
     // Only fetch price if session is active and done
@@ -74,13 +75,13 @@ function TableContent({tableID, name, time, status, onStartSession, onEndSession
   }
 
   const handleImageClick = () => {
-  if (status === 'Vacant') {
-    handleStartSession();
-  } 
-  else if (status === 'In Session') {
-    setEndModal(true);
-  }
-};
+    if (status === 'Vacant') {
+      setStartModal(true);
+    } 
+    else if (status === 'In Session') {
+      setEndModal(true);
+    }
+  };
 
   return (
     <div className="flex items-center gap-4">
@@ -146,6 +147,35 @@ function TableContent({tableID, name, time, status, onStartSession, onEndSession
         </div>
       </div>
 
+      {/* Start Session Modal */}
+      {startModal && (
+          <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center"
+          onClick={() => setStartModal(false)}
+          >
+            <div className="bg-[#13394A] px-10 py-12 rounded-3xl shadow-lg max-w-md text-center font-[sans-serif] border-4 border-[#D4AC54]"
+            onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex justify-end">
+                <i onClick={() => setStartModal(false)} className="fa-solid fa-xmark 2xl:text-4xl text-3xl mb-3 text-[#E0A02F] hover:scale-120 transition-transform duration-300 cursor-pointer"></i>
+              </div>
+
+              <i className="fa-solid fa-triangle-exclamation text-[#D4AC54] text-[5em] mb-3"></i>
+              <h1 className='mb-5 text-white uppercase font-bold'>Confirm Action</h1>
+              <p className="mb-8 text-white">Are you sure you want to start a session for <span className='font-bold text-[#D4AC54] uppercase'>{name}</span>?</p>
+              <div className="flex justify-center gap-3 mb-7">
+                <button
+                  onClick={() => { setStartModal(false); handleStartSession(); }}
+                  className="bg-[#4CAF50] font-bold text-white px-9 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
+                >
+                  Start
+                </button>
+              </div>
+              <p className='text-[0.8em] italic text-white'><span className='text-[#D4AC54] font-bold'>Note:</span> Session will be active once confirmed.</p>
+            </div>
+          </div>
+        )}
+
+      {/* End Session Modal */}
       {endModal && (
           <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center"
           onClick={() => setEndModal(false)}
