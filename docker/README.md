@@ -1,4 +1,4 @@
-# Sargo v1.3.0-beta - Production Deployment
+# Sargo v1.4.0-beta - Production Deployment
 
 ## Prerequisites
 - Docker & Docker Compose installed
