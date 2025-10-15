@@ -1,11 +1,32 @@
 from datetime import datetime
 import uuid
 from services.session_service import SessionService
-from services.database_service import save_session_to_db
+from services.database_service import (
+    save_session_to_db, 
+    save_pending_payment, 
+    load_pending_payments, 
+    remove_pending_payment
+)
 from utils.formatters import format_duration
 
 # In-memory storage for payments
 payment_data = {}
+
+def restore_payments_from_db():
+    """Restore pending payments from database on startup"""
+    global payment_data
+    
+    try:
+        loaded_payments = load_pending_payments()
+        payment_data = loaded_payments
+        
+        if payment_data:
+            print(f"Restored {len(payment_data)} pending payment(s)")
+        else:
+            print("No pending payments to restore")
+            
+    except Exception as e:
+        print(f"ERROR: Failed to restore payments from database: {e}")
 
 class PaymentService:
     @staticmethod
@@ -45,6 +66,9 @@ class PaymentService:
                 'session_time': session_data.get('session_time', format_duration(session_data['duration_minutes']))
             }
             
+            # Persist to database
+            save_pending_payment(payment_id, payment_data[payment_id])
+            
             return {
                 'payment_id': payment_id,
                 'amount': session_data['total_amount'],
@@ -66,6 +90,9 @@ class PaymentService:
             'duration': session_data['duration_minutes'],
             'session_time': session_data.get('session_time', format_duration(session_data['duration_minutes']))
         }
+        
+        # Persist to database
+        save_pending_payment(payment_id, payment_data[payment_id])
         
         print(f"DEBUG: Payment created - ID: {payment_id}, Amount: {session_data['total_amount']}, Duration: {session_data['duration_minutes']} mins")
         
@@ -93,6 +120,9 @@ class PaymentService:
         payment['status'] = 'confirmed' if action == 'confirm' else 'cancelled'
         payment['confirmed_at'] = datetime.now()
         
+        # Persist the update
+        save_pending_payment(payment_id, payment)
+        
         # When payment is confirmed via GCash or Maya, mark it in the session
         if action == 'confirm' and payment['payment_method'] in ['gcash', 'maya']:
             table_id = payment['table_id']
@@ -118,6 +148,10 @@ class PaymentService:
         if payment['payment_method'] == 'cash' and payment['status'] == 'pending':
             payment['status'] = 'confirmed'
             payment['confirmed_at'] = datetime.now()
+            
+            # Persist the confirmation
+            save_pending_payment(payment_id, payment)
+            
             print(f"DEBUG: Auto-confirmed cash payment {payment_id}")
         
         if payment['status'] != 'confirmed':
@@ -137,7 +171,10 @@ class PaymentService:
             mqtt_service.client.publish(status_topic, "payment_completed")
             print(f"DEBUG: Sent payment_completed to {status_topic}")
         
-        # Clean up
+        # Clean up from persistence
+        remove_pending_payment(payment_id)
+        
+        # Clean up from memory
         SessionService.cleanup_session(table_id)
         del payment_data[payment_id]
         
@@ -149,5 +186,9 @@ class PaymentService:
     def cleanup_payment(payment_id):
         """Remove payment from payment_data"""
         if payment_id in payment_data:
+            # Remove from database persistence
+            remove_pending_payment(payment_id)
+            
+            # Remove from memory
             del payment_data[payment_id]
             print(f"DEBUG: Cleaned up payment {payment_id}")

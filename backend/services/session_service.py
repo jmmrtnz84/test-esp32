@@ -1,7 +1,12 @@
 from datetime import datetime
 from utils.pricing import calculate_price
 from utils.formatters import format_session_time, calculate_elapsed_time
-from services.database_service import save_session_to_db
+from services.database_service import (
+    save_session_to_db, 
+    save_active_session, 
+    load_active_sessions, 
+    remove_active_session
+)
 
 # In-memory storage for active sessions
 active_sessions = {}
@@ -14,6 +19,38 @@ def set_mqtt_client(client):
     global mqtt_client
     mqtt_client = client
     print("DEBUG: MQTT client reference set in SessionService")
+
+def restore_sessions_from_db():
+    """Restore active sessions from database on startup"""
+    global active_sessions
+    
+    try:
+        loaded_sessions = load_active_sessions()
+        active_sessions = loaded_sessions
+        
+        if active_sessions:
+            print(f"DEBUG: Restored {len(active_sessions)} active session(s)")
+            
+            # Send MQTT recovery signals to ESP32 devices
+            if mqtt_client:
+                for table_id, session_data in active_sessions.items():
+                    status_topic = f"billiards/table/{table_id}/status"
+                    
+                    if session_data.get('status') == 'active':
+                        # Resume active timer
+                        mqtt_client.publish(status_topic, "resume_timer")
+                        print(f"DEBUG: Sent resume_timer to table {table_id}")
+                    elif session_data.get('status') == 'ended':
+                        # Session was ended, waiting for payment
+                        mqtt_client.publish(status_topic, "payment_pending")
+                        print(f"DEBUG: Sent payment_pending to table {table_id}")
+            else:
+                print("WARNING: MQTT client not available for recovery signals")
+        else:
+            print("DEBUG: No active sessions to restore")
+            
+    except Exception as e:
+        print(f"ERROR: Failed to restore sessions from database: {e}")
 
 class SessionService:
     @staticmethod
@@ -68,6 +105,9 @@ class SessionService:
             'status': 'active'
         }
         
+        # Persist to database
+        save_active_session(table_id, active_sessions[table_id])
+        
         print(f"DEBUG: Session started for table {table_id}. Active sessions: {list(active_sessions.keys())}")
         
         # Send MQTT message to ESP32 to start the timer
@@ -120,6 +160,9 @@ class SessionService:
             'status': 'ended',
             'session_time': session_time_string  # Store actual formatted time
         })
+        
+        # Persist updated session to database
+        save_active_session(table_id, active_sessions[table_id])
         
         print(f"DEBUG: Session ended for table {table_id}.")
         print(f"DEBUG: Start time: {start_time}")
@@ -213,6 +256,10 @@ class SessionService:
     def cleanup_session(table_id):
         """Remove session from active sessions after completion"""
         if table_id in active_sessions:
+            # Remove from database persistence
+            remove_active_session(table_id)
+            
+            # Remove from memory
             del active_sessions[table_id]
             print(f"DEBUG: Cleaned up session for table {table_id}")
 
@@ -221,6 +268,10 @@ class SessionService:
         """Confirm payment method for a session"""
         if table_id in active_sessions:
             active_sessions[table_id]['confirmed_payment_method'] = payment_method
+            
+            # Persist the update
+            save_active_session(table_id, active_sessions[table_id])
+            
             print(f"DEBUG: Payment method {payment_method} confirmed for table {table_id}")
 
     @staticmethod
