@@ -1,8 +1,15 @@
+# Ignore build artifacts
+build/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+
 try.txt
 sample/
 docker/resources.txt
 docker/start.bat
-
 
 # Environment files (contain secrets)
 .env
@@ -11,7 +18,8 @@ docker/start.bat
 
 # Build releases (must be separate from the branches)
 sargo_*.zip
-sargo_*/
+docker/sargo_*/
 secrets/
-# Docker secrets
-secrets/
+
+# Network
+network/build/

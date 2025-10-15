@@ -27,7 +27,7 @@
 
 1. **Make sure to be connected to:**
    - **SSID:** `SARGO`
-   - **Password:** `Sargo_csp2_connect`
+   - **Password:** `<refer to the assigned password>`
 
 2. **If using a Windows PC, set the 'SARGO' network as a Private Network.**
 
