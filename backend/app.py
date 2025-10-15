@@ -13,8 +13,11 @@ from routes.sales import sales_bp
 from db_helpers import init_db
 from services.mqtt_service import init_mqtt_service
 
-load_dotenv()
+from services.session_service import restore_sessions_from_db
+from services.payment_service import restore_payments_from_db
 
+load_dotenv()
+ 
 # Initialize DB on app start
 init_db()
 
@@ -36,6 +39,9 @@ mqtt_service = init_mqtt_service(
     broker_host=os.environ.get("MQTT_BROKER_HOST", "192.168.1.92"),
     broker_port=int(os.environ.get("MQTT_BROKER_PORT", 1883))
 )
+
+restore_sessions_from_db()
+restore_payments_from_db()
 
 if __name__ == '__main__':
     app.run(debug=True, host='0.0.0.0', port=5000)
