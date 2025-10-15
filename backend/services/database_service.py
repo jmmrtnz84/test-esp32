@@ -34,6 +34,38 @@ def init_sessions_db():
     if 'exported' not in columns:
         cursor.execute("ALTER TABLE sessions ADD COLUMN exported BOOLEAN DEFAULT 0")
     
+    # Create table for active sessions persistence
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS active_sessions (
+        table_id INTEGER PRIMARY KEY,
+        start_time DATETIME NOT NULL,
+        status TEXT DEFAULT 'active',
+        end_time DATETIME,
+        duration_minutes INTEGER,
+        actual_duration_seconds INTEGER,
+        total_amount DECIMAL(10,2),
+        session_time TEXT,
+        confirmed_payment_method TEXT,
+        last_updated DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+    """)
+    
+    # Create table for pending payments persistence
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS pending_payments (
+        payment_id TEXT PRIMARY KEY,
+        table_id INTEGER NOT NULL,
+        amount DECIMAL(10,2) NOT NULL,
+        payment_method TEXT NOT NULL,
+        status TEXT DEFAULT 'pending',
+        duration INTEGER,
+        session_time TEXT,
+        created_at DATETIME NOT NULL,
+        confirmed_at DATETIME,
+        last_updated DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+    """)
+    
     # Create summary tables for daily, weekly, monthly aggregates
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS daily_summaries (
@@ -105,6 +137,164 @@ def save_session_to_db(session_data, payment_data):
     conn.close()
     
     print(f"DEBUG: Session saved to database for table {session_data['table_id']}")
+
+# Functions for active session persistence
+def save_active_session(table_id, session_data):
+    """Persist active session to database"""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    
+    try:
+        cursor.execute("""
+            INSERT OR REPLACE INTO active_sessions 
+            (table_id, start_time, status, end_time, duration_minutes, 
+             actual_duration_seconds, total_amount, session_time, 
+             confirmed_payment_method, last_updated)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (
+            table_id,
+            session_data['start_time'].isoformat() if isinstance(session_data['start_time'], datetime) else session_data['start_time'],
+            session_data.get('status', 'active'),
+            session_data.get('end_time').isoformat() if session_data.get('end_time') and isinstance(session_data.get('end_time'), datetime) else session_data.get('end_time'),
+            session_data.get('duration_minutes'),
+            session_data.get('actual_duration_seconds'),
+            session_data.get('total_amount'),
+            session_data.get('session_time'),
+            session_data.get('confirmed_payment_method'),
+            datetime.now().isoformat()
+        ))
+        
+        conn.commit()
+        print(f"DEBUG: Active session persisted for table {table_id}")
+    except Exception as e:
+        print(f"ERROR: Failed to persist active session: {e}")
+        conn.rollback()
+    finally:
+        conn.close()
+
+def load_active_sessions():
+    """Load all active sessions from database on startup"""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    
+    cursor.execute("""
+        SELECT table_id, start_time, status, end_time, duration_minutes,
+               actual_duration_seconds, total_amount, session_time, 
+               confirmed_payment_method
+        FROM active_sessions
+    """)
+    
+    sessions = {}
+    for row in cursor.fetchall():
+        table_id = row[0]
+        sessions[table_id] = {
+            'start_time': datetime.fromisoformat(row[1]),
+            'status': row[2],
+            'end_time': datetime.fromisoformat(row[3]) if row[3] else None,
+            'duration_minutes': row[4],
+            'actual_duration_seconds': row[5],
+            'total_amount': row[6],
+            'session_time': row[7],
+            'confirmed_payment_method': row[8],
+            'table_id': table_id
+        }
+    
+    conn.close()
+    
+    if sessions:
+        print(f"DEBUG: Loaded {len(sessions)} active session(s) from database: {list(sessions.keys())}")
+    
+    return sessions
+
+def remove_active_session(table_id):
+    """Remove active session from persistence after completion"""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    
+    cursor.execute("DELETE FROM active_sessions WHERE table_id = ?", (table_id,))
+    
+    conn.commit()
+    conn.close()
+    
+    print(f"DEBUG: Removed persisted active session for table {table_id}")
+
+# Functions for pending payment persistence
+def save_pending_payment(payment_id, payment_data): 
+    """Persist pending payment to database"""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    
+    try:
+        cursor.execute("""
+            INSERT OR REPLACE INTO pending_payments 
+            (payment_id, table_id, amount, payment_method, status, 
+             duration, session_time, created_at, confirmed_at, last_updated)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (
+            payment_id,
+            payment_data['table_id'],
+            payment_data['amount'],
+            payment_data['payment_method'],
+            payment_data.get('status', 'pending'),
+            payment_data.get('duration'),
+            payment_data.get('session_time'),
+            payment_data['created_at'].isoformat() if isinstance(payment_data['created_at'], datetime) else payment_data['created_at'],
+            payment_data.get('confirmed_at').isoformat() if payment_data.get('confirmed_at') and isinstance(payment_data.get('confirmed_at'), datetime) else payment_data.get('confirmed_at'),
+            datetime.now().isoformat()
+        ))
+        
+        conn.commit()
+        print(f"DEBUG: Pending payment persisted: {payment_id}")
+    except Exception as e:
+        print(f"ERROR: Failed to persist pending payment: {e}")
+        conn.rollback()
+    finally:
+        conn.close()
+
+def load_pending_payments():
+    """Load all pending payments from database on startup"""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    
+    cursor.execute("""
+        SELECT payment_id, table_id, amount, payment_method, status,
+               duration, session_time, created_at, confirmed_at
+        FROM pending_payments
+    """)
+    
+    payments = {}
+    for row in cursor.fetchall():
+        payment_id = row[0]
+        payments[payment_id] = {
+            'id': payment_id,
+            'table_id': row[1],
+            'amount': row[2],
+            'payment_method': row[3],
+            'status': row[4],
+            'duration': row[5],
+            'session_time': row[6],
+            'created_at': datetime.fromisoformat(row[7]),
+            'confirmed_at': datetime.fromisoformat(row[8]) if row[8] else None
+        }
+    
+    conn.close()
+    
+    if payments:
+        print(f"DEBUG: Loaded {len(payments)} pending payment(s) from database")
+    
+    return payments
+
+def remove_pending_payment(payment_id):
+    """Remove pending payment from persistence after completion"""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    
+    cursor.execute("DELETE FROM pending_payments WHERE payment_id = ?", (payment_id,))
+    
+    conn.commit()
+    conn.close()
+    
+    print(f"DEBUG: Removed persisted pending payment: {payment_id}")
 
 def get_sessions_by_table(table_id, exported_only=False):
     """Get sessions for a specific table"""
