@@ -18,8 +18,3 @@ docker/start.bat
 
 # Build releases (must be separate from the branches)
 sargo_*.zip
-docker/sargo_*/
-secrets/
-
-# Network
-network/build/
