@@ -181,13 +181,17 @@ void on_message(char* topic, byte* payload, unsigned int length) {
       // Payment is done, reset to vacant state
       Serial.println("PAYMENT COMPLETED - Resetting table state");
       
-      sessionState = VACANT;
-      finalTime = 0;
-      counter = 0;
-      counting = false;
-      display.showNumberDecEx(0, 0b01000000, true);  // Reset display to 00:00
-      
-      Serial.println("State: VACANT, ready for new session");
+      if (sessionState == DONE) {  // Only reset if session was done
+        sessionState = VACANT;
+        finalTime = 0;
+        counter = 0;
+        counting = false;
+        display.showNumberDecEx(0, 0b01000000, true);  // Reset display to 00:00
+        
+        Serial.println("State: VACANT, ready for new session");
+      } else {
+        Serial.println("WARNING: Received payment_completed but session not in DONE state");
+      }
     }
   }
 }
