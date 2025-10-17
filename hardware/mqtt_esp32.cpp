@@ -1,7 +1,6 @@
 #include <TM1637Display.h>
 #include <WiFi.h>
 #include <PubSubClient.h>
-#include <ArduinoJson.h>
 
 // WiFi credentials
 const char* ssid = "Internet 2";
@@ -137,106 +136,58 @@ void on_message(char* topic, byte* payload, unsigned int length) {
   
   // Handle status updates from backend
   if (String(topic) == status_topic) {
-    // Parse as JSON first (for recovery messages)
-    StaticJsonDocument<256> doc;
-    DeserializationError error = deserializeJson(doc, message);
-    
-    if (!error) {
-      // JSON message
-      String action = doc["action"].as<String>();
+    if (message == "start_timer") {
+      Serial.println("Starting timer");
       
-      if (action == "resume_timer") {
-        // RECOVERY: Resume timer after power failure
-        unsigned long elapsed_seconds = doc["elapsed_seconds"];
+      if (sessionState == VACANT) {
+        counting = true;
+        sessionState = ACTIVE;
+        startMillis = millis();
+        counter = 0;
+        display_time(counter);
         
-        Serial.println("RECOVERY: Resuming timer from " + String(elapsed_seconds) + " seconds");
+        // Open panel
+        openPanel();
+        delay(1400);
+        stopMotor();
         
-        if (sessionState == VACANT || sessionState == ACTIVE) {
-          sessionState = ACTIVE;
-          counting = true;
-          
-          // Calculate new startMillis to account for elapsed time
-          startMillis = millis() - (elapsed_seconds * 1000);
-          counter = elapsed_seconds;
-          
-          display_time(counter);
-          
-          Serial.println("Timer resumed - State: ACTIVE");
-          Serial.println("Adjusted start time to: " + String(startMillis));
-        }
-      }
-      else if (action == "payment_pending") {
-        // RECOVERY: Session ended, waiting for payment
-        unsigned long final_time = doc["final_time"];
-        
-        Serial.println("RECOVERY: Session ended, waiting for payment");
-        Serial.println("Final time: " + String(final_time) + " seconds");
-        
-        sessionState = DONE;
-        counting = false;
-        finalTime = final_time;
-        counter = final_time;
-        
-        display_time(finalTime);
-        
-        Serial.println("State: DONE, displaying final time");
+        Serial.println("Timer started");
+        Serial.println("Start time: " + String(startMillis));
+      } else {
+        Serial.println("Cannot start - table not vacant");
       }
     }
-    else {
-      // Plain text message (legacy format)
-      if (message == "start_timer") {
-        Serial.println("Starting timer");
-        
-        if (sessionState == VACANT) {
-          counting = true;
-          sessionState = ACTIVE;
-          startMillis = millis();
-          counter = 0;
-          display_time(counter);
-          
-          // Open panel
-          openPanel();
-          delay(1400);
-          stopMotor();
-          
-          Serial.println("Timer started");
-          Serial.println("Start time: " + String(startMillis));
-        } else {
-          Serial.println("Cannot start - table not vacant");
-        }
-      }
-      else if (message == "end_timer") {
-        Serial.println("Stopping timer");
-        
-        if (sessionState == ACTIVE && counting) {
-          counting = false;
-          sessionState = DONE;
-          finalTime = counter;  // Store final time
-          
-          // Close panel and trigger buzzer
-          closePanel();
-          digitalWrite(relayPin, HIGH);
-          delay(1350);
-          stopMotor();
-          digitalWrite(relayPin, LOW);
-          
-          Serial.println("Timer stopped - Final time: " + String(finalTime) + " seconds");
-        } else {
-          Serial.println("Timer already stopped or not active");
-        }
-      }
-      else if (message == "payment_completed") {
-        // Payment is done, reset to vacant state
-        Serial.println("PAYMENT COMPLETED - Resetting table state");
-        
-        sessionState = VACANT;
-        finalTime = 0;
-        counter = 0;
+    else if (message == "end_timer") {
+      Serial.println("Stopping timer");
+      
+      if (sessionState == ACTIVE && counting) {
         counting = false;
-        display.showNumberDecEx(0, 0b01000000, true);  // Reset display to 00:00
+        sessionState = DONE;
+        finalTime = counter;  // Store final time
         
-        Serial.println("State: VACANT, ready for new session");
+        // Close panel and trigger buzzer
+        closePanel();
+        digitalWrite(relayPin, HIGH);
+        delay(1350);
+        stopMotor();
+        digitalWrite(relayPin, LOW);
+        
+        Serial.println("Timer stopped - Final time: " + String(finalTime) + " seconds");
+      } else {
+        Serial.println("Timer already stopped or not active");
       }
+    }
+    else if (message == "payment_completed") {
+      // Payment is done, reset to vacant state
+      Serial.println("PAYMENT COMPLETED - Resetting table state");
+      
+      sessionState = VACANT;
+      finalTime = 0;
+      counter = 0;
+      counting = false;
+      display.showNumberDecEx(0, 0b01000000, true);  // Reset display to 00:00
+      
+      Serial.println("State: VACANT, ready for new session");
     }
   }
 }

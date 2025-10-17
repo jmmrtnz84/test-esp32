@@ -29,10 +29,25 @@ def restore_sessions_from_db():
         active_sessions = loaded_sessions
         
         if active_sessions:
-            print(f"RECOVERY: Restored {len(active_sessions)} active session(s)")
-            # Note: MQTT recovery signals are sent separately by mqtt_service
+            print(f"DEBUG: Restored {len(active_sessions)} active session(s)")
+            
+            # Send MQTT recovery signals to ESP32 devices
+            if mqtt_client:
+                for table_id, session_data in active_sessions.items():
+                    status_topic = f"billiards/table/{table_id}/status"
+                    
+                    if session_data.get('status') == 'active':
+                        # Resume active timer
+                        mqtt_client.publish(status_topic, "resume_timer")
+                        print(f"DEBUG: Sent resume_timer to table {table_id}")
+                    elif session_data.get('status') == 'ended':
+                        # Session was ended, waiting for payment
+                        mqtt_client.publish(status_topic, "payment_pending")
+                        print(f"DEBUG: Sent payment_pending to table {table_id}")
+            else:
+                print("WARNING: MQTT client not available for recovery signals")
         else:
-            print("RECOVERY: No active sessions to restore")
+            print("DEBUG: No active sessions to restore")
             
     except Exception as e:
         print(f"ERROR: Failed to restore sessions from database: {e}")

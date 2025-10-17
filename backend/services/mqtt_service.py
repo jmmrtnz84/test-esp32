@@ -74,43 +74,6 @@ class MQTTService:
                 
         except Exception as e:
             print(f"MQTT: Error processing message: {e}")
-    
-    def send_recovery_signals(self, active_sessions):
-        """Send recovery signals to ESP32 devices after system restart"""
-        if not active_sessions:
-            return
-        
-        print("MQTT: Sending recovery signals to ESP32 devices...")
-        
-        for table_id, session_data in active_sessions.items():
-            status_topic = f"billiards/table/{table_id}/status"
-            
-            if session_data.get('status') == 'active':
-                # Session was active - tell ESP32 to resume timer
-                # Send the elapsed time so ESP32 can resume from correct position
-                from utils.formatters import calculate_elapsed_time
-                elapsed_info = calculate_elapsed_time(session_data['start_time'])
-                elapsed_seconds = elapsed_info['duration_seconds']
-                
-                recovery_message = json.dumps({
-                    'action': 'resume_timer',
-                    'elapsed_seconds': elapsed_seconds
-                })
-                
-                self.client.publish(status_topic, recovery_message)
-                print(f"MQTT RECOVERY: Sent resume_timer to table {table_id} (elapsed: {elapsed_seconds}s)")
-                
-            elif session_data.get('status') == 'ended':
-                # Session ended, waiting for payment
-                final_time = session_data.get('actual_duration_seconds', 0)
-                
-                recovery_message = json.dumps({
-                    'action': 'payment_pending',
-                    'final_time': final_time
-                })
-                
-                self.client.publish(status_topic, recovery_message)
-                print(f"MQTT RECOVERY: Sent payment_pending to table {table_id} (final: {final_time}s)")
             
     def start(self):
         """Start MQTT client in background thread"""
