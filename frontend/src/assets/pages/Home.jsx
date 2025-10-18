@@ -4,6 +4,7 @@ import TableContent from '../components/TableData';
 import LogoutButton from '../components/LogoutButton';
 import { API_BASE_URL } from '../utils/config';
 import TotalSalesSummary from '../components/Summary';
+import LoadingAnimation from '../components/Loading';
 
 function Home () {
   const [tableData, setTableData] = useState([]);
@@ -116,8 +117,9 @@ function Home () {
 
   if (loading) {
     return (
-      <div className="flex justify-center items-center min-h-screen bg-slate-800">
-        <div className="text-white text-xl">Loading...</div>
+      <div className="flex flex-col gap-y-7 justify-center items-center min-h-screen bg-slate-800">
+        <LoadingAnimation/>
+        <h1 className='font-[sans-serif] text-[#F5F5F5] font-bold text-xl'>Loading, please wait.</h1>
       </div>
     );
   }
@@ -178,6 +180,10 @@ function Home () {
           ))}
         </div>
       </section>
+
+      <footer className="flex justify-end">
+        <p className='pr-3 text-white opacity-40 text-[0.9em] font-[sans-serif]'>v1.4.2 - beta</p>
+      </footer>
       
       {showSummary && (
         <TotalSalesSummary 

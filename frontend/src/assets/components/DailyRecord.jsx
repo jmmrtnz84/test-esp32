@@ -4,6 +4,7 @@ import { API_BASE_URL } from '../utils/config';
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable';
 import RJLogo from '../images/RJ-Logo.png'
+import LoadingAnimation from './Loading';
 
 function DailyTable({ tableID }) {
   const [sessionsData, setSessionsData] = useState([]);
@@ -547,7 +548,10 @@ const confirmExportForDate = async (sessionIds) => {
 };
 
   if (loading) {
-    return <div className="text-white text-center">Loading session records...</div>;
+    <div className="flex justify-center flex-col gap-y-7 items-center min-h-screen bg-slate-800">
+      <LoadingAnimation/>
+      <h1 className='font-[sans-serif] text-[#F5F5F5] font-bold text-xl'>Loading daily sales data.</h1>
+    </div>
   }
 
   if (!tableID || tableID === 'undefined') {

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import MayaLogo from '../images/Maya.png'
 import RJLogo from '../images/RJ-Logo.png'
 import { API_BASE_URL } from '../utils/config';
+import LoadingAnimation from './Loading';
 
 // Mock payment method components that look like the real apps
 function GCashPayment({ amount, onConfirm, onCancel, isProcessing }) {
@@ -287,11 +288,9 @@ function MobilePaymentPage() {
   // Loading state
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-800 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-white mx-auto mb-4"></div>
-          <div className="text-white text-xl">Loading payment...</div>
-        </div>
+      <div className="min-h-screen bg-gray-800 flex items-center justify-center flex-col gap-y-7">
+        <LoadingAnimation/>
+        <h1 className='font-[sans-serif] text-[#F5F5F5] font-bold text-xl'>Processing your payment.</h1>
       </div>
     );
   }

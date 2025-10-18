@@ -4,6 +4,7 @@ import { API_BASE_URL } from '../utils/config';
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable';
 import RJLogo from '../images/RJ-Logo.png'
+import LoadingAnimation from './Loading';
 
 function MonthlyTable({ tableID }) {
   const [monthlyData, setMonthlyData] = useState([]);
@@ -156,7 +157,12 @@ function MonthlyTable({ tableID }) {
   };
 
   if (loading) {
-    return <div className="text-white text-center">Loading monthly records...</div>;
+    return (
+      <div className="flex flex-col gap-y-7 justify-center items-center min-h-screen bg-slate-800">
+        <LoadingAnimation/>
+        <h1 className='font-[sans-serif] text-[#F5F5F5] font-bold text-xl'>Loading monthly sales.</h1>
+      </div>
+    )
   }
 
   return (

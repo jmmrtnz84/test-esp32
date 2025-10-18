@@ -9,6 +9,7 @@ import { RestrictWhen } from './RestrictBackButton';
 import './Components.css'
 import { useState, useEffect } from 'react';
 import { API_BASE_URL } from '../utils/config';
+import LoadingAnimation from './Loading';
 
 function PaymentContent({ tableID, sessionData, setSessionData, navigateToHomepage }) {
   const navigation = useNavigate();
@@ -323,8 +324,9 @@ function PaymentContent({ tableID, sessionData, setSessionData, navigateToHomepa
   // Show loading state
   if (!sessionData && !error) {
     return (
-      <div className="text-white text-center">
-        <div className="text-xl">Loading session data...</div>
+      <div className="flex flex-col gap-y-7 justify-center items-center min-h-screen bg-slate-800">
+        <LoadingAnimation/>
+        <h1 className='font-[sans-serif] text-[#F5F5F5] font-bold text-xl'>Processing payment details.</h1>
       </div>
     );
   }

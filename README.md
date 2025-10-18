@@ -41,8 +41,8 @@
 
 ## 👥 Team
 
-- **Joanna Mae Martinez** - Project Leader | UI/UX Designer
+- **Joanna Mae Martinez** - Project Leader | UI/UX Designer | Project Documenter
 - **Andreiy Enriquez** - Hardware Lead
-- **Raymond Charles Palatino** - Frontend Developer
-- **Mark Nathan Olmedo** - Backend Developer
-- **Marco Antonio Tecson** - DevOps
+- **Raymond Charles Palatino** - Frontend Developer | Hardware Programmer
+- **Mark Nathan Olmedo** - Backend Developer | Hardware Programmer
+- **Marco Antonio Tecson** - DevOps | Network Administrator

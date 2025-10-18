@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
 import { API_ENDPOINT } from '../utils/config';
+import LoadingAnimation from './Loading';
 
 const ProtectedRoute = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(null); // null = checking, true/false = result
@@ -38,8 +39,9 @@ const ProtectedRoute = ({ children }) => {
   // Show loading animationz while checking authentication
   if (loading) {
     return (
-      <div className="h-screen flex justify-center items-center bg-[#0f2c39]">
-        <div className="text-[#D4AC54] text-xl font-bold">Loading...</div>
+      <div className="flex flex-col gap-y-7 justify-center items-center min-h-screen bg-slate-800">
+        <LoadingAnimation/>
+        <h1 className='font-[sans-serif] text-[#F5F5F5] text-xl font-bold'>Loading, please wait.</h1>
       </div>
     );
   }
