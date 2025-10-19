@@ -7,7 +7,7 @@ const char* ssid = "SARGO";
 const char* password = "Sargo_csp2_connect";
 
 // MQTT Broker settings
-const char* mqtt_server = "192.168.234";  // Raspberry Pi IP
+const char* mqtt_server = "192.168.2.34";  // Raspberry Pi IP
 const int mqtt_port = 1883;
 
 // Table configuration
