@@ -61,6 +61,12 @@ bool startButtonPressed = false;
 bool endButtonPressed = false;
 unsigned long pressTime = 0;
 
+// Price Logic
+int totalPrice = 150;
+unsigned long priceDisplayStart = 0;   // when price display started
+bool showingPrice = false;
+unsigned long lastExtraPriceTime = 0;  // to track 10-min increments after 1 hour
+
 void setup() {
   Serial.begin(115200);
   pinMode(START_BUTTON_PIN, INPUT_PULLUP);
@@ -140,6 +146,7 @@ void on_message(char* topic, byte* payload, unsigned int length) {
       Serial.println("Starting timer");
       
       if (sessionState == VACANT) {
+        delay(500);
         counting = true;
         sessionState = ACTIVE;
         startMillis = millis();
@@ -148,7 +155,7 @@ void on_message(char* topic, byte* payload, unsigned int length) {
         
         // Open panel
         openPanel();
-        delay(1400);
+        delay(2400);
         stopMotor();
         
         Serial.println("Timer started");
@@ -167,10 +174,8 @@ void on_message(char* topic, byte* payload, unsigned int length) {
         
         // Close panel and trigger buzzer
         closePanel();
-        digitalWrite(relayPin, HIGH);
-        delay(1350);
+        delay(2300);
         stopMotor();
-        digitalWrite(relayPin, LOW);
         
         Serial.println("Timer stopped - Final time: " + String(finalTime) + " seconds");
       } else {
@@ -233,18 +238,21 @@ void display_time(unsigned long seconds) {
 void openPanel() {
   digitalWrite(input1, HIGH);
   digitalWrite(input2, LOW);
+  digitalWrite(relayPin, HIGH);
   analogWrite(enableA, motorSpeed);
 }
 
 void closePanel() {
   digitalWrite(input1, LOW);
   digitalWrite(input2, HIGH);
+  digitalWrite(relayPin, HIGH);
   analogWrite(enableA, motorSpeed);
 }
 
 void stopMotor() {
   digitalWrite(input1, LOW);
   digitalWrite(input2, LOW);
+  digitalWrite(relayPin, LOW);
   analogWrite(enableA, 0);
 }
 
@@ -254,6 +262,8 @@ void loop() {
     reconnect_mqtt();
   }
   client.loop();
+
+  unsigned long currentMillis = millis();
 
   // Start Button logic (Long Press) - Only allow if table is vacant
   if (digitalRead(START_BUTTON_PIN) == LOW) {
@@ -269,16 +279,24 @@ void loop() {
       display_time(counter);
       publishButtonPress("start");
       openPanel();
-      delay(1400);
+      delay(2300);
       stopMotor();
       Serial.println("NEW SESSION STARTED - Timer initialized");
       Serial.println("Start time: " + String(startMillis));
-      
       startButtonPressed = false;
     }
+
+    else if (millis() - pressTime >= 500 && counting && sessionState == ACTIVE && !showingPrice) {
+      priceDisplayStart = currentMillis;
+      showingPrice = true;
+      Serial.println("Showing price: " + String(totalPrice) + " pesos");
+      startButtonPressed = false;    // Prevent repeat triggers
+    }
+
     else if (millis() - pressTime >= 500 && sessionState == DONE) {
       Serial.println("Cannot start - waiting for payment completion");
     }
+
   } else {
     startButtonPressed = false;
   }
@@ -295,10 +313,8 @@ void loop() {
       finalTime = counter;  // Store final time
       publishButtonPress("end");
       closePanel();
-      digitalWrite(relayPin, HIGH);
-      delay(1350);
+      delay(2300);
       stopMotor();
-      digitalWrite(relayPin, LOW);
       Serial.println("Session ended - Final time: " + String(finalTime) + " seconds");
       endButtonPressed = false;
     }
@@ -326,6 +342,25 @@ void loop() {
   // If session is done, keep displaying the final time
   if (sessionState == DONE && !counting) {
     display_time(finalTime);
+  }
+
+  // ------------------- Extra Price Logic -------------------
+  if (counter > 3600) {  // After 1 hour
+    if ((counter - 3600) >= lastExtraPriceTime + 600) {  // every 10 minutes
+      totalPrice += 25;
+      lastExtraPriceTime += 600; // track increments
+      Serial.println("Extra 25 pesos added. Total: " + String(totalPrice));
+    }
+  }
+
+  // ------------------- Price Display -------------------
+  if (showingPrice) {
+    display.showNumberDecEx(totalPrice, 0, false);  // Show price without colon or leading zeros
+    if (currentMillis - priceDisplayStart >= 2500) { // show for 5 seconds
+      showingPrice = false;
+      display_time(counter);  // revert to timer display
+      Serial.println("Price display ended, returning to timer");
+    }
   }
 
   delay(10);  // small delay to prevent 100% CPU usage
