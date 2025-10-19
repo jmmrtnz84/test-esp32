@@ -182,7 +182,8 @@ function Home () {
       </section>
 
       <footer className="flex justify-end">
-        <p className='pr-3 text-white opacity-40 text-[0.9em] font-[sans-serif]'>v1.4.2 - beta</p>
+        {/* Change the version here, cuh :D */}
+        <p className='pr-3 text-white opacity-40 text-[0.9em] font-[sans-serif]'>v1.5.0 - beta</p>
       </footer>
       
       {showSummary && (
