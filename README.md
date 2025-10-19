@@ -20,8 +20,8 @@
 
 **🔧 Hardware Side (ESP32 (C++) + Raspberry Pi):**
 - Controls billiard tables using start/end buttons
-- LED indicators and buzzer alerts for session notifications
-- Automated table access control with servo-powered panels
+- Buzzer alerts for session notifications
+- Automated table access control with motor-powered panels
 
 **💻 Software Side (React + Flask):**
 - Comprehensive session tracking (time, pricing, payment records)
