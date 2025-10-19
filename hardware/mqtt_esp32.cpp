@@ -3,11 +3,11 @@
 #include <PubSubClient.h>
 
 // WiFi credentials
-const char* ssid = "Internet 2";
-const char* password = "p@$$w0rD";
+const char* ssid = "SARGO";
+const char* password = "Sargo_csp2_connect";
 
 // MQTT Broker settings
-const char* mqtt_server = "192.168.1.34";  // Raspberry Pi IP
+const char* mqtt_server = "192.168.234";  // Raspberry Pi IP
 const int mqtt_port = 1883;
 
 // Table configuration
