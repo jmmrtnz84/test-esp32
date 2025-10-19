@@ -198,7 +198,7 @@ function DailyTable({ tableID }) {
     const tableColumn = ["Time Played", "Price", "Mode of Payment", "Payment Timestamp"];
     const tableRows = todaySessions.map(session => [
       formatTimeToHMS(session),
-      `P ${(session.total_amount || 0).toFixed(2)}`,
+      `P ${(session.total_amount || 0).toLocaleString('en-PH', {minimumFractionDigits : 2, maximumFractionDigits : 2})}`,
       formatPaymentMethod(session.payment_method),
       formatDateTime(session.created_at)
     ]);
@@ -207,7 +207,7 @@ function DailyTable({ tableID }) {
 
     tableRows.push([
       'Total:', // or leave empty if you want to align it differently
-      `P ${totalSales.toFixed(2)}`,
+      `P ${totalSales.toLocaleString('en-PH', {minimumFractionDigits : 2, maximumFractionDigits : 2})}`,
       '',
       ''
     ]);
@@ -460,13 +460,13 @@ const generatePDFForDate = async (sessions, targetDate, sessionIds) => {
   const tableColumn = ["Time Played", "Price", "Mode of Payment", "Payment Timestamp"];
   const tableRows = sessions.map(session => [
     formatTimeToHMS(session),
-    `P ${(session.total_amount || 0).toFixed(2)}`,
+    `P ${(session.total_amount || 0).toLocaleString('en-PH', {minimumFractionDigits : 2, maximumFractionDigits : 2})}`,
     formatPaymentMethod(session.payment_method),
     formatDateTime(session.created_at)
   ]);
 
   const totalSales = sessions.reduce((total, session) => total + (session.total_amount || 0), 0);
-  tableRows.push(['Total:', `P ${totalSales.toFixed(2)}`, '', '']);
+  tableRows.push(['Total:', `P ${totalSales.toLocaleString('en-PH', {minimumFractionDigits : 2, maximumFractionDigits : 2})}`, '', '']);
 
   autoTable(doc, {
     head: [tableColumn],
@@ -504,13 +504,13 @@ const generateCSVForDate = async (sessions, targetDate, sessionIds) => {
     headers.join(","),
     ...sessions.map(session => [
       formatTimeToHMS(session),
-      `P ${(session.total_amount || 0).toFixed(2)}`,
+      `P ${(session.total_amount || 0).toLocaleString('en-PH', {minimumFractionDigits : 2, maximumFractionDigits : 2})}`,
       formatPaymentMethod(session.payment_method),
       formatDateTime(session.created_at)
     ].join(","))
   ];
 
-  csvRows.push(`\nTotal:,P ${totalSales.toFixed(2)}`);
+  csvRows.push(`\nTotal:,P ${totalSales.toLocaleString('en-PH', {minimumFractionDigits : 2, maximumFractionDigits : 2})}`);
 
   const csvContent = "data:text/csv;charset=utf-8," + csvRows.join("\n");
   const encodedUri = encodeURI(csvContent);
@@ -584,7 +584,7 @@ const confirmExportForDate = async (sessionIds) => {
                       {formatTimeToHMS(session)}
                     </td>
                     <td className="py-6 border-2 border-[#D4AC54] border-l-0 border-r-0">
-                      ₱ {(session.total_amount || 0).toFixed(2)}
+                      ₱ {(session.total_amount || 0).toLocaleString('en-PH', {minimumFractionDigits : 2, maximumFractionDigits : 2})}
                     </td>
                     <td className="py-6 border-2 border-[#D4AC54] border-l-0 border-r-0">
                       {formatPaymentMethod(session.payment_method)}
@@ -625,7 +625,7 @@ const confirmExportForDate = async (sessionIds) => {
           </div>
 
           <div className='border-2 py-2.5 px-12 bg-[#13394A] border-[#D4AC54] text-white rounded-[5px] text-[0.9em] font-bold font-[sans-serif] w-45 text-center'>
-            ₱ {calculateTotalSales().toFixed(2)}
+            ₱ {calculateTotalSales().toLocaleString('en-PH', {minimumFractionDigits : 2, maximumFractionDigits : 2})}
           </div>
         </div>
    
@@ -744,7 +744,7 @@ const confirmExportForDate = async (sessionIds) => {
                           })}
                         </div>
                         <div className="text-white text-sm">
-                          {day.session_count} session(s) • ₱{parseFloat(day.total_amount).toFixed(2)}
+                          {day.session_count} session(s) • ₱{parseFloat(day.total_amount).toLocaleString('en-PH', {minimumFractionDigits : 2, maximumFractionDigits : 2})}
                         </div>
                       </div>
                     </div>

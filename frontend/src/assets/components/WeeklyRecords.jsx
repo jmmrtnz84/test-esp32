@@ -82,14 +82,14 @@ function WeeklyTable({ tableID }) {
       const tableColumn = ["Week", "Total Sales"];
       const tableRows = weeklyData.map(record => [
         formatWeek(record.week_start, record.week_end),
-        `P ${(record.total_sales || 0).toFixed(2)}`
+        `P ${(record.total_sales || 0).toLocaleString('en-PH', {minimumFractionDigits : 2, maximumFractionDigits : 2})}`
       ]);
 
       const totalSales = calculateTotalSales();
   
       tableRows.push([
         'Total:', // or leave empty if you want to align it differently
-        `P ${totalSales.toFixed(2)}`,
+        `P ${totalSales.toLocaleString('en-PH', {minimumFractionDigits : 2, maximumFractionDigits : 2})}`,
         '',
         ''
       ]);
@@ -188,7 +188,7 @@ function WeeklyTable({ tableID }) {
                       {formatWeek(record.week_start, record.week_end)}
                     </td>
                     <td className="py-6 rounded-tr-md rounded-br-md border-2 border-[#D4AC54] border-l-0">
-                      ₱ {(record.total_sales || 0).toFixed(2)}
+                      ₱ {(record.total_sales || 0).toLocaleString('en-PH', {minimumFractionDigits : 2, maximumFractionDigits : 2})}
                     </td>
                   </tr>
                 ))
@@ -207,7 +207,7 @@ function WeeklyTable({ tableID }) {
         </button>
 
         <div className='border-2 py-2.5 px-12 bg-[#13394A] border-[#D4AC54] text-white rounded-[5px] text-[0.9em] font-bold font-[sans-serif] w-45 text-center'>
-          ₱ {calculateTotalSales().toFixed(2)}
+          ₱ {calculateTotalSales().toLocaleString('en-PH', {minimumFractionDigits : 2, maximumFractionDigits : 2})}
         </div>
 
         <button

@@ -454,7 +454,7 @@ function PaymentContent({ tableID, sessionData, setSessionData, navigateToHomepa
 
           <div className='grid grid-cols-2 gap-x-10 md:gap-x-50 gap-y-4 font-bold text-[1.4em] mt-15 mb-15 font-[sans-serif]'>
             <p className='text-[#E0A02F]'>Total:</p>
-            <p className='text-[#2EB631]'>₱ {sessionDetails.total.toFixed(2)}</p>
+            <p className='text-[#2EB631]'>₱ {sessionDetails.total.toLocaleString('en-PH', {minimumFractionDigits : 2, maximumFractionDigits : 2})}</p>
             <p className='text-[#E0A02F]'>Time:</p>
             <p className='text-[#FF0000]'>{sessionDetails.time}</p>
           </div>

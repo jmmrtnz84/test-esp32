@@ -320,7 +320,7 @@ function MobilePaymentPage() {
   }
 
   // Render the appropriate payment method interface
-  const amount = `${paymentData.amount.toFixed(2)}`;
+  const amount = `${paymentData.amount.toLocaleString('en-PH', {minimumFractionDigits : 2, maximumFractionDigits : 2})}`;
   
   switch (paymentData.payment_method) {
     case 'gcash':

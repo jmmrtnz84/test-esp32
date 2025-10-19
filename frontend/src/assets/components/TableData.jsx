@@ -48,7 +48,10 @@ function TableContent({tableID, name, time, status, onStartSession, onEndSession
     return () => clearInterval(interval);
   }, [tableID, status]);
 
-  const displayPrice = priceData?.total_amount?.toFixed(2);
+  const displayPrice = priceData?.total_amount?.toLocaleString('en-PH', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
 
   console.log(`Table ${tableID} - Status: ${status} - Price Data:`, priceData);
 
