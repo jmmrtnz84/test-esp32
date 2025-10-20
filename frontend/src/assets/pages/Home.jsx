@@ -183,7 +183,7 @@ function Home () {
 
       <footer className="flex justify-end">
         {/* Change the version here, cuh :D */}
-        <p className='pr-3 text-white opacity-40 text-[0.9em] font-[sans-serif]'>v1.5.0 - beta</p>
+        <p className='pr-3 text-white opacity-40 text-[0.9em] font-[sans-serif]'>v1.6.0 - beta</p>
       </footer>
       
       {showSummary && (
@@ -191,6 +191,7 @@ function Home () {
           tableData={tableData}
           setShowSummary={setShowSummary}
           setShowOptions={setShowOptions}
+          tableID={tableData.map(t => t.id)}
         />
       )}
     </>

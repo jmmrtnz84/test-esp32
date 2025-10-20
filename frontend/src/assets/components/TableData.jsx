@@ -88,7 +88,7 @@ function TableContent({tableID, name, time, status, onStartSession, onEndSession
 
   return (
     <div className="flex items-center gap-4">
-      <div className='relative w-110 sm:w-125 2xl:w-150 group' id={`${tableID}`}>
+      <div className='relative w-110 sm:w-140 2xl:w-150 group' id={`${tableID}`}>
         <img 
           src={status === 'Vacant' ? Table :
                status === 'In Session' ? SessionTable :
