@@ -5,12 +5,34 @@ import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable';
 import RJLogo from '../images/RJ-Logo.png'
 import LoadingAnimation from './Loading';
+import PasswordModal from './PasswordModal';
 
 function MonthlyTable({ tableID }) {
   const [monthlyData, setMonthlyData] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [showNoMonthlyRecords, setShowNoMonthlyRecords] = useState(false)
+  const [showNoMonthlyRecords, setShowNoMonthlyRecords] = useState(false);
   const [showSaveMonthlyRecords, setShowSaveMonthlyRecords] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [showDeleteSuccess, setShowDeleteSuccess] = useState(false);
+  const [showActionMenu, setShowActionMenu] = useState(false);
+
+  // Handle clicks outside the dropdown
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      const dropdown = document.querySelector('.actions-dropdown');
+      const button = document.querySelector('.actions-button');
+      if (dropdown && !dropdown.contains(event.target) && !button.contains(event.target)) {
+        setShowActionMenu(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
 
   useEffect(() => {
     fetchSalesData();
@@ -88,7 +110,7 @@ function MonthlyTable({ tableID }) {
     const totalSales = calculateTotalSales();
 
     tableRows.push([
-      'Total:', // or leave empty if you want to align it differently
+      'Total:',
       `P ${totalSales.toLocaleString('en-PH', {minimumFractionDigits : 2, maximumFractionDigits : 2})}`,
       '',
       ''
@@ -156,6 +178,42 @@ function MonthlyTable({ tableID }) {
     document.body.removeChild(link);
   };
 
+  const handleDeleteConfirm = () => {
+    setShowDeleteConfirm(false);
+    setShowPasswordModal(true);
+  };
+
+  const handlePasswordVerified = async () => {
+    setDeleteLoading(true);
+    
+    try {
+      const password = document.querySelector('input[type="password"]').value;
+      
+      const response = await fetch(`${API_BASE_URL}/api/delete-monthly-records/${tableID}`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ password }),
+      });
+
+      if (response.ok) {
+        setShowPasswordModal(false);
+        setShowDeleteSuccess(true);
+        // Refresh data after deletion
+        await fetchSalesData();
+      } else {
+        const data = await response.json();
+        alert(data.error || 'Failed to delete records');
+      }
+    } catch (error) {
+      console.error('Error deleting records:', error);
+      alert('Error deleting records');
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex flex-col gap-y-7 justify-center items-center min-h-screen bg-slate-800">
@@ -211,59 +269,143 @@ function MonthlyTable({ tableID }) {
           ₱ {calculateTotalSales().toLocaleString('en-PH', {minimumFractionDigits : 2, maximumFractionDigits : 2})}
         </div>
 
-        <button
-          onClick={() => setShowSaveMonthlyRecords(true)}
-          className="bg-[#D4AC54] py-2.5 px-12 rounded-[5px] text-[0.9em] text-white font-bold font-[sans-serif] hover:opacity-75 transition-opacity duration-500 cursor-pointer uppercase"
-        >
-          Save
-        </button>
-  
+        <div className="relative">
+          <button
+            onClick={() => setShowActionMenu(!showActionMenu)}
+            className="actions-button bg-[#D4AC54] py-2.5 px-12 rounded-[5px] text-[0.9em] text-white font-bold font-[sans-serif] hover:opacity-75 transition-opacity duration-500 cursor-pointer uppercase flex items-center gap-2"
+          >
+            Actions
+            <i className={`fa-solid fa-chevron-${showActionMenu ? 'up' : 'down'} text-xs`}></i>
+          </button>
+
+          {showActionMenu && (
+            <div className="actions-dropdown absolute bottom-full mb-2 right-0 bg-[#13394A] border-2 border-[#D4AC54] rounded-lg shadow-lg overflow-hidden z-10 min-w-[200px]">
+              <button
+                onClick={() => { setShowSaveMonthlyRecords(true); setShowActionMenu(false); }}
+                className="w-full px-6 py-3 text-left text-white hover:bg-[#D4AC54] transition-colors duration-300 flex items-center gap-3"
+              >
+                <i className="fa-solid fa-floppy-disk"></i>
+                Save Records
+              </button>
+              <button
+                onClick={() => { setShowDeleteConfirm(true); setShowActionMenu(false); }}
+                className="w-full px-6 py-3 text-left text-white hover:bg-red-600 transition-colors duration-300 flex items-center gap-3 border-t border-[#D4AC54]"
+              >
+                <i className="fa-solid fa-trash"></i>
+                Clear Previous
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
+      {/* Save Modal */}
       {showSaveMonthlyRecords && (
-          <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center"
+        <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center"
           onClick={() => setShowSaveMonthlyRecords(false)}
-          >
-            <div className="bg-[#13394A] px-10 py-12 rounded-3xl shadow-lg max-w-md text-center font-[sans-serif] border-4 border-[#D4AC54]"
+        >
+          <div className="bg-[#13394A] px-10 py-12 rounded-3xl shadow-lg max-w-md text-center font-[sans-serif] border-4 border-[#D4AC54]"
             onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex justify-end">
-                <i onClick={() => setShowSaveMonthlyRecords(false)} className="fa-solid fa-xmark 2xl:text-4xl text-3xl mb-3 text-[#D4AC54] hover:scale-120 transition-transform duration-300 cursor-pointer"></i>
-              </div>
-              <i className="fa-solid fa-floppy-disk text-[#D4AC54] text-[5em] mb-3"></i>
-              <h1 className='mb-10 uppercase text-white font-bold'>Save Monthly Records</h1>
-              <div className="flex justify-center gap-3">
-                <button
-                  onClick={() => { exportMonthlySalesToPDF(); setShowSaveMonthlyRecords(false); }}
-                  className="bg-[#D4AC54] text-white px-9 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
-                >
-                  Save as PDF
-                </button>
-                <button
-                  onClick={() => {exportMonthlySalesToCSV(); setShowSaveMonthlyRecords(false)}}
-                  className="bg-[#D4AC54] px-10 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer text-white"
-                >
-                  Save as CSV
-                </button>
-              </div>
+          >
+            <div className="flex justify-end">
+              <i onClick={() => setShowSaveMonthlyRecords(false)} className="fa-solid fa-xmark 2xl:text-4xl text-3xl mb-3 text-[#D4AC54] hover:scale-120 transition-transform duration-300 cursor-pointer"></i>
             </div>
-          </div>
-        )}
-
-         {showNoMonthlyRecords && (
-          <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center">
-            <div className="bg-[#13394A] px-10 py-13 rounded-3xl shadow-lg w-80 text-center font-[sans-serif] border-4 border-[#D4AC54]">
-              <i className="fa-solid fa-circle-info text-[#D4AC54] text-[5em] mb-3"></i>
-              <h1 className='mb-8 uppercase font-bold'>No Records Found</h1>
-                <button
-                  onClick={() => setShowNoMonthlyRecords(false)}
-                  className="bg-[#007BFF] text-white px-10 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer "
-                >
-                Cancel
+            <i className="fa-solid fa-floppy-disk text-[#D4AC54] text-[5em] mb-3"></i>
+            <h1 className='mb-10 uppercase text-white font-bold'>Save Monthly Records</h1>
+            <div className="flex justify-center gap-3">
+              <button
+                onClick={() => { exportMonthlySalesToPDF(); setShowSaveMonthlyRecords(false); }}
+                className="bg-[#D4AC54] text-white px-9 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
+              >
+                Save as PDF
+              </button>
+              <button
+                onClick={() => {exportMonthlySalesToCSV(); setShowSaveMonthlyRecords(false)}}
+                className="bg-[#D4AC54] px-10 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer text-white"
+              >
+                Save as CSV
               </button>
             </div>
           </div>
-        )}
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteConfirm && (
+        <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center"
+          onClick={() => setShowDeleteConfirm(false)}
+        >
+          <div className="bg-[#13394A] px-10 py-12 rounded-3xl shadow-lg max-w-md text-center font-[sans-serif] border-4 border-[#D4AC54]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-end">
+              <i onClick={() => setShowDeleteConfirm(false)} className="fa-solid fa-xmark 2xl:text-4xl text-3xl mb-3 text-[#D4AC54] hover:scale-120 transition-transform duration-300 cursor-pointer"></i>
+            </div>
+            <i className="fa-solid fa-triangle-exclamation text-red-500 text-[5em] mb-3"></i>
+            <h1 className='mb-4 uppercase text-white font-bold'>Delete Previous Months?</h1>
+            <p className='text-white mb-8 text-sm'>This will permanently delete all previous monthly records. The current month will be preserved.</p>
+            <div className="flex justify-center gap-3">
+              <button
+                onClick={() => setShowDeleteConfirm(false)}
+                className="bg-gray-500 text-white px-9 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleDeleteConfirm}
+                className="bg-red-600 px-10 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer text-white"
+              >
+                Yes, Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Password Modal */}
+      <PasswordModal
+        isOpen={showPasswordModal}
+        onClose={() => setShowPasswordModal(false)}
+        onVerify={handlePasswordVerified}
+        loading={deleteLoading}
+      />
+
+      {/* Delete Success Modal */}
+      {showDeleteSuccess && (
+        <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center"
+          onClick={() => setShowDeleteSuccess(false)}
+        >
+          <div className="bg-[#13394A] px-10 py-13 rounded-3xl shadow-lg w-80 text-center font-[sans-serif] border-4 border-[#D4AC54]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <i className="fa-solid fa-circle-check text-green-500 text-[5em] mb-3"></i>
+            <h1 className='mb-4 uppercase text-white font-bold'>Records Deleted</h1>
+            <p className='text-white mb-8 text-sm'>Previous monthly records have been successfully deleted.</p>
+            <button
+              onClick={() => setShowDeleteSuccess(false)}
+              className="bg-[#007BFF] text-white px-10 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* No Records Found Modal */}
+      {showNoMonthlyRecords && (
+        <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center">
+          <div className="bg-[#13394A] px-10 py-13 rounded-3xl shadow-lg w-80 text-center font-[sans-serif] border-4 border-[#D4AC54]">
+            <i className="fa-solid fa-circle-info text-[#D4AC54] text-[5em] mb-3"></i>
+            <h1 className='mb-8 uppercase text-white font-bold'>No Records Found</h1>
+            <button
+              onClick={() => setShowNoMonthlyRecords(false)}
+              className="bg-[#007BFF] text-white px-10 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
     </>
   );
 }

@@ -46,7 +46,7 @@ function PasswordModal({ isOpen, onClose, onVerify, loading }) {
 
         <div className='flex flex-col items-center gap-y-5'>    
           <img src={RJLogo} className='w-35 border-2 border-[#E0A02F] rounded-[50%] p-5'/>
-          <p className="text-white mb-7 font-[sans-serif] text-[0.9em]">Kindly enter the password to record this payment.</p>
+          <p className="text-white mb-7 font-[sans-serif] text-[0.9em]">Password required to authorize this action.</p>
         </div>   
 
         <div className='flex gap-x-3 justify-center'>
