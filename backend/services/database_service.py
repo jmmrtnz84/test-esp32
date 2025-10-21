@@ -2,7 +2,7 @@ import sqlite3
 import os
 from datetime import datetime, timedelta
 import pytz
-from db_helpers import get_db_connection, verify_operator_password
+from db_helpers import get_db_connection
 
 ph_tz = pytz.timezone('Asia/Manila')
 
@@ -669,3 +669,89 @@ def cleanup_old_exported_sessions(table_id, days_old=30):
     conn.close()
     
     return deleted_count, cutoff_date
+
+def delete_previous_weekly_records(table_id):
+    """Delete all weekly summary records except the current week"""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    
+    try:
+        # Get current week in format YYYY-Www
+        current_week = datetime.now().strftime('%Y-W%W')
+        
+        # Delete from weekly_summaries (historical data)
+        cursor.execute("""
+            DELETE FROM weekly_summaries 
+            WHERE table_id = ? AND year_week != ?
+        """, (table_id, current_week))
+        
+        deleted_summaries = cursor.rowcount
+        
+        # Delete from sessions table - all completed sessions not in current week
+        cursor.execute("""
+            DELETE FROM sessions 
+            WHERE table_id = ? 
+            AND status = 'completed'
+            AND strftime('%Y-W%W', created_at) != ?
+        """, (table_id, current_week))
+        
+        deleted_sessions = cursor.rowcount
+        
+        conn.commit()
+        print(f"Deleted {deleted_summaries} weekly summaries and {deleted_sessions} sessions for table {table_id}")
+        
+        return {
+            'deleted_summaries': deleted_summaries,
+            'deleted_sessions': deleted_sessions,
+            'current_week': current_week
+        }
+        
+    except Exception as e:
+        print(f"Error deleting weekly records: {e}")
+        conn.rollback()
+        raise e
+    finally:
+        conn.close()
+
+def delete_previous_monthly_records(table_id):
+    """Delete all monthly summary records except the current month"""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    
+    try:
+        # Get current month in format YYYY-MM
+        current_month = datetime.now().strftime('%Y-%m')
+        
+        # Delete from monthly_summaries (historical data)
+        cursor.execute("""
+            DELETE FROM monthly_summaries 
+            WHERE table_id = ? AND year_month != ?
+        """, (table_id, current_month))
+        
+        deleted_summaries = cursor.rowcount
+        
+        # Delete from sessions table - all completed sessions not in current month
+        cursor.execute("""
+            DELETE FROM sessions 
+            WHERE table_id = ? 
+            AND status = 'completed'
+            AND strftime('%Y-%m', created_at) != ?
+        """, (table_id, current_month))
+        
+        deleted_sessions = cursor.rowcount
+        
+        conn.commit()
+        print(f"Deleted {deleted_summaries} monthly summaries and {deleted_sessions} sessions for table {table_id}")
+        
+        return {
+            'deleted_summaries': deleted_summaries,
+            'deleted_sessions': deleted_sessions,
+            'current_month': current_month
+        }
+        
+    except Exception as e:
+        print(f"Error deleting monthly records: {e}")
+        conn.rollback()
+        raise e
+    finally:
+        conn.close()
