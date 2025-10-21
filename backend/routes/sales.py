@@ -3,8 +3,8 @@ from services.database_service import (
     get_sessions_by_table, 
     get_sessions_by_date_with_export_option, 
     get_sales_analytics,
-    delete_previous_weekly_records,
-    delete_previous_monthly_records
+    hide_previous_weekly_records,
+    hide_previous_monthly_records
 )
 from utils.formatters import convert_session_to_dict
 from db_helpers import verify_operator_password
@@ -55,9 +55,9 @@ def get_sales_data(table_id):
         print(f"ERROR in get_sales_data: {e}")
         return jsonify({'error': str(e)}), 500
 
-@sales_bp.route('/api/delete-weekly-records/<int:table_id>', methods=['DELETE'])
-def delete_weekly_records(table_id):
-    """Delete previous weekly records (keeping current week)"""
+@sales_bp.route('/api/hide-weekly-records/<int:table_id>', methods=['POST'])
+def hide_weekly_records(table_id):
+    """Hide previous weekly records from display (keeping current week)"""
     try:
         data = request.get_json()
         password = data.get('password')
@@ -69,23 +69,22 @@ def delete_weekly_records(table_id):
         if not verify_operator_password(password):
             return jsonify({'error': 'Invalid password'}), 401
         
-        # Delete previous weekly records
-        result = delete_previous_weekly_records(table_id)
+        # Hide previous weekly records
+        result = hide_previous_weekly_records(table_id)
         
         return jsonify({
-            'message': 'Previous weekly records deleted successfully',
-            'deleted_summaries': result['deleted_summaries'],
-            'deleted_sessions': result['deleted_sessions'],
+            'message': 'Previous weekly records hidden from display',
+            'hidden_count': result['hidden_count'],
             'current_week_preserved': result['current_week']
         })
         
     except Exception as e:
-        print(f"ERROR in delete_weekly_records: {e}")
+        print(f"ERROR in hide_weekly_records: {e}")
         return jsonify({'error': str(e)}), 500
 
-@sales_bp.route('/api/delete-monthly-records/<int:table_id>', methods=['DELETE'])
-def delete_monthly_records(table_id):
-    """Delete previous monthly records (keeping current month)"""
+@sales_bp.route('/api/hide-monthly-records/<int:table_id>', methods=['POST'])
+def hide_monthly_records(table_id):
+    """Hide previous monthly records from display (keeping current month)"""
     try:
         data = request.get_json()
         password = data.get('password')
@@ -97,16 +96,15 @@ def delete_monthly_records(table_id):
         if not verify_operator_password(password):
             return jsonify({'error': 'Invalid password'}), 401
         
-        # Delete previous monthly records
-        result = delete_previous_monthly_records(table_id)
+        # Hide previous monthly records
+        result = hide_previous_monthly_records(table_id)
         
         return jsonify({
-            'message': 'Previous monthly records deleted successfully',
-            'deleted_summaries': result['deleted_summaries'],
-            'deleted_sessions': result['deleted_sessions'],
+            'message': 'Previous monthly records hidden from display',
+            'hidden_count': result['hidden_count'],
             'current_month_preserved': result['current_month']
         })
         
     except Exception as e:
-        print(f"ERROR in delete_monthly_records: {e}")
+        print(f"ERROR in hide_monthly_records: {e}")
         return jsonify({'error': str(e)}), 500

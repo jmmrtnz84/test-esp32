@@ -421,8 +421,10 @@ def get_sales_analytics(table_id):
     conn = get_db_connection()
     cursor = conn.cursor()
     
+    # Ensure display flags exist
+    add_display_flags_to_summaries()
+    
     # DAILY RECORDS - Hybrid approach
-    # Get recent live data (non-exported sessions)
     cursor.execute("""
         SELECT DATE(created_at) as date, 
                COUNT(*) as sessions_count,
@@ -463,11 +465,11 @@ def get_sales_analytics(table_id):
                           key=lambda x: x['date'], 
                           reverse=True)[:30]
     
-    # WEEKLY RECORDS - Use summaries if available, fallback to live calculation
+    # WEEKLY RECORDS - Filter out hidden records
     cursor.execute("""
         SELECT year_week as week, week_start, week_end, total_sales
         FROM weekly_summaries 
-        WHERE table_id = ?
+        WHERE table_id = ? AND (hidden_from_display = 0 OR hidden_from_display IS NULL)
         ORDER BY year_week DESC
         LIMIT 10
     """, (table_id,))
@@ -520,11 +522,11 @@ def get_sales_analytics(table_id):
                                key=lambda x: x['week'], 
                                reverse=True)[:10]
     
-    # MONTHLY RECORDS - Similar hybrid approach
+    # MONTHLY RECORDS - Filter out hidden records
     cursor.execute("""
         SELECT year_month as month, total_sales
         FROM monthly_summaries 
-        WHERE table_id = ?
+        WHERE table_id = ? AND (hidden_from_display = 0 OR hidden_from_display IS NULL)
         ORDER BY year_month DESC
         LIMIT 12
     """, (table_id,))
@@ -670,8 +672,34 @@ def cleanup_old_exported_sessions(table_id, days_old=30):
     
     return deleted_count, cutoff_date
 
-def delete_previous_weekly_records(table_id):
-    """Delete all weekly summary records except the current week"""
+def add_display_flags_to_summaries():
+    """Add display flags to summary tables if they don't exist"""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    
+    try:
+        # Add hidden_from_display column to weekly_summaries
+        cursor.execute("PRAGMA table_info(weekly_summaries)")
+        weekly_columns = [column[1] for column in cursor.fetchall()]
+        if 'hidden_from_display' not in weekly_columns:
+            cursor.execute("ALTER TABLE weekly_summaries ADD COLUMN hidden_from_display BOOLEAN DEFAULT 0")
+        
+        # Add hidden_from_display column to monthly_summaries
+        cursor.execute("PRAGMA table_info(monthly_summaries)")
+        monthly_columns = [column[1] for column in cursor.fetchall()]
+        if 'hidden_from_display' not in monthly_columns:
+            cursor.execute("ALTER TABLE monthly_summaries ADD COLUMN hidden_from_display BOOLEAN DEFAULT 0")
+        
+        conn.commit()
+        print("Display flags added to summary tables")
+    except Exception as e:
+        print(f"Error adding display flags: {e}")
+        conn.rollback()
+    finally:
+        conn.close()
+
+def hide_previous_weekly_records(table_id):
+    """Hide all weekly summary records from display except the current week"""
     conn = get_db_connection()
     cursor = conn.cursor()
     
@@ -679,42 +707,46 @@ def delete_previous_weekly_records(table_id):
         # Get current week in format YYYY-Www
         current_week = datetime.now().strftime('%Y-W%W')
         
-        # Delete from weekly_summaries (historical data)
+        # First, ensure summaries exist for all weeks with data
         cursor.execute("""
-            DELETE FROM weekly_summaries 
+            INSERT OR IGNORE INTO weekly_summaries (table_id, year_week, week_start, week_end, total_sales)
+            SELECT 
+                table_id,
+                strftime('%Y-W%W', created_at) as year_week,
+                MIN(DATE(created_at)) as week_start,
+                MAX(DATE(created_at)) as week_end,
+                SUM(total_amount) as total_sales
+            FROM sessions 
+            WHERE table_id = ? AND status = 'completed'
+            GROUP BY table_id, strftime('%Y-W%W', created_at)
+        """, (table_id,))
+        
+        # Hide previous weeks (but keep the data)
+        cursor.execute("""
+            UPDATE weekly_summaries 
+            SET hidden_from_display = 1
             WHERE table_id = ? AND year_week != ?
         """, (table_id, current_week))
         
-        deleted_summaries = cursor.rowcount
-        
-        # Delete from sessions table - all completed sessions not in current week
-        cursor.execute("""
-            DELETE FROM sessions 
-            WHERE table_id = ? 
-            AND status = 'completed'
-            AND strftime('%Y-W%W', created_at) != ?
-        """, (table_id, current_week))
-        
-        deleted_sessions = cursor.rowcount
+        hidden_count = cursor.rowcount
         
         conn.commit()
-        print(f"Deleted {deleted_summaries} weekly summaries and {deleted_sessions} sessions for table {table_id}")
+        print(f"Hidden {hidden_count} weekly records for table {table_id}")
         
         return {
-            'deleted_summaries': deleted_summaries,
-            'deleted_sessions': deleted_sessions,
+            'hidden_count': hidden_count,
             'current_week': current_week
         }
         
     except Exception as e:
-        print(f"Error deleting weekly records: {e}")
+        print(f"Error hiding weekly records: {e}")
         conn.rollback()
         raise e
     finally:
         conn.close()
 
-def delete_previous_monthly_records(table_id):
-    """Delete all monthly summary records except the current month"""
+def hide_previous_monthly_records(table_id):
+    """Hide all monthly summary records from display except the current month"""
     conn = get_db_connection()
     cursor = conn.cursor()
     
@@ -722,35 +754,37 @@ def delete_previous_monthly_records(table_id):
         # Get current month in format YYYY-MM
         current_month = datetime.now().strftime('%Y-%m')
         
-        # Delete from monthly_summaries (historical data)
+        # First, ensure summaries exist for all months with data
         cursor.execute("""
-            DELETE FROM monthly_summaries 
+            INSERT OR IGNORE INTO monthly_summaries (table_id, year_month, total_sales)
+            SELECT 
+                table_id,
+                strftime('%Y-%m', created_at) as year_month,
+                SUM(total_amount) as total_sales
+            FROM sessions 
+            WHERE table_id = ? AND status = 'completed'
+            GROUP BY table_id, strftime('%Y-%m', created_at)
+        """, (table_id,))
+        
+        # Hide previous months (but keep the data)
+        cursor.execute("""
+            UPDATE monthly_summaries 
+            SET hidden_from_display = 1
             WHERE table_id = ? AND year_month != ?
         """, (table_id, current_month))
         
-        deleted_summaries = cursor.rowcount
-        
-        # Delete from sessions table - all completed sessions not in current month
-        cursor.execute("""
-            DELETE FROM sessions 
-            WHERE table_id = ? 
-            AND status = 'completed'
-            AND strftime('%Y-%m', created_at) != ?
-        """, (table_id, current_month))
-        
-        deleted_sessions = cursor.rowcount
+        hidden_count = cursor.rowcount
         
         conn.commit()
-        print(f"Deleted {deleted_summaries} monthly summaries and {deleted_sessions} sessions for table {table_id}")
+        print(f"Hidden {hidden_count} monthly records for table {table_id}")
         
         return {
-            'deleted_summaries': deleted_summaries,
-            'deleted_sessions': deleted_sessions,
+            'hidden_count': hidden_count,
             'current_month': current_month
         }
         
     except Exception as e:
-        print(f"Error deleting monthly records: {e}")
+        print(f"Error hiding monthly records: {e}")
         conn.rollback()
         raise e
     finally:
