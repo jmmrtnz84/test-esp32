@@ -282,14 +282,14 @@ function MonthlyTable({ tableID }) {
             <div className="actions-dropdown absolute bottom-full mb-2 right-0 bg-[#13394A] border-2 border-[#D4AC54] rounded-lg shadow-lg overflow-hidden z-10 min-w-[200px]">
               <button
                 onClick={() => { setShowSaveMonthlyRecords(true); setShowActionMenu(false); }}
-                className="w-full px-6 py-3 text-left text-white hover:bg-[#D4AC54] transition-colors duration-300 flex items-center gap-3"
+                className="w-full px-6 py-3 text-left text-white hover:bg-[#D4AC54] transition-colors duration-300 flex items-center gap-3 cursor-pointer"
               >
                 <i className="fa-solid fa-floppy-disk"></i>
                 Save Records
               </button>
               <button
                 onClick={() => { setShowDeleteConfirm(true); setShowActionMenu(false); }}
-                className="w-full px-6 py-3 text-left text-white hover:bg-red-600 transition-colors duration-300 flex items-center gap-3 border-t border-[#D4AC54]"
+                className="w-full px-6 py-3 text-left text-white hover:bg-red-600 transition-colors duration-300 flex items-center gap-3 border-t border-[#D4AC54] cursor-pointer"
               >
                 <i className="fa-solid fa-trash"></i>
                 Clear Previous
