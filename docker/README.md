@@ -1,4 +1,4 @@
-# Sargo v1.4.0-beta - Production Deployment
+# Sargo v1.6.0-beta - Production Deployment
 
 ## Prerequisites
 - Docker & Docker Compose installed
@@ -129,7 +129,13 @@ sudo docker load -i sargo-frontend_<VERSION>.tar
 ```yaml
 image: symbio626/sargo-backend:<VERSION>
 ```
-#### 12. Build image
+#### 12. Decrypt .env`
+```bash
+ansible-vault decrypt .env
+
+# Input password when prompted
+```
+#### 13. Build image
 ```bash
 # Build without console
 sudo docker-compose -f docker-compose.prod.yml up -d
@@ -137,7 +143,12 @@ sudo docker-compose -f docker-compose.prod.yml up -d
 # Build with console
 sudo docker-compose -f docker-compose.prod.yml up --build
 ```
+#### 14. Encrypt .env`
+```bash
+ansible-vault encrypt .env
 
+# Input password when prompted
+```
 
 
 ## Access Application
@@ -183,40 +194,3 @@ docker compose -f docker-compose.prod.yml down -v
 - **5173**: Frontend (React)
 - **5000**: Backend API (Flask)
 
-## Data Persistence
-- Database is stored in a Docker volume
-- Data persists between container restarts
-- Backup the volume for data safety
-
-## Security Notes
-
-### General Security
-- Restrict port access using firewall rules
-- Regularly update Docker images
-- Monitor container logs for suspicious activity
-- Use non-root user inside containers when possible
-
-## Troubleshooting
-
-### Common Issues
-
-**Services won't start:**
-```bash
-# Check logs
-docker compose -f docker-compose.prod.yml logs
-
-# Check if ports are already in use
-netstat -tulpn | grep ':5000\|:5173'
-```
-
-**Secrets not working:**
-- Ensure secret files exist in the `secrets/` directory
-- Check file permissions (should be readable by Docker)
-- Verify secret file names match those in docker-compose.prod.yml
-
-**Database issues:**
-```bash
-# Reset database (WARNING: This will delete all data)
-docker compose -f docker-compose.prod.yml down -v
-docker compose -f docker-compose.prod.yml up -d
-```
