@@ -378,12 +378,12 @@ function MonthlyTable({ tableID }) {
           <div className="bg-[#13394A] px-10 py-13 rounded-3xl shadow-lg w-80 text-center font-[sans-serif] border-4 border-[#D4AC54]"
             onClick={(e) => e.stopPropagation()}
           >
-            <i className="fa-solid fa-circle-check text-green-500 text-[5em] mb-3"></i>
+            <i className="fa-solid fa-circle-check text-[5em] mb-3" style={{ color: '#D4AC54' }}></i>
             <h1 className='mb-4 uppercase text-white font-bold'>Records Deleted</h1>
             <p className='text-white mb-8 text-sm'>Previous monthly records have been successfully deleted.</p>
             <button
               onClick={() => setShowDeleteSuccess(false)}
-              className="bg-[#007BFF] text-white px-10 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
+              className="bg-[#D4AC54] text-white px-10 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
             >
               Close
             </button>
