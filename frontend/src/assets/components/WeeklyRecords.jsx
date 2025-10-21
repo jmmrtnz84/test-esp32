@@ -190,8 +190,8 @@ function WeeklyTable({ tableID }) {
     try {
       const password = document.querySelector('input[type="password"]').value;
       
-      const response = await fetch(`${API_BASE_URL}/api/delete-weekly-records/${tableID}`, {
-        method: 'DELETE',
+      const response = await fetch(`${API_BASE_URL}/api/hide-weekly-records/${tableID}`, {
+        method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
@@ -201,7 +201,7 @@ function WeeklyTable({ tableID }) {
       if (response.ok) {
         setShowPasswordModal(false);
         setShowDeleteSuccess(true);
-        // Refresh data after deletion
+        // Refresh data after hiding records
         await fetchSalesData();
       } else {
         const data = await response.json();
@@ -343,8 +343,8 @@ function WeeklyTable({ tableID }) {
               <i onClick={() => setShowDeleteConfirm(false)} className="fa-solid fa-xmark 2xl:text-4xl text-3xl mb-3 text-[#D4AC54] hover:scale-120 transition-transform duration-300 cursor-pointer"></i>
             </div>
             <i className="fa-solid fa-triangle-exclamation text-red-500 text-[5em] mb-3"></i>
-            <h1 className='mb-4 uppercase text-white font-bold'>Delete Previous Weeks?</h1>
-            <p className='text-white mb-8 text-sm'>This will permanently delete all previous weekly records. The current week will be preserved.</p>
+            <h1 className='mb-4 uppercase text-white font-bold'>Clear Previous Weeks?</h1>
+            <p className='text-white mb-8 text-sm'>This will hide all previous weekly records from display. The current week will remain visible.</p>
             <div className="flex justify-center gap-3">
               <button
                 onClick={() => setShowDeleteConfirm(false)}
@@ -356,7 +356,7 @@ function WeeklyTable({ tableID }) {
                 onClick={handleDeleteConfirm}
                 className="bg-red-600 px-10 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer text-white"
               >
-                Yes, Delete
+                Yes, Clear
               </button>
             </div>
           </div>
@@ -380,8 +380,8 @@ function WeeklyTable({ tableID }) {
             onClick={(e) => e.stopPropagation()}
           >
             <i className="fa-solid fa-circle-check text-[5em] mb-3" style={{ color: '#D4AC54' }}></i>
-            <h1 className='mb-4 uppercase text-white font-bold'>Records Deleted</h1>
-            <p className='text-white mb-8 text-sm'>Previous weekly records have been successfully deleted.</p>
+            <h1 className='mb-4 uppercase text-white font-bold'>Records Cleared</h1>
+            <p className='text-white mb-8 text-sm'>Previous weekly records have been successfully cleared.</p>
             <button
               onClick={() => setShowDeleteSuccess(false)}
               className="bg-[#D4AC54] text-white px-10 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
