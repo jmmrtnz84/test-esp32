@@ -235,6 +235,56 @@ void reportStateToBackend() {
   }
 }
 
+// NEW: Unified start session function (called by button OR MQTT)
+void startSession() {
+  if (sessionState != VACANT) {
+    Serial.println("Cannot start - table not vacant");
+    return;
+  }
+  
+  counting = true;
+  sessionState = ACTIVE;
+  startMillis = millis();
+  counter = 0;
+  display_time(counter);
+  
+  // Save to NVS immediately
+  saveSessionToNVS();
+  
+  // Open panel
+  openPanel();
+  delay(2400);
+  stopMotor();
+  
+  Serial.println("NEW SESSION STARTED");
+  Serial.println("Start time (millis): " + String(startMillis));
+}
+
+// NEW: Unified end session function (called by button OR MQTT)
+void endSession() {
+  if (sessionState != ACTIVE || !counting) {
+    Serial.println("Cannot end - session not active");
+    return;
+  }
+  
+  counting = false;
+  sessionState = DONE;
+  finalTime = counter;
+  
+  // Save to NVS immediately
+  saveSessionToNVS();
+  
+  // Close panel
+  closePanel();
+  delay(2300);
+  stopMotor();
+  
+  // Report final state to backend
+  reportStateToBackend();
+  
+  Serial.println("Session ended - Final time: " + String(finalTime) + " seconds");
+}
+
 void on_message(char* topic, byte* payload, unsigned int length) {
   String message = "";
   for (int i = 0; i < length; i++) {
@@ -246,14 +296,14 @@ void on_message(char* topic, byte* payload, unsigned int length) {
   // Handle status updates from backend
   if (String(topic) == status_topic) {
     if (message == "start_timer") {
-      Serial.println("Backend confirms: start timer");
-      // Timer already started by button press, just confirm
-      
+      Serial.println("Backend command: START TIMER");
+      startSession();  // Use unified function
+      publishButtonPress("start");  // Notify backend that ESP32 started
     }
     else if (message == "end_timer") {
-      Serial.println("Backend confirms: end timer");
-      // Timer already ended by button press, just confirm
-      
+      Serial.println("Backend command: END TIMER");
+      endSession();  // Use unified function
+      publishButtonPress("end");  // Notify backend that ESP32 ended
     }
     else if (message == "payment_completed") {
       // Payment is done, reset to vacant state
@@ -353,21 +403,8 @@ void loop() {
       startButtonPressed = true;
     } 
     else if (millis() - pressTime >= 500 && sessionState == VACANT) {
-      counting = true;
-      sessionState = ACTIVE;
-      startMillis = millis();
-      counter = 0;
-      display_time(counter);
-      
-      // Save to NVS immediately
-      saveSessionToNVS();
-      
-      publishButtonPress("start");
-      openPanel();
-      delay(2300);
-      stopMotor();
-      Serial.println("NEW SESSION STARTED");
-      Serial.println("Start time (millis): " + String(startMillis));
+      startSession();  // Use unified function
+      publishButtonPress("start");  // Notify backend
       startButtonPressed = false;
     }
     else if (millis() - pressTime >= 500 && counting && sessionState == ACTIVE && !showingPrice) {
@@ -391,18 +428,8 @@ void loop() {
       endButtonPressed = true;
     } 
     else if (millis() - pressTime >= 1000) {
-      counting = false;
-      sessionState = DONE;
-      finalTime = counter;  // Store final time
-      
-      saveSessionToNVS(); // Save to NVS immediately
-      publishButtonPress("end");
-      reportStateToBackend(); // Report final state to backend
-      
-      closePanel();
-      delay(2300);
-      stopMotor();
-      Serial.println("Session ended - Final time: " + String(finalTime) + " seconds");
+      endSession();  // Use unified function
+      publishButtonPress("end");  // Notify backend
       endButtonPressed = false;
     }
   } else {
@@ -447,7 +474,7 @@ void loop() {
   // ------------------- Price Display -------------------
   if (showingPrice) {
     display.showNumberDecEx(totalPrice, 0, false);  // Show price without colon or leading zeros
-    if (currentMillis - priceDisplayStart >= 2500) { // show for 5 seconds
+    if (currentMillis - priceDisplayStart >= 2500) { // show for 2.5 seconds
       showingPrice = false;
       display_time(counter);  // revert to timer display
       Serial.println("Price display ended, returning to timer");
