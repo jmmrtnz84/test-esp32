@@ -1,8 +1,6 @@
 #include <TM1637Display.h>
 #include <WiFi.h>
 #include <PubSubClient.h>
-#include <ArduinoJson.h>
-#include <Preferences.h>  // ESP32 NVS library
 
 // WiFi credentials
 const char* ssid = "SARGO";
@@ -16,16 +14,12 @@ const int mqtt_port = 1883;
 const int TABLE_ID = 1;
 const char* mqtt_client_id = "ESP32_Table_1";  // Unique ID for ESP32
 
-// MQTT topics
+// MQTT topic
 String mqtt_topic = "billiards/table/" + String(TABLE_ID) + "/button";
 String status_topic = "billiards/table/" + String(TABLE_ID) + "/status";
-String state_report_topic = "billiards/table/" + String(TABLE_ID) + "/state_report";
 
 WiFiClient espClient;
 PubSubClient client(espClient);
-
-// NVS (Non-Volatile Storage) for persistence
-Preferences preferences;
 
 // Button pins
 const int START_BUTTON_PIN = 14;
@@ -49,8 +43,8 @@ int motorSpeed = 200;
 // Timer variables
 bool counting = false;
 unsigned long counter = 0;
+unsigned long lastUpdate = 0;
 unsigned long startMillis = 0;
-unsigned long pausedAtMillis = 0;  // Track when we paused (for power loss recovery)
 
 // Session state tracking
 enum SessionState {
@@ -84,12 +78,6 @@ void setup() {
   pinMode(enableA, OUTPUT);
   pinMode(relayPin, OUTPUT);
   stopMotor();  // ensure motor is off at startup
-  
-  // Initialize NVS
-  preferences.begin("billiards", false);
-  
-  // Restore session state from NVS (if exists)
-  restoreSessionFromNVS();
   
   // Connect to WiFi
   setup_wifi();
@@ -134,11 +122,6 @@ void reconnect_mqtt() {
       // Subscribe to status updates from backend
       client.subscribe(status_topic.c_str());
       Serial.println("Subscribed to: " + status_topic);
-      
-      // Report current state to backend after reconnection
-      delay(500);
-      reportStateToBackend();
-      
     } else {
       Serial.print(" failed, rc=");
       Serial.print(client.state());
@@ -148,143 +131,7 @@ void reconnect_mqtt() {
   }
 }
 
-// Save session state to NVS (flash memory)
-void saveSessionToNVS() {
-  preferences.putUInt("state", (unsigned int)sessionState);
-  preferences.putULong("counter", counter);
-  preferences.putULong("startMillis", startMillis);
-  preferences.putULong("finalTime", finalTime);
-  preferences.putBool("counting", counting);
-  preferences.putULong("pausedAt", millis());  // Save when we paused
-  
-  Serial.println("NVS: Session saved to flash");
-}
-
-// Restore session state from NVS after reboot
-void restoreSessionFromNVS() {
-  sessionState = (SessionState)preferences.getUInt("state", VACANT);
-  
-  if (sessionState == VACANT) {
-    Serial.println("NVS: No active session to restore");
-    counter = 0;
-    finalTime = 0;
-    counting = false;
-    display.showNumberDecEx(0, 0b01000000, true);
-    return;
-  }
-  
-  // Restore session data
-  counter = preferences.getULong("counter", 0);
-  startMillis = preferences.getULong("startMillis", 0);
-  finalTime = preferences.getULong("finalTime", 0);
-  bool wasCounting = preferences.getBool("counting", false);
-  unsigned long pausedAt = preferences.getULong("pausedAt", 0);
-  
-  if (sessionState == ACTIVE && wasCounting) {
-    // Calculate time that passed while powered off
-    unsigned long downtime = millis() - pausedAt;
-    
-    // Adjust startMillis to account for downtime
-    // This makes the timer continue from where it left off
-    startMillis = millis() - (counter * 1000);
-    
-    counting = true;
-    
-    Serial.println("NVS: Restored ACTIVE session");
-    Serial.println("Counter was at: " + String(counter) + " seconds");
-    Serial.println("Resuming timer...");
-    
-    display_time(counter);
-    
-    // Panel should already be open, but ensure it
-    openPanel();
-    delay(2400);
-    stopMotor();
-  }
-  else if (sessionState == DONE) {
-    counting = false;
-    display_time(finalTime);
-    
-    Serial.println("NVS: Restored DONE session");
-    Serial.println("Final time: " + String(finalTime) + " seconds");
-  }
-}
-
-// Clear session from NVS
-void clearSessionFromNVS() {
-  preferences.clear();
-  Serial.println("NVS: Session cleared from flash");
-}
-
-// Report current ESP32 state to backend (ESP32 is source of truth)
-void reportStateToBackend() {
-  StaticJsonDocument<256> doc;
-  doc["table_id"] = TABLE_ID;
-  doc["state"] = (sessionState == VACANT) ? "vacant" : (sessionState == ACTIVE) ? "active" : "done";
-  doc["counter"] = counter;
-  doc["final_time"] = finalTime;
-  doc["counting"] = counting;
-  
-  String jsonString;
-  serializeJson(doc, jsonString);
-  
-  if (client.publish(state_report_topic.c_str(), jsonString.c_str())) {
-    Serial.println("REPORTED STATE: " + jsonString);
-  } else {
-    Serial.println("Failed to report state");
-  }
-}
-
-// NEW: Unified start session function (called by button OR MQTT)
-void startSession() {
-  if (sessionState != VACANT) {
-    Serial.println("Cannot start - table not vacant");
-    return;
-  }
-  
-  counting = true;
-  sessionState = ACTIVE;
-  startMillis = millis();
-  counter = 0;
-  display_time(counter);
-  
-  // Save to NVS immediately
-  saveSessionToNVS();
-  
-  // Open panel
-  openPanel();
-  delay(2400);
-  stopMotor();
-  
-  Serial.println("NEW SESSION STARTED");
-  Serial.println("Start time (millis): " + String(startMillis));
-}
-
-// NEW: Unified end session function (called by button OR MQTT)
-void endSession() {
-  if (sessionState != ACTIVE || !counting) {
-    Serial.println("Cannot end - session not active");
-    return;
-  }
-  
-  counting = false;
-  sessionState = DONE;
-  finalTime = counter;
-  
-  // Save to NVS immediately
-  saveSessionToNVS();
-  
-  // Close panel
-  closePanel();
-  delay(2300);
-  stopMotor();
-  
-  // Report final state to backend
-  reportStateToBackend();
-  
-  Serial.println("Session ended - Final time: " + String(finalTime) + " seconds");
-}
-
+// Callback for incoming MQTT messages
 void on_message(char* topic, byte* payload, unsigned int length) {
   String message = "";
   for (int i = 0; i < length; i++) {
@@ -296,14 +143,44 @@ void on_message(char* topic, byte* payload, unsigned int length) {
   // Handle status updates from backend
   if (String(topic) == status_topic) {
     if (message == "start_timer") {
-      Serial.println("Backend command: START TIMER");
-      startSession();  // Use unified function
-      publishButtonPress("start");  // Notify backend that ESP32 started
+      Serial.println("Starting timer");
+      
+      if (sessionState == VACANT) {
+        delay(500);
+        counting = true;
+        sessionState = ACTIVE;
+        startMillis = millis();
+        counter = 0;
+        display_time(counter);
+        
+        // Open panel
+        openPanel();
+        delay(2400);
+        stopMotor();
+        
+        Serial.println("Timer started");
+        Serial.println("Start time: " + String(startMillis));
+      } else {
+        Serial.println("Cannot start - table not vacant");
+      }
     }
     else if (message == "end_timer") {
-      Serial.println("Backend command: END TIMER");
-      endSession();  // Use unified function
-      publishButtonPress("end");  // Notify backend that ESP32 ended
+      Serial.println("Stopping timer");
+      
+      if (sessionState == ACTIVE && counting) {
+        counting = false;
+        sessionState = DONE;
+        finalTime = counter;  // Store final time
+        
+        // Close panel and trigger buzzer
+        closePanel();
+        delay(2300);
+        stopMotor();
+        
+        Serial.println("Timer stopped - Final time: " + String(finalTime) + " seconds");
+      } else {
+        Serial.println("Timer already stopped or not active");
+      }
     }
     else if (message == "payment_completed") {
       // Payment is done, reset to vacant state
@@ -314,20 +191,12 @@ void on_message(char* topic, byte* payload, unsigned int length) {
         finalTime = 0;
         counter = 0;
         counting = false;
-        display.showNumberDecEx(0, 0b01000000, true);
-        
-        // Clear from NVS
-        clearSessionFromNVS();
+        display.showNumberDecEx(0, 0b01000000, true);  // Reset display to 00:00
         
         Serial.println("State: VACANT, ready for new session");
       } else {
         Serial.println("WARNING: Received payment_completed but session not in DONE state");
       }
-    }
-    else if (message == "request_state") {
-      // Backend is asking for current state
-      Serial.println("Backend requesting state...");
-      reportStateToBackend();
     }
   }
 }
@@ -403,20 +272,31 @@ void loop() {
       startButtonPressed = true;
     } 
     else if (millis() - pressTime >= 500 && sessionState == VACANT) {
-      startSession();  // Use unified function
-      publishButtonPress("start");  // Notify backend
+      counting = true;
+      sessionState = ACTIVE;
+      startMillis = millis();
+      counter = 0;
+      display_time(counter);
+      publishButtonPress("start");
+      openPanel();
+      delay(2300);
+      stopMotor();
+      Serial.println("NEW SESSION STARTED - Timer initialized");
+      Serial.println("Start time: " + String(startMillis));
       startButtonPressed = false;
     }
+
     else if (millis() - pressTime >= 500 && counting && sessionState == ACTIVE && !showingPrice) {
       priceDisplayStart = currentMillis;
       showingPrice = true;
       Serial.println("Showing price: " + String(totalPrice) + " pesos");
-      startButtonPressed = false;
+      startButtonPressed = false;    // Prevent repeat triggers
     }
+
     else if (millis() - pressTime >= 500 && sessionState == DONE) {
       Serial.println("Cannot start - waiting for payment completion");
-      startButtonPressed = false;
     }
+
   } else {
     startButtonPressed = false;
   }
@@ -428,8 +308,14 @@ void loop() {
       endButtonPressed = true;
     } 
     else if (millis() - pressTime >= 1000) {
-      endSession();  // Use unified function
-      publishButtonPress("end");  // Notify backend
+      counting = false;
+      sessionState = DONE;
+      finalTime = counter;  // Store final time
+      publishButtonPress("end");
+      closePanel();
+      delay(2300);
+      stopMotor();
+      Serial.println("Session ended - Final time: " + String(finalTime) + " seconds");
       endButtonPressed = false;
     }
   } else {
@@ -446,11 +332,7 @@ void loop() {
       counter = elapsed;
       display_time(counter);
       
-      // Save to NVS every 10 seconds to reduce flash wear
-      if (counter % 10 == 0) {
-        saveSessionToNVS();
-      }
-      
+      // Debug output every 10 seconds to avoid spam
       if (counter % 10 == 0 || counter < 5) {
         Serial.println("Timer running: " + String(counter) + " seconds");
       }
@@ -474,7 +356,7 @@ void loop() {
   // ------------------- Price Display -------------------
   if (showingPrice) {
     display.showNumberDecEx(totalPrice, 0, false);  // Show price without colon or leading zeros
-    if (currentMillis - priceDisplayStart >= 2500) { // show for 2.5 seconds
+    if (currentMillis - priceDisplayStart >= 2500) { // show for 5 seconds
       showingPrice = false;
       display_time(counter);  // revert to timer display
       Serial.println("Price display ended, returning to timer");
