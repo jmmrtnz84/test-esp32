@@ -278,3 +278,46 @@ class SessionService:
     def get_active_session(table_id):
         """Get active session data for a table"""
         return active_sessions.get(table_id)
+    
+    @staticmethod
+    def create_session_from_esp32(table_id, start_time):
+        """Create backend session from ESP32 state report"""
+        if table_id not in active_sessions:
+            active_sessions[table_id] = {
+                'start_time': start_time,
+                'table_id': table_id,
+                'status': 'active'
+            }
+            save_active_session(table_id, active_sessions[table_id])
+            print(f"DEBUG: Backend session created from ESP32 for table {table_id}")
+
+    @staticmethod
+    def revert_to_active(table_id):
+        """Revert session from ended back to active (ESP32 override)"""
+        if table_id in active_sessions:
+            active_sessions[table_id]['status'] = 'active'
+            active_sessions[table_id]['end_time'] = None
+            save_active_session(table_id, active_sessions[table_id])
+            print(f"DEBUG: Session reverted to active for table {table_id}")
+
+    @staticmethod
+    def end_session_with_duration(table_id, duration_seconds):
+        """End session with explicit duration from ESP32"""
+        if table_id in active_sessions:
+            session_data = active_sessions[table_id]
+            end_time = datetime.now()
+            
+            duration_minutes = max(duration_seconds // 60, 1)
+            total_amount = calculate_price(duration_minutes)
+            
+            active_sessions[table_id].update({
+                'end_time': end_time,
+                'duration_minutes': duration_minutes,
+                'actual_duration_seconds': duration_seconds,
+                'total_amount': total_amount,
+                'status': 'ended',
+                'session_time': format_session_time(duration_seconds)
+            })
+            
+            save_active_session(table_id, active_sessions[table_id])
+            print(f"DEBUG: Session ended with ESP32 duration for table {table_id}")
