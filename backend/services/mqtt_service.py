@@ -9,6 +9,7 @@ class MQTTService:
         self.broker_host = broker_host
         self.broker_port = broker_port
         self.client = mqtt.Client()
+        self.processing_button_action = {}  # Track which actions we're processing
         self.setup_client()
         
     def setup_client(self):
@@ -40,13 +41,10 @@ class MQTTService:
     def on_message(self, client, userdata, msg):
         """Handle incoming MQTT messages from ESP32"""
         try:
-            # Decode message
             topic = msg.topic
             payload = msg.payload.decode('utf-8')
             print(f"MQTT: Received message on {topic}: {payload}")
             
-            # Parse topic to get table ID
-            # Topic format: billiards/table/1/button
             topic_parts = topic.split('/')
             if len(topic_parts) >= 3 and topic_parts[0] == 'billiards' and topic_parts[1] == 'table':
                 table_id = int(topic_parts[2])
@@ -63,8 +61,14 @@ class MQTTService:
                     message_data = json.loads(payload)
                     action = message_data.get('action')
                 except json.JSONDecodeError:
-                    # If not JSON, treat payload as action directly
                     action = payload.strip().lower()
+                
+                # Check if this is a response to our own command (prevent loop)
+                action_key = f"{table_id}_{action}"
+                if self.processing_button_action.get(action_key):
+                    print(f"MQTT: Ignoring echo - this is response to our own command")
+                    self.processing_button_action[action_key] = False
+                    return
                 
                 print(f"MQTT: Processing action '{action}' for table {table_id}")
                 
@@ -95,6 +99,7 @@ class MQTTService:
     def handle_state_report(self, table_id, payload):
         """
         Handle state reports from ESP32 (ESP32 is source of truth)
+        This syncs backend state FROM ESP32, not the other way around
         """
         try:
             state_data = json.loads(payload)
@@ -154,6 +159,24 @@ class MQTTService:
             print(f"MQTT: Failed to parse state report JSON from table {table_id}")
         except Exception as e:
             print(f"MQTT: Error handling state report: {e}")
+    
+    def send_start_command(self, table_id):
+        """Send start command to ESP32 (called from Flask routes)"""
+        action_key = f"{table_id}_start"
+        self.processing_button_action[action_key] = True
+        
+        status_topic = f"billiards/table/{table_id}/status"
+        self.client.publish(status_topic, "start_timer")
+        print(f"MQTT: Sent start_timer command to table {table_id}")
+    
+    def send_end_command(self, table_id):
+        """Send end command to ESP32 (called from Flask routes)"""
+        action_key = f"{table_id}_end"
+        self.processing_button_action[action_key] = True
+        
+        status_topic = f"billiards/table/{table_id}/status"
+        self.client.publish(status_topic, "end_timer")
+        print(f"MQTT: Sent end_timer command to table {table_id}")
             
     def start(self):
         """Start MQTT client in background thread"""
