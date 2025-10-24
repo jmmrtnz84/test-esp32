@@ -6,7 +6,7 @@ import WeeklyTable from '../components/WeeklyRecords';
 import MonthlyTable from '../components/MonthlyRecords';
 import { API_BASE_URL } from '../utils/config';
 
-function SalesPage() {
+function SalesPage({handleCapsLockDown, handleCapsLockUp, isCapsLock}) {
   const [tableNumber, setTableNumber] = useState([]);
   const [showTableNumber, setShowTableNumber] = useState(false);
   const [viewTable, setViewTable] = useState('Daily');
@@ -134,8 +134,12 @@ function SalesPage() {
 
         <div>
           {viewTable === 'Daily' && <DailyTable tableID={finalTableId} />}
-          {viewTable === 'Weekly' && <WeeklyTable tableID={finalTableId} />}
-          {viewTable === 'Monthly' && <MonthlyTable tableID={finalTableId} />}
+          {viewTable === 'Weekly' && <WeeklyTable tableID={finalTableId} handleCapsLockDown={handleCapsLockDown} 
+          handleCapsLockUp={handleCapsLockUp} 
+          isCapsLock={isCapsLock}/>}
+          {viewTable === 'Monthly' && <MonthlyTable tableID={finalTableId} handleCapsLockDown={handleCapsLockDown} 
+          handleCapsLockUp={handleCapsLockUp} 
+          isCapsLock={isCapsLock}/>}
         </div>
       </section>
     </>

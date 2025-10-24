@@ -11,7 +11,7 @@ import { useState, useEffect } from 'react';
 import { API_BASE_URL } from '../utils/config';
 import LoadingAnimation from './Loading';
 
-function PaymentContent({ tableID, sessionData, setSessionData, navigateToHomepage }) {
+function PaymentContent({ tableID, sessionData, setSessionData, navigateToHomepage, handleCapsLockDown, handleCapsLockUp, isCapsLock }) {
   const navigation = useNavigate();
   const [selectedMethod, setSelectedMethod] = useState(null);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
@@ -541,6 +541,9 @@ function PaymentContent({ tableID, sessionData, setSessionData, navigateToHomepa
         onClose={() => setShowPasswordModal(false)}
         onVerify={handlePasswordVerified}
         loading={loading}
+        handleCapsLockDown={handleCapsLockDown} 
+        handleCapsLockUp={handleCapsLockUp} 
+        isCapsLock={isCapsLock}
       />
     </>
   )

@@ -7,7 +7,7 @@ import RJLogo from '../images/RJ-Logo.png'
 import LoadingAnimation from './Loading';
 import PasswordModal from './PasswordModal';
 
-function MonthlyTable({ tableID }) {
+function MonthlyTable({ tableID, handleCapsLockDown, handleCapsLockUp, isCapsLock }) {
   const [monthlyData, setMonthlyData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showNoMonthlyRecords, setShowNoMonthlyRecords] = useState(false);
@@ -368,6 +368,9 @@ function MonthlyTable({ tableID }) {
         onClose={() => setShowPasswordModal(false)}
         onVerify={handlePasswordVerified}
         loading={deleteLoading}
+        handleCapsLockDown={handleCapsLockDown} 
+        handleCapsLockUp={handleCapsLockUp} 
+        isCapsLock={isCapsLock}
       />
 
       {/* Delete Success Modal */}

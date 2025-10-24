@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 
 // Password verification modal
-function PasswordModal({ isOpen, onClose, onVerify, loading }) {
+function PasswordModal({ isOpen, onClose, onVerify, loading, handleCapsLockDown, handleCapsLockUp, isCapsLock }) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -59,6 +59,8 @@ function PasswordModal({ isOpen, onClose, onVerify, loading }) {
               className="w-full py-3 px-4 rounded bg-[#082137] text-white border border-[#E0A02F] focus:outline-none focus:border-[#D4AC54]"
               disabled={loading}
               onKeyPress={(e) => e.key === 'Enter' && handleSubmit(e)}
+              onKeyDown={handleCapsLockDown}
+              onKeyUp={handleCapsLockUp}
             />
 
             <span
@@ -79,6 +81,12 @@ function PasswordModal({ isOpen, onClose, onVerify, loading }) {
         </div>
 
         <p className="text-red-400 text-sm mt-2 font-[sans-serif] ms-5.5">{error}</p>
+
+        {isCapsLock && (
+          <div className='text-red-400 text-center mt-5 text-[0.85em] font-[sans-serif] font-bold'>
+            Caps Lock is ON.
+          </div>
+        )}
 
         <h1 className='uppercase font-[sans-serif] text-red-400 font-bold text-center mt-8'>Security Verification Required</h1>
       </div>

@@ -4,7 +4,7 @@ import RJLogo from '../images/RJ-Logo.png';
 import LoginWallpaper from '../images/LoginWallpaper.png';
 import { API_ENDPOINT } from '../utils/config';
 
-function ForgotPassword() {
+function ForgotPassword({handleCapsLockDown, handleCapsLockUp, isCapsLock}) {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const isAdmin = searchParams.get('admin') === 'true';
@@ -187,13 +187,21 @@ function ForgotPassword() {
         onChange={handleInputChange}
         className='bg-[#4B4A4A99] block text-white ps-4 pt-2 pb-2 rounded-[4px] w-70 border focus:border-[#D4AC54] outline-none font-[sans-serif] text-[0.9em] mb-4'
         disabled={loading}
+        onKeyDown={handleCapsLockDown}
+        onKeyUp={handleCapsLockUp}
       />
+
+      {isCapsLock && (
+        <div className='text-red-400 text-center mt-5 text-[0.85em] font-[sans-serif] font-bold'>
+          Caps Lock is ON.
+        </div>
+      )}
 
       <div className='flex justify-center'>
         <button 
           type="submit"
           disabled={loading}
-          className={`bg-[#D4AC54] py-2.5 px-12 rounded-[5px] text-[0.9em] text-white font-bold font-[sans-serif] mt-7 transition-opacity duration-500 cursor-pointer ${
+          className={`bg-[#D4AC54] py-2.5 px-12 rounded-[5px] text-[0.9em] text-white font-bold font-[sans-serif] mt-5 transition-opacity duration-500 cursor-pointer ${
             loading ? 'opacity-50 cursor-not-allowed' : 'hover:opacity-75'
           }`}
         >
@@ -221,7 +229,15 @@ function ForgotPassword() {
         onChange={handleInputChange}
         className='bg-[#4B4A4A99] block text-white ps-4 pt-2 pb-2 rounded-[4px] w-70 border focus:border-[#D4AC54] outline-none font-[sans-serif] text-[0.9em] mb-4'
         disabled={loading}
+        onKeyDown={handleCapsLockDown}
+        onKeyUp={handleCapsLockUp}
       />
+
+      {isCapsLock && (
+        <div className='text-red-400 text-center mt-5 text-[0.85em] font-[sans-serif] font-bold'>
+          Caps Lock is ON.
+        </div>
+      )}
 
       <div className='flex justify-center'>
         <button 
@@ -264,6 +280,8 @@ function ForgotPassword() {
           onChange={handleInputChange}
           className='bg-[#4B4A4A99] block text-white ps-4 pt-2 pb-2 rounded-[4px] w-70 border focus:border-[#D4AC54] outline-none font-[sans-serif] text-[0.9em] mb-4'
           disabled={loading}
+          onKeyDown={handleCapsLockDown}
+          onKeyUp={handleCapsLockUp}
         />
 
         <span
@@ -284,6 +302,8 @@ function ForgotPassword() {
             onChange={handleInputChange}
             className='bg-[#4B4A4A99] block text-white ps-4 pt-2 pb-2 rounded-[4px] w-70 border focus:border-[#D4AC54] outline-none font-[sans-serif] text-[0.9em] mb-4'
             disabled={loading}
+            onKeyDown={handleCapsLockDown}
+            onKeyUp={handleCapsLockUp}
           />
 
          <span
@@ -293,6 +313,12 @@ function ForgotPassword() {
             {showConfirmPassword ? <i className="fa-solid fa-eye text-[#D4AC54] text-[0.8em]"></i> : <i className="fa-solid fa-eye-slash text-[#D4AC54] text-[0.8em]"></i> }
           </span>
       </div>
+
+      {isCapsLock && (
+        <div className='text-red-400 text-center mt-5 text-[0.85em] font-[sans-serif] font-bold'>
+          Caps Lock is ON.
+        </div>
+      )}
 
       <div className='flex justify-center'>
         <button 

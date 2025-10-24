@@ -5,7 +5,7 @@ import LoginWallpaper from '../images/LoginWallpaper.png'
 import AdminChoiceModal from '../components/AdminChoiceModal';
 import { API_ENDPOINT } from '../utils/config';
 
-function Login() {
+function Login({handleCapsLockDown, handleCapsLockUp, isCapsLock}) {
   const [credentials, setCredentials] = useState({
     username: '',
     password: ''
@@ -126,6 +126,8 @@ function Login() {
                 onChange={handleInputChange}
                 className='bg-[#4B4A4A99] block text-white ps-4 pt-2 pb-2 rounded-[4px] w-70 border focus:border-[#D4AC54] outline-none font-[sans-serif] text-[0.9em] mb-4'
                 disabled={loading}
+                onKeyDown={handleCapsLockDown}
+                onKeyUp={handleCapsLockUp}
               />
               
               <div className="relative w-70">
@@ -138,6 +140,8 @@ function Login() {
                   onKeyPress={handleKeyPress}
                   className="bg-[#4B4A4A99] block text-white ps-4 pr-10 pt-2 pb-2 rounded-[4px] w-full border focus:border-[#D4AC54] outline-none font-[sans-serif] text-[0.9em]"
                   disabled={loading}
+                  onKeyDown={handleCapsLockDown}
+                  onKeyUp={handleCapsLockUp}
                 />
                 
                 <span
@@ -151,6 +155,12 @@ function Login() {
               {error && (
                 <div className='text-red-400 text-center mt-3 text-[0.85em]'>
                   {error}
+                </div>
+              )}
+
+              {isCapsLock && (
+                <div className='text-red-400 text-center mt-5 text-[0.85em] font-[sans-serif] font-bold'>
+                  Caps Lock is ON.
                 </div>
               )}
 

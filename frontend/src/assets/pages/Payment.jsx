@@ -4,7 +4,7 @@ import { useState } from 'react';
 import PaymentContent from '../components/PaymentComponent';
 import { Link, useNavigate } from 'react-router-dom';
 
-function PaymentPage () {
+function PaymentPage ({handleCapsLockDown, handleCapsLockUp, isCapsLock}) {
   const { tableID } = useParams();
   const navigation = useNavigate();
   const [sessionData, setSessionData] = useState(null);
@@ -43,6 +43,9 @@ function PaymentPage () {
           sessionData={sessionData}
           setSessionData={setSessionData}
           navigateToHomepage={navigateToHomepage}
+          handleCapsLockDown={handleCapsLockDown} 
+          handleCapsLockUp={handleCapsLockUp} 
+          isCapsLock={isCapsLock}
         />
       </div>
 

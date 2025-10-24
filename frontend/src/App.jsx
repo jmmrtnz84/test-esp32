@@ -12,6 +12,17 @@ import AccessDenied from "./assets/components/AccessDenied";
 
 function App() {
   const [isMobileAccess, setIsMobileAccess] = useState(false);
+  const [isCapsLock, setIsCapsLock] = useState(false);
+
+  const handleCapsLockDown = (e) => {
+    const caps = e.getModifierState("CapsLock");
+    setIsCapsLock(caps);
+  }
+
+  const handleCapsLockUp = (e) => {
+    const caps = e.getModifierState("CapsLock");
+    setIsCapsLock(caps);
+  }
 
   useEffect(() => {
     checkIfMobileAccess();
@@ -53,8 +64,8 @@ function App() {
     <BrowserRouter>
       <Routes>
         {/* Public routes */}
-        <Route path="/" element={<Login />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/" element={<Login handleCapsLockDown={handleCapsLockDown} handleCapsLockUp={handleCapsLockUp} isCapsLock={isCapsLock}/>} />
+        <Route path="/forgot-password" element={<ForgotPassword handleCapsLockDown={handleCapsLockDown} handleCapsLockUp={handleCapsLockUp} isCapsLock={isCapsLock}/>} />
         <Route path="/mobile-payment/:paymentId" element={<MobilePaymentPage />} />
         
         {/* Protected routes - require authentication */}
@@ -71,7 +82,7 @@ function App() {
           path="/sales/:tableID" 
           element={
             <ProtectedRoute>
-              <SalesPage />
+              <SalesPage handleCapsLockDown={handleCapsLockDown} handleCapsLockUp={handleCapsLockUp} isCapsLock={isCapsLock}/>
             </ProtectedRoute>
           } 
         />
@@ -80,7 +91,7 @@ function App() {
           path="/payment/:tableID" 
           element={
             <ProtectedRoute>
-              <PaymentPage />
+              <PaymentPage handleCapsLockDown={handleCapsLockDown} handleCapsLockUp={handleCapsLockUp} isCapsLock={isCapsLock}/>
             </ProtectedRoute>
           } 
         />

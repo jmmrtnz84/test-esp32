@@ -7,7 +7,7 @@ import RJLogo from '../images/RJ-Logo.png'
 import LoadingAnimation from './Loading';
 import PasswordModal from './PasswordModal';
 
-function WeeklyTable({ tableID }) {
+function WeeklyTable({ tableID, handleCapsLockDown, handleCapsLockUp, isCapsLock }) {
   const [weeklyData, setWeeklyData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showSaveModal, setShowSaveModal] = useState(false);
@@ -369,6 +369,9 @@ function WeeklyTable({ tableID }) {
         onClose={() => setShowPasswordModal(false)}
         onVerify={handlePasswordVerified}
         loading={deleteLoading}
+        handleCapsLockDown={handleCapsLockDown} 
+        handleCapsLockUp={handleCapsLockUp} 
+        isCapsLock={isCapsLock}
       />
 
       {/* Delete Success Modal */}
