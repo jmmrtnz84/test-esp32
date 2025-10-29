@@ -769,9 +769,18 @@ const confirmExportForDate = async (sessionIds) => {
                 ))}
               </div>
               
-              <p className="text-[#D4AC54] text-sm italic mb-4">
+              <p className="text-[#D4AC54] text-sm italic mb-6">
                 Note: Today's records will remain visible after saving previous days.
               </p>
+              
+              <div className="flex justify-center gap-4">
+                <button
+                  onClick={() => window.location.href = '/home'}
+                  className="bg-[#D4AC54] text-white px-6 py-2 rounded text-sm font-bold hover:opacity-85 transition-opacity duration-500 cursor-pointer"
+                >
+                  Back to Home
+                </button>
+              </div>
             </div>
           </div>
         )}
