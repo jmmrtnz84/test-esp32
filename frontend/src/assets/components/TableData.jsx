@@ -121,7 +121,7 @@ function TableContent({tableID, name, time, status, onStartSession, onEndSession
           <h1 className='text-3xl sm:text-[2.5em] text-white font-bold'>{time}</h1>
           <p className={`text-[1em] sm:text-[1.1em] font-bold font-[sans-serif] ${
             status === 'Done' ? 'text-[#4CAF50]' : 
-            status === 'In Session' ? 'text-[#F44336]' : 
+            status === 'In Session' ? 'text-[#F44336] animate-pulse' : 
             status === 'Vacant' ? 'text-[#FFA500]' : 'text-[#4B4A4A]'
           }`}>{status}</p>
         </div>
@@ -138,11 +138,17 @@ function TableContent({tableID, name, time, status, onStartSession, onEndSession
           </div>
           <div className='flex flex-col justify-center items-center gap-y-4'>
             <button onClick={salesPageNavigation} className="relative h-12 w-30 sm:w-39 overflow-hidden border-2 bg-[#18230F] border-[#D4AC54] text-white rounded-[5px] text-[0.9em] transition-all duration-200 before:absolute before:bottom-0 before:left-0 before:right-0 before:top-0 before:m-auto before:h-0 before:w-0 before:rounded-sm before:bg-[#D4AC54] before:duration-300 before:ease-out hover:before:h-40 hover:before:w-40 hover:before:opacity-80 font-[sans-serif] font-bold cursor-pointer">
-              <span className="relative z-10">SALES</span>
+              <span className="relative z-10 flex items-center justify-center gap-2">
+                <i className="fa-solid fa-chart-line text-sm"></i>
+                SALES
+              </span>
             </button>
 
             <button onClick={paymentPageNavigation} className="relative h-12 w-30 sm:w-39 overflow-hidden border-2 bg-[#18230F] border-[#D4AC54] text-white rounded-[5px] text-[0.9em] transition-all duration-200 before:absolute before:bottom-0 before:left-0 before:right-0 before:top-0 before:m-auto before:h-0 before:w-0 before:rounded-sm before:bg-[#D4AC54] before:duration-300 before:ease-out hover:before:h-40 hover:before:w-40 hover:before:opacity-80 font-[sans-serif] font-bold cursor-pointer">
-              <span className="relative z-10">PAYMENT</span>
+              <span className="relative z-10 flex items-center justify-center gap-2">
+                <i className="fa-solid fa-credit-card text-sm"></i>
+                PAYMENT
+              </span>
             </button>
 
           </div>
