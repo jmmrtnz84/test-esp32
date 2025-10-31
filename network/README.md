@@ -1,7 +1,12 @@
 # TOPOLOGY
 
-**Diagram:** `network_topology.png`  
-**Topology Type:** Wireless Star
+<div align="center">
+  <img width="670" height="500" alt="network_topology" src="https://github.com/user-attachments/assets/f2c68cdf-2dc6-40e9-b594-0e1471e4da9a" />
+</div>
+
+<div align="center">
+  <strong>Topology Type:</strong> Wireless Star
+</div>
 
 ## Central Node
 
