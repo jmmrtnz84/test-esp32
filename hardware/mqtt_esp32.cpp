@@ -146,7 +146,6 @@ void on_message(char* topic, byte* payload, unsigned int length) {
       Serial.println("Starting timer");
       
       if (sessionState == VACANT) {
-        delay(500);
         counting = true;
         sessionState = ACTIVE;
         startMillis = millis();
@@ -155,7 +154,7 @@ void on_message(char* topic, byte* payload, unsigned int length) {
         
         // Open panel
         openPanel();
-        delay(2400);
+        delay(2500);
         stopMotor();
         
         Serial.println("Timer started");
@@ -174,7 +173,7 @@ void on_message(char* topic, byte* payload, unsigned int length) {
         
         // Close panel and trigger buzzer
         closePanel();
-        delay(2300);
+        delay(2500);
         stopMotor();
         
         Serial.println("Timer stopped - Final time: " + String(finalTime) + " seconds");
@@ -279,7 +278,7 @@ void loop() {
       display_time(counter);
       publishButtonPress("start");
       openPanel();
-      delay(2300);
+      delay(2500);
       stopMotor();
       Serial.println("NEW SESSION STARTED - Timer initialized");
       Serial.println("Start time: " + String(startMillis));
@@ -313,7 +312,7 @@ void loop() {
       finalTime = counter;  // Store final time
       publishButtonPress("end");
       closePanel();
-      delay(2300);
+      delay(2500);
       stopMotor();
       Serial.println("Session ended - Final time: " + String(finalTime) + " seconds");
       endButtonPressed = false;
@@ -323,7 +322,7 @@ void loop() {
   }
 
   // Timer logic based on millis()
-  if (counting && sessionState == ACTIVE) {
+  if (counting && sessionState == ACTIVE && !showingPrice) {
     unsigned long currentMillis = millis();
     unsigned long elapsed = (currentMillis - startMillis) / 1000; // elapsed seconds
     
