@@ -7,6 +7,7 @@ import EndBall from '../images/EndBall.png'
 import DoneBall from '../images/DoneBall.png'
 import DoneTable from '../images/DoneTable.png'
 import SessionTable from '../images/SessionTable.png'
+import Switch from './ButtonState';
 
 function TableContent({tableID, name, time, status, onStartSession, onEndSession}) {
   console.log(tableID)
@@ -15,6 +16,8 @@ function TableContent({tableID, name, time, status, onStartSession, onEndSession
   const [error, setError] = useState(null);
   const [endModal, setEndModal] = useState(false);
   const [startModal, setStartModal] = useState(false);
+  const [buttonState, setButtonState] = useState(false);
+  const [buttonStateModal, setButtonStateModal] = useState(false);
 
   useEffect(() => {
     // Only fetch price if session is active and done
@@ -131,10 +134,17 @@ function TableContent({tableID, name, time, status, onStartSession, onEndSession
             <p className='text-white text-[1.1em] font-[sans-serif] text-center font-bold mb-3'>{name}</p>
             <img
               src={imageStatus[status] || DoneBall}
-              className={`w-25 mx-auto ${
+              className={`w-23 mx-auto mb-3 ${
                 status !== 'Done' ? 'cursor-pointer hover:opacity-70 transition-all duration-500' : ' pointer-events-none'}`}
               onClick={handleImageClick}
             />
+
+            <Switch
+              buttonState={buttonState}
+              setButtonStateModal={setButtonStateModal}
+              tableID={tableID}
+            />
+
           </div>
           <div className='flex flex-col justify-center items-center gap-y-4'>
             <button onClick={salesPageNavigation} className="relative h-12 w-30 sm:w-39 overflow-hidden border-2 bg-[#18230F] border-[#D4AC54] text-white rounded-[5px] text-[0.9em] transition-all duration-200 before:absolute before:bottom-0 before:left-0 before:right-0 before:top-0 before:m-auto before:h-0 before:w-0 before:rounded-sm before:bg-[#D4AC54] before:duration-300 before:ease-out hover:before:h-40 hover:before:w-40 hover:before:opacity-80 font-[sans-serif] font-bold cursor-pointer">
@@ -208,6 +218,61 @@ function TableContent({tableID, name, time, status, onStartSession, onEndSession
                 </button>
               </div>
               <p className='text-[0.8em] italic text-white'><span className='text-[#D4AC54] font-bold'>Note:</span> Proceed to payment once this action is confirmed.</p>
+            </div>
+          </div>
+        )}
+
+        {buttonStateModal && (
+          <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center"
+          onClick={() => setButtonStateModal(false)}
+          >
+            <div className="bg-[#13394A] px-10 py-12 rounded-3xl shadow-lg max-w-md text-center font-[sans-serif] border-4 border-[#D4AC54]"
+            onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex justify-end">
+                <i onClick={() => setButtonStateModal(false)} className="fa-solid fa-xmark 2xl:text-4xl text-3xl mb-3 text-[#E0A02F] hover:scale-120 transition-transform duration-300 cursor-pointer"></i>
+              </div>
+
+              <i className="fa-solid fa-gear text-[#D4AC54] text-[5em] mb-3"></i>
+              <h1 className='mb-5 text-white uppercase font-bold'>Confirm Action</h1>
+              <p className="mb-8 text-white">Are you sure you want to enable the button? <span className='font-bold text-[#D4AC54] uppercase'>{name}</span> button will be <span className='font-bold text-[#D4AC54] uppercase'> activated </span> and can initiate a session.</p>
+              <div className="flex justify-center gap-3 mb-7">
+                <button
+                  onClick={() => { setButtonState(true); setButtonStateModal(false) }}
+                  className="bg-[#4CAF50] font-bold text-white px-9 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
+                >
+                  Enable
+                </button>
+              </div>
+              <p className='text-[0.8em] italic text-white'><span className='text-[#D4AC54] font-bold'>Note:</span> Players can initiate their own session.</p>
+            </div>
+          </div>
+        )}
+
+        {(buttonStateModal && buttonState) && (
+          <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center"
+          onClick={() => setButtonStateModal(false)}
+          >
+            <div className="bg-[#13394A] px-10 py-12 rounded-3xl shadow-lg max-w-md text-center font-[sans-serif] border-4 border-[#D4AC54]"
+            onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex justify-end">
+                <i onClick={() => setButtonStateModal(false)} className="fa-solid fa-xmark 2xl:text-4xl text-3xl mb-3 text-[#E0A02F] hover:scale-120 transition-transform duration-300 cursor-pointer"></i>
+              </div>
+
+              <i className="fa-solid fa-gear text-[#D4AC54] text-[5em] mb-3"></i>
+              <h1 className='mb-5 text-white uppercase font-bold'>Confirm Action</h1>
+              <p className="mb-8 text-white">Are you sure you want to disable the button? <span className='font-bold text-[#D4AC54] uppercase'>{name}</span> button will <span className='font-bold text-[#D4AC54] uppercase'>no longer</span> be able to initiate a session.</p>
+              <div className="flex justify-center gap-3 mb-7">
+                {/* Dito mo lagay MARK yung logic nung pag enable or disable*/}
+                <button
+                  onClick={() => { setButtonState(false); setButtonStateModal(false) }}
+                  className="bg-[#F44336] font-bold text-white px-9 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
+                >
+                  Disable
+                </button>
+              </div>
+              <p className='text-[0.8em] italic text-white'><span className='text-[#D4AC54] font-bold'>Note:</span> Players are unable to start their own sessions.</p>
             </div>
           </div>
         )}
