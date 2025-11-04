@@ -11,6 +11,9 @@ function SalesPage({handleCapsLockDown, handleCapsLockUp, isCapsLock}) {
   const [showTableNumber, setShowTableNumber] = useState(false);
   const [viewTable, setViewTable] = useState('Daily');
   const { tableId } = useParams(); // Use React Router's useParams
+  const [moreOptionsDaily, setMoreOptionsDaily] = useState(false);
+  const [moreOptionsWeekly, setMoreOptionsWeekly] = useState(false);
+  const [moreOptionsMonthly, setMoreOptionsMonthly] = useState(false);
   
   // Debug logging
   console.log('tableId from useParams:', tableId);
@@ -57,10 +60,11 @@ function SalesPage({handleCapsLockDown, handleCapsLockUp, isCapsLock}) {
 
   return (
     <>
-     <header className='mb-10'>
+     <header className='mb-15'>
         <div className='flex flex-col sm:flex-row items-center gap-3 sm:gap-0 sm:justify-between pt-10 pb-3 px-15 gap-y-10 sm:gap-y-0'>
           <Link to='/home'>
             <div>
+              <i className="fa-solid fa-arrow-left cursor-pointer transition-all duration-300 transform hover:scale-130 active:scale-95 text-[#D4AC54] text-[1.3em] me-3"></i>
               <img src={RJLogo} className='inline-block w-25 me-2'/>
               <p className='inline-block text-white text-xl font-[sans-serif]'>Billiards</p>
             </div>
@@ -118,28 +122,68 @@ function SalesPage({handleCapsLockDown, handleCapsLockUp, isCapsLock}) {
         </div>
       </header>
 
-      <section className="block xl:flex xl:justify-center xl:flex-col items-center min-h-[calc(100vh-250px)]">
-        <div className='mb-10 flex justify-center items-center flex-col sm:flex-row gap-5 sm:gap-3'>
-          <button onClick={() => handleTableChange('Daily')} className={`relative h-10.5 2xl:h-12 w-30 sm:w-39 2xl:w-43 overflow-hidden border bg-[#13394A] border-[#D4AC54] text-white rounded-[5px] 2xl:text-[1.1em] transition-all duration-200 before:absolute before:bottom-0 before:left-0 before:right-0 before:top-0 before:m-auto before:h-0 before:w-0 before:rounded-sm before:bg-[#D4AC54] before:duration-300 before:ease-ou hover:before:h-40 hover:before:w-43 hover:before:opacity-80 font-[sans-serif] font-bold cursor-pointer me-5 ${viewTable === 'Daily' ? 'bg-[#D4AC54] text-[#5E1F2B]': 'bg-[#13394A] text-white'}`}>
-            <span className="relative z-10">DAILY</span>
+      <section className="block xl:flex xl:justify-center xl:flex-col">
+        <div className='justify-center flex flex-col sm:flex-row items-center gap-y-4 sm:gap-y-0 gap-x-4 mb-3'>
+          <button onClick={() => handleTableChange('Daily')} className={`relative h-10.5 2xl:h-12 w-30 sm:w-33 2xl:w-35 overflow-hidden border bg-[#13394A] border-[#D4AC54] text-white rounded-[5px] 2xl:text-[1em] transition-all duration-200 before:absolute before:bottom-0 before:left-0 before:right-0 before:top-0 before:m-auto before:h-0 before:w-0 before:rounded-sm before:bg-[#D4AC54] before:duration-300 before:ease-ou hover:before:h-40 hover:before:w-43 hover:before:opacity-80 font-[sans-serif] font-bold cursor-pointer uppercase ${viewTable === 'Daily' ? 'bg-[#D4AC54] text-[#5E1F2B]': 'bg-[#13394A] text-white'}`}>
+            <span className="relative z-10">Daily</span>
           </button>
 
-          <button onClick={() => handleTableChange('Weekly')} className={`relative h-10.5 2xl:h-12 w-30 sm:w-39 2xl:w-43 overflow-hidden border bg-[#13394A] border-[#D4AC54] text-white rounded-[5px] 2xl:text-[1.1em] transition-all duration-200 before:absolute before:bottom-0 before:left-0 before:right-0 before:top-0 before:m-auto before:h-0 before:w-0 before:rounded-sm before:bg-[#D4AC54] before:duration-300 before:ease-out hover:before:h-40 hover:before:w-43 hover:before:opacity-80 font-[sans-serif] font-bold cursor-pointer me-5 ${viewTable === 'Weekly' ? 'bg-[#D4AC54] text-[#5E1F2B]': 'bg-[#13394A] text-white'}`}><span className="relative z-10">WEEKLY</span>
+          <button onClick={() => handleTableChange('Weekly')} className={`relative h-10.5 2xl:h-12 w-30 sm:w-33 2xl:w-35 overflow-hidden border bg-[#13394A] border-[#D4AC54] text-white rounded-[5px] 2xl:text-[1em] transition-all duration-200 before:absolute before:bottom-0 before:left-0 before:right-0 before:top-0 before:m-auto before:h-0 before:w-0 before:rounded-sm before:bg-[#D4AC54] before:duration-300 before:ease-out hover:before:h-40 hover:before:w-43 hover:before:opacity-80 font-[sans-serif] font-bold cursor-pointer ${viewTable === 'Weekly' ? 'bg-[#D4AC54] text-[#5E1F2B]': 'bg-[#13394A] text-white'} uppercase`}><span className="relative z-10">Weekly</span>
           </button>
 
-          <button onClick={() => handleTableChange('Monthly')} className={`relative h-10.5 2xl:h-12 w-30 sm:w-39 2xl:w-43 overflow-hidden border bg-[#13394A] border-[#D4AC54] text-white rounded-[5px] 2xl:text-[1.1em] transition-all duration-200 before:absolute before:bottom-0 before:left-0 before:right-0 before:top-0 before:m-auto before:h-0 before:w-0 before:rounded-sm before:bg-[#D4AC54] before:duration-300 before:ease-ou hover:before:h-40 hover:before:w-43 hover:before:opacity-80 font-[sans-serif] font-bold cursor-pointer me-5 ${viewTable === 'Monthly' ? 'bg-[#D4AC54] text-[#5E1F2B]': 'bg-[#13394A] text-white'}`}>
-            <span className="relative z-10">MONTHLY</span>
+          <button onClick={() => handleTableChange('Monthly')} className={`relative h-10.5 2xl:h-12 w-30 sm:w-33 2xl:w-35 overflow-hidden border bg-[#13394A] border-[#D4AC54] text-white rounded-[5px] 2xl:text-[1em] transition-all duration-200 before:absolute before:bottom-0 before:left-0 before:right-0 before:top-0 before:m-auto before:h-0 before:w-0 before:rounded-sm before:bg-[#D4AC54] before:duration-300 before:ease-ou hover:before:h-40 hover:before:w-43 hover:before:opacity-80 font-[sans-serif] font-bold cursor-pointer ${viewTable === 'Monthly' ? 'bg-[#D4AC54] text-[#5E1F2B]': 'bg-[#13394A] text-white'} uppercase`}>
+            <span className="relative z-10">Monthly</span>
           </button>
+
+          {viewTable === 'Daily' ? (
+            <i 
+              className="fa-solid fa-ellipsis cursor-pointer transition-all duration-300 transform hover:scale-130 active:scale-95 text-[#D4AC54] text-[2em] mt-2 ms-1"
+              onClick={() => setMoreOptionsDaily(true)}
+            />
+          ) : (viewTable === 'Weekly'? ( 
+              <i 
+                className="fa-solid fa-ellipsis cursor-pointer transition-all duration-300 transform hover:scale-130 active:scale-95 text-[#D4AC54] text-[2em] mt-2 ms-1"
+                onClick={() => setMoreOptionsWeekly(true)}
+              />
+          ) : (viewTable === 'Monthly' ? ( 
+              <i 
+                className="fa-solid fa-ellipsis cursor-pointer transition-all duration-300 transform hover:scale-130 active:scale-95 text-[#D4AC54] text-[2em] mt-2 ms-1"
+                onClick={() => setMoreOptionsMonthly(true)}
+              />
+          ) : ''))}
+          
         </div>
 
         <div>
-          {viewTable === 'Daily' && <DailyTable tableID={finalTableId} />}
-          {viewTable === 'Weekly' && <WeeklyTable tableID={finalTableId} handleCapsLockDown={handleCapsLockDown} 
-          handleCapsLockUp={handleCapsLockUp} 
-          isCapsLock={isCapsLock}/>}
-          {viewTable === 'Monthly' && <MonthlyTable tableID={finalTableId} handleCapsLockDown={handleCapsLockDown} 
-          handleCapsLockUp={handleCapsLockUp} 
-          isCapsLock={isCapsLock}/>}
+          {viewTable === 'Daily' && 
+            <DailyTable 
+              tableID={finalTableId} 
+              moreOptionsDaily={moreOptionsDaily} 
+              setMoreOptionsDaily={setMoreOptionsDaily} 
+            />
+          }
+
+          {viewTable === 'Weekly' && 
+            <WeeklyTable 
+              tableID={finalTableId} 
+              handleCapsLockDown={handleCapsLockDown} 
+              handleCapsLockUp={handleCapsLockUp} 
+              isCapsLock={isCapsLock}
+              moreOptionsWeekly={moreOptionsWeekly} 
+              setMoreOptionsWeekly={setMoreOptionsWeekly}
+            />
+          }
+
+          {viewTable === 'Monthly' && 
+            <MonthlyTable 
+              tableID={finalTableId} 
+              handleCapsLockDown={handleCapsLockDown} 
+              handleCapsLockUp={handleCapsLockUp} 
+              isCapsLock={isCapsLock}
+              moreOptionsMonthly={moreOptionsMonthly} 
+              setMoreOptionsMonthly={setMoreOptionsMonthly}
+            />
+          }
         </div>
       </section>
     </>

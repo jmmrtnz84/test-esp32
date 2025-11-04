@@ -6,10 +6,11 @@ import autoTable from 'jspdf-autotable';
 import RJLogo from '../images/RJ-Logo.png'
 import LoadingAnimation from './Loading';
 
-function DailyTable({ tableID }) {
+function DailyTable({ tableID, moreOptionsDaily, setMoreOptionsDaily }) {
   const [sessionsData, setSessionsData] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [showConfirm, setShowConfirm] = useState(false);
+  const [showConfirmPDF, setShowConfirmPDF] = useState(false);
+  const [showConfirmCSV, setShowConfirmCSV] = useState(false);
   const [showNoRecordsModal, setShowNoRecordsModal] = useState(false);
   const [showPostSaveConfirm, setShowPostSaveConfirm] = useState(false);
   const [pendingExportType, setPendingExportType] = useState(null);
@@ -17,6 +18,9 @@ function DailyTable({ tableID }) {
   const [showUnsavedModal, setShowUnsavedModal] = useState(false);
   const [unsavedDays, setUnsavedDays] = useState([]);
   const [exportingUnsaved, setExportingUnsaved] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  
+  const rowsPerPage = 4;
 
   // Debug logging
   console.log('DailyTable received tableID:', tableID);
@@ -48,6 +52,29 @@ function DailyTable({ tableID }) {
     } finally {
       setLoading(false);
     }
+  };
+
+  // Pagination calculations
+  const totalPages = Math.ceil(sessionsData.length / rowsPerPage);
+  const indexOfLastRow = currentPage * rowsPerPage;
+  const indexOfFirstRow = indexOfLastRow - rowsPerPage;
+  const currentRows = sessionsData.slice(indexOfFirstRow, indexOfLastRow);
+
+  // Pagination handlers
+  const goToNextPage = () => {
+    if (currentPage < totalPages) {
+      setCurrentPage(prev => prev + 1);
+    }
+  };
+
+  const goToPreviousPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage(prev => prev - 1);
+    }
+  };
+
+  const goToPage = (pageNumber) => {
+    setCurrentPage(pageNumber);
   };
 
   const formatTimeToHMS = (session) => {
@@ -124,6 +151,25 @@ function DailyTable({ tableID }) {
       const sessionDate = new Date(session.created_at);
       return sessionDate.toDateString() === dateToday.toDateString();
     });
+  };
+
+  const calculateTodayTotalTimePlayed = () => {
+    const todaySessions = filterTodaysSessions();
+    
+    const totalSeconds = todaySessions.reduce((total, session) => {
+      if (session.duration_seconds && session.duration_seconds > 0) {
+        return total + session.duration_seconds;
+      } else if (session.duration_minutes && session.duration_minutes > 0) {
+        return total + (session.duration_minutes * 60);
+      }
+      return total;
+    }, 0);
+    
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    
+    return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
   };
 
   const exportDailySalesPDF = async () => {
@@ -206,10 +252,10 @@ function DailyTable({ tableID }) {
     const totalSales = todaySessions.reduce((total, session) => total + (session.total_amount || 0), 0);
 
     tableRows.push([
-      'Total:', // or leave empty if you want to align it differently
+      calculateTodayTotalTimePlayed(), // or leave empty if you want to align it differently
       `P ${totalSales.toLocaleString('en-PH', {minimumFractionDigits : 2, maximumFractionDigits : 2})}`,
       '',
-      ''
+      '',
     ]);
 
     autoTable(doc, {
@@ -290,7 +336,7 @@ const exportDailySalesCSV = async () => {
     ];
 
     // This push the total in a empty cell.
-    csvRows.push(`\nTotal:,P ${(totalSalesToday || 0).toFixed(2)}`); 
+    csvRows.push(`\nTotal:,${calculateTodayTotalTimePlayed()},P ${(totalSalesToday || 0).toFixed(2)}`); 
 
     // This prepares the data to be downloaded as a CSV file
     const csvContent = "data:text/csv;charset=utf-8," + csvRows.join("\n");
@@ -466,7 +512,11 @@ const generatePDFForDate = async (sessions, targetDate, sessionIds) => {
   ]);
 
   const totalSales = sessions.reduce((total, session) => total + (session.total_amount || 0), 0);
-  tableRows.push(['Total:', `P ${totalSales.toLocaleString('en-PH', {minimumFractionDigits : 2, maximumFractionDigits : 2})}`, '', '']);
+  tableRows.push([
+    calculateTodayTotalTimePlayed(),, 
+    `P ${totalSales.toLocaleString('en-PH', {minimumFractionDigits : 2, maximumFractionDigits : 2})}`, 
+    '', 
+    '']);
 
   autoTable(doc, {
     head: [tableColumn],
@@ -510,7 +560,7 @@ const generateCSVForDate = async (sessions, targetDate, sessionIds) => {
     ].join(","))
   ];
 
-  csvRows.push(`\nTotal:,P ${totalSales.toLocaleString('en-PH', {minimumFractionDigits : 2, maximumFractionDigits : 2})}`);
+  csvRows.push(`\nTotal:,${calculateTodayTotalTimePlayed},P ${totalSales.toLocaleString('en-PH', {minimumFractionDigits : 2, maximumFractionDigits : 2})}`);
 
   const csvContent = "data:text/csv;charset=utf-8," + csvRows.join("\n");
   const encodedUri = encodeURI(csvContent);
@@ -561,7 +611,7 @@ const confirmExportForDate = async (sessionIds) => {
   return (
     <>
       <div className='flex justify-center'>
-        <div className="overflow-y-auto max-h-105 CustomScroll pr-4" style={{ maxHeight: '400px' }}>
+        <div className="max-h-105 pr-4 CustomScroll overflow-y-auto" style={{ maxHeight: '700px' }}>
           <table className='table-auto overflow-hidden border-separate border-spacing-y-7'>
             <thead className="bg-[#D4AC54] font-[sans-serif] text-[#5E1F2B] font-extrabold text-transform: uppercase text-[1em] 2xl:text-xl">
               <tr>
@@ -573,12 +623,12 @@ const confirmExportForDate = async (sessionIds) => {
             </thead>
 
             <tbody className="text-center bg-[#13394A] text-white border font-[sans-serif] text-[1em] 2xl:text-[1.1em]">
-              {sessionsData.length === 0 ? (
+              {currentRows.length === 0 ? (
                 <tr>
                   <td colSpan="4" className="py-8 text-gray-400 rounded-md">No session records found</td>
                 </tr>
               ) : (
-                sessionsData.map((session, index) => (
+                currentRows.map((session, index) => (
                   <tr key={session.id || index}>
                     <td className="py-6 rounded-tl-md rounded-bl-md border-2 border-[#D4AC54] border-r-0">
                       {formatTimeToHMS(session)}
@@ -600,64 +650,107 @@ const confirmExportForDate = async (sessionIds) => {
         </div>
       </div>
 
-      <div className='flex justify-center items-center flex-col xl:flex-row mb-15 gap-7 xl:gap-111 2xl:gap-136 mt-10'>
+      {/* Pagination Controls */}
+          {sessionsData.length > 0 && (
+            <div className="flex justify-center items-center gap-3 mt-7 mb-10">
+              {/* Previous Button */}
+              <button
+                onClick={goToPreviousPage}
+                disabled={currentPage === 1}
+                className={`px-3 py-2 rounded-[50%] text-[0.9em] font-[sans-serif] font-bold transition-all duration-300 ${
+                  currentPage === 1
+                    ? 'bg-[#13394A] opacity-75 text-gray-300 cursor-not-allowed'
+                    : 'bg-[#D4AC54] text-white hover:opacity-85 cursor-pointer'
+                }`}
+              >
+                <i className="fa-solid fa-chevron-left"></i>
+              </button>
 
-        <div className='flex gap-x-12 xl:gap-x-5'>
-          <button 
-            onClick={() => window.location.href = '/home'}
-            className='bg-[#D4AC54] py-2.5 px-12 rounded-[5px] text-[0.9em] text-white font-bold font-[sans-serif] hover:opacity-75 transition-opacity duration-500 cursor-pointer uppercase'
-          >
-            Back
-          </button>
+              <div className="flex gap-2">
+                {Array.from({ length: totalPages }, (_, i) => i + 1)
+                  .filter(pageNum => {
+                    // Always show 3 pages centered on the current page
+                    const start = Math.max(1, currentPage - 1);
+                    const end = Math.min(totalPages, start + 2);
+                    return pageNum >= start && pageNum <= end;
+                  })
+                  .map(pageNum => (
+                    <button
+                      key={pageNum}
+                      onClick={() => goToPage(pageNum)}
+                      className={`px-4.5 py-2 rounded-[50%] text-lg font-[sans-serif] font-bold transition-all duration-300 ${
+                        currentPage === pageNum
+                          ? 'bg-[#D4AC54] text-white scale-110'
+                          : 'bg-[#13394A] text-white border-2 border-[#D4AC54] hover:bg-[#D4AC54] hover:opacity-75 cursor-pointer'
+                      }`}
+                    >
+                      {pageNum}
+                    </button>
+                  ))}
+              </div>
 
-          <button
-            onClick={() => setShowConfirm(true)}
-            className="bg-[#D4AC54] py-2.5 px-12 rounded-[5px] text-[0.9em] text-white font-bold font-[sans-serif] hover:opacity-75 transition-opacity duration-500 cursor-pointer uppercase"
-          >
-            Save
-          </button>
-        </div>
-
-        <div className='flex gap-x-7 me-0 xl:me-4'>
-          
-          <div className='border-2 py-2.5 px-7 bg-[#13394A] border-[#D4AC54] text-white rounded-[5px] text-[0.9em] font-bold font-[sans-serif] w-50 text-center'>
-            Today's Session: <span className='text-[#FFA500]'>{filterTodaysSessions().length}</span>
-          </div>
-
-          <div className='border-2 py-2.5 px-12 bg-[#13394A] border-[#D4AC54] text-white rounded-[5px] text-[0.9em] font-bold font-[sans-serif] w-45 text-center'>
-            ₱ {calculateTotalSales().toLocaleString('en-PH', {minimumFractionDigits : 2, maximumFractionDigits : 2})}
-          </div>
-        </div>
-   
-      </div>
-
+              {/* Next Button */}
+              <button
+                onClick={goToNextPage}
+                disabled={currentPage === totalPages}
+                className={`px-3 py-2 rounded-[50%] text-[0.9em] font-[sans-serif] font-bold transition-all duration-300 ${
+                  currentPage === totalPages
+                    ? 'bg-[#13394A] opacity-75 text-gray-300 cursor-not-allowed'
+                    : 'bg-[#D4AC54] text-white hover:opacity-85 cursor-pointer'
+                }`}
+              >
+                <i className="fa-solid fa-chevron-right"></i>
+              </button>
+            </div>
+          )}
  
-       {showConfirm && (
+       {showConfirmPDF && (
           <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center"
-          onClick={() => setShowConfirm(false)}
+          onClick={() => setShowConfirmPDF(false)}
           >
             <div className="bg-[#13394A] px-10 py-12 rounded-3xl shadow-lg max-w-md text-center font-[sans-serif] border-4 border-[#D4AC54]"
             onClick={(e) => e.stopPropagation()}
             >
               <div className="flex justify-end">
-                <i onClick={() => setShowConfirm(false)} className="fa-solid fa-xmark 2xl:text-4xl text-3xl mb-3 text-[#E0A02F] hover:scale-120 transition-transform duration-300 cursor-pointer"></i>
+                <i onClick={() => setShowConfirmPDF(false)} className="fa-solid fa-xmark 2xl:text-4xl text-3xl mb-3 text-[#E0A02F] hover:scale-120 transition-transform duration-300 cursor-pointer"></i>
               </div>
               <i className="fa-solid fa-triangle-exclamation text-[#D4AC54] text-[5em] mb-3"></i>
               <h1 className='mb-5 text-white uppercase font-bold'>Confirm Action</h1>
-              <p className="mb-8 text-white">Do you want to save today's sales record and <span className='font-bold text-[#D4AC54] uppercase'>clear</span> today's record?</p>
+              <p className="mb-8 text-white">Would you like to export today’s sales record as a <span className='font-bold text-[#D4AC54] uppercase'>PDF</span> and <span className='font-bold text-[#D4AC54] uppercase'>clear</span> today's record?</p>
               <div className="flex justify-center gap-3">
                 <button
-                  onClick={() => { exportDailySalesPDF(); setShowConfirm(false); }}
-                  className="bg-[#D4AC54] font-bold text-white px-9 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
+                  onClick={() => { exportDailySalesPDF(); setShowConfirmPDF(false); }}
+                  className="bg-[#D4AC54] font-bold text-white px-6 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
                 >
-                  Save as PDF
+                  Proceed
                 </button>
+
+              </div>
+            </div>
+          </div>
+        )}
+
+        {showConfirmCSV && (
+          <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center"
+          onClick={() => setShowConfirmCSV(false)}
+          >
+            <div className="bg-[#13394A] px-10 py-12 rounded-3xl shadow-lg max-w-md text-center font-[sans-serif] border-4 border-[#D4AC54]"
+            onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex justify-end">
+                <i onClick={() => setShowConfirmCSV(false)} className="fa-solid fa-xmark 2xl:text-4xl text-3xl mb-3 text-[#E0A02F] hover:scale-120 transition-transform duration-300 cursor-pointer"></i>
+              </div>
+              <i className="fa-solid fa-triangle-exclamation text-[#D4AC54] text-[5em] mb-3"></i>
+              <h1 className='mb-5 text-white uppercase font-bold'>Confirm Action</h1>
+              <p className="mb-8 text-white">Would you like to export today’s sales record as a <span className='font-bold text-[#D4AC54] uppercase'>CSV</span> and <span className='font-bold text-[#D4AC54] uppercase'>clear</span> today's record?</p>
+              <div className="flex justify-center gap-3">
                 <button
-                  onClick={() => {exportDailySalesCSV(); setShowConfirm(false)}}
-                  className="bg-[#D4AC54] font-bold px-10 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer text-white"
+                  onClick={() => { exportDailySalesCSV(); setShowConfirmCSV(false); }}
+                  className="bg-[#D4AC54] font-bold text-white px-6 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
                 >
-                  Save as CSV
+                  Proceed
                 </button>
+
               </div>
             </div>
           </div>
@@ -781,6 +874,64 @@ const confirmExportForDate = async (sessionIds) => {
                   Back to Home
                 </button>
               </div>
+            </div>
+          </div>
+        )}
+
+        {moreOptionsDaily && (
+          <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center"
+          onClick={() => setMoreOptionsDaily(false)}
+          >
+            <div className="bg-[#082137] py-10 rounded-3xl shadow-lg w-2xl h-auto text-center font-[sans-serif] border-4 border-[#D4AC54]"
+            onClick={(e) => e.stopPropagation()}
+            >
+              <h2 className="text-[1.5em] sm:text-[1.7em] font-bold text-[#FFA500] mb-10 text-center uppercase">Table {tableID} Daily Summary</h2>
+              
+              <div className='flex justify-center mb-10'>
+                <div className='grid grid-cols-2 gap-x-15 gap-y-10 font-[sans-serif]'>
+                  <div className='text-left bg-[#13394A] border-2 border-[#D4AC54] px-5 py-4 rounded-md'>
+                    <h2 className='text-white text-[0.9em]'>Total Session</h2>
+                    <h1 className='text-[#FFA500] font-bold text-2xl sm:text-4xl'>{filterTodaysSessions().length}</h1>
+                  </div>
+
+                  <div className='text-left bg-[#13394A] border-2 border-[#D4AC54] px-5 py-4 rounded-md'>
+                    <h2 className='text-white font-[sans-serif] text-[0.9em]'>Total Sales</h2>
+                    <h1 className='text-[#FFA500] font-bold text-2xl sm:text-4xl'>₱ {calculateTotalSales().toLocaleString('en-PH', {minimumFractionDigits : 2, maximumFractionDigits : 2})}</h1>
+                  </div>
+
+                  <div className='text-left bg-[#13394A] border-2 border-[#D4AC54] px-5 py-4 rounded-md'>
+                    <h2 className='text-white font-[sans-serif] text-[0.9em]'>Total Time Played</h2>
+                    <h1 className='text-[#FFA500] font-bold text-2xl sm:text-4xl'>{calculateTodayTotalTimePlayed()}</h1>
+                  </div>
+
+                  <div className='flex justify-center'>
+                    <div className='text-white'>
+                      <button 
+                        className='block bg-[#E74C3C] px-7 py-2 rounded-md cursor-pointer mb-3 hover:opacity-85 transition-opacity duration-500'
+                        onClick={() => {setShowConfirmPDF(true); setMoreOptionsDaily(false)}}
+                      >
+                          Save as <i className="fa-solid fa-file-pdf text-xl"/>
+                      </button>
+
+                      <button 
+                        className='block bg-[#27AE60] px-7 py-2 rounded-md cursor-pointer hover:opacity-85 transition-opacity duration-500'
+                        onClick={() => {setShowConfirmCSV(true); setMoreOptionsDaily(false)}}
+                      >
+                          Save as <i className="fa-solid fa-file-csv text-xl"/>
+                      </button>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+
+                 <button
+                  onClick={() => setMoreOptionsDaily(false)}
+                  className="bg-[#D4AC54] text-white px-7 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer "
+                >
+                  Cancel
+                </button>
+
             </div>
           </div>
         )}

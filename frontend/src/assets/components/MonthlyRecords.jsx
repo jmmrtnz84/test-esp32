@@ -7,7 +7,7 @@ import RJLogo from '../images/RJ-Logo.png'
 import LoadingAnimation from './Loading';
 import PasswordModal from './PasswordModal';
 
-function MonthlyTable({ tableID, handleCapsLockDown, handleCapsLockUp, isCapsLock }) {
+function MonthlyTable({ tableID, handleCapsLockDown, handleCapsLockUp, isCapsLock, moreOptionsMonthly, setMoreOptionsMonthly }) {
   const [monthlyData, setMonthlyData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showNoMonthlyRecords, setShowNoMonthlyRecords] = useState(false);
@@ -16,23 +16,33 @@ function MonthlyTable({ tableID, handleCapsLockDown, handleCapsLockUp, isCapsLoc
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [showDeleteSuccess, setShowDeleteSuccess] = useState(false);
+  const [currentMonthlyPage, setCurrentMonthlyPage] = useState(1);
   const [showActionMenu, setShowActionMenu] = useState(false);
 
-  // Handle clicks outside the dropdown
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      const dropdown = document.querySelector('.actions-dropdown');
-      const button = document.querySelector('.actions-button');
-      if (dropdown && !dropdown.contains(event.target) && !button.contains(event.target)) {
-        setShowActionMenu(false);
-      }
-    };
+  const monthlyRowsPerPage = 4;
 
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, []);
+  // Pagination calculations
+  const totalMonthlyPages = Math.ceil(monthlyData.length / monthlyRowsPerPage);
+  const indexOfLastRow = currentMonthlyPage * monthlyRowsPerPage;
+  const indexOfFirstRow = indexOfLastRow - monthlyRowsPerPage;
+  const monthlyCurrentRows = monthlyData.slice(indexOfFirstRow, indexOfLastRow);
+
+  // Pagination handlers
+  const goToNextPage = () => {
+    if (currentMonthlyPage < totalMonthlyPages) {
+      setCurrentMonthlyPage(prev => prev + 1);
+    }
+  };
+
+  const goToPreviousPage = () => {
+    if (currentMonthlyPage > 1) {
+      setCurrentMonthlyPage(prev => prev - 1);
+    }
+  };
+
+  const goToPage = (pageNumber) => {
+    setCurrentMonthlyPage(pageNumber);
+  };
 
   useEffect(() => {
     fetchSalesData();
@@ -236,12 +246,12 @@ function MonthlyTable({ tableID, handleCapsLockDown, handleCapsLockUp, isCapsLoc
             </thead>
 
             <tbody className="text-center bg-[#13394A] text-white border font-[sans-serif] text-[1.1em]">
-              {monthlyData.length === 0 ? (
+              {monthlyCurrentRows.length === 0 ? (
                 <tr>
                   <td colSpan="2" className="py-8 text-gray-400">No records found</td>
                 </tr>
               ) : (
-                monthlyData.map((record, index) => (
+                monthlyCurrentRows.map((record, index) => (
                   <tr key={index}>
                     <td className="py-6 rounded-tl-md rounded-bl-md border-2 border-[#D4AC54] border-r-0">
                       {formatMonth(record.month)}
@@ -257,47 +267,59 @@ function MonthlyTable({ tableID, handleCapsLockDown, handleCapsLockUp, isCapsLoc
         </div>
       </div>
 
-      <div className='flex justify-center items-center flex-col xl:flex-row mb-15 gap-7 xl:gap-20 mt-10'>
-        <button 
-          onClick={() => window.location.href = '/home'}
-          className='bg-[#D4AC54] py-2.5 px-12 rounded-[5px] text-[0.9em] text-white font-bold font-[sans-serif] hover:opacity-75 transition-opacity duration-500 cursor-pointer uppercase'
-        >
-          Back
-        </button>
+      {/* Pagination Controls */}
+        {monthlyData.length > 0 && (
+          <div className="flex justify-center items-center gap-3 mt-7 mb-10">
+            {/* Previous Button */}
+            <button
+              onClick={goToPreviousPage}
+              disabled={currentMonthlyPage === 1}
+              className={`px-3 py-2 rounded-[50%] text-[0.9em] font-[sans-serif] font-bold transition-all duration-300 ${
+                currentMonthlyPage === 1
+                  ? 'bg-[#13394A] opacity-75 text-gray-300 cursor-not-allowed'
+                  : 'bg-[#D4AC54] text-white hover:opacity-85 cursor-pointer'
+              }`}
+            >
+              <i className="fa-solid fa-chevron-left"></i>
+            </button>
 
-        <div className='border-2 py-2.5 px-12 bg-[#13394A] border-[#D4AC54] text-white rounded-[5px] text-[0.9em] font-bold font-[sans-serif] w-45 text-center'>
-          ₱ {calculateTotalSales().toLocaleString('en-PH', {minimumFractionDigits : 2, maximumFractionDigits : 2})}
-        </div>
-
-        <div className="relative">
-          <button
-            onClick={() => setShowActionMenu(!showActionMenu)}
-            className="actions-button bg-[#D4AC54] py-2.5 px-12 rounded-[5px] text-[0.9em] text-white font-bold font-[sans-serif] hover:opacity-75 transition-opacity duration-500 cursor-pointer uppercase flex items-center gap-2"
-          >
-            Actions
-            <i className={`fa-solid fa-chevron-${showActionMenu ? 'up' : 'down'} text-xs`}></i>
-          </button>
-
-          {showActionMenu && (
-            <div className="actions-dropdown absolute bottom-full mb-2 right-0 bg-[#13394A] border-2 border-[#D4AC54] rounded-lg shadow-lg overflow-hidden z-10 min-w-[200px]">
-              <button
-                onClick={() => { setShowSaveMonthlyRecords(true); setShowActionMenu(false); }}
-                className="w-full px-6 py-3 text-left text-white hover:bg-[#D4AC54] transition-colors duration-300 flex items-center gap-3 cursor-pointer"
-              >
-                <i className="fa-solid fa-floppy-disk"></i>
-                Save Records
-              </button>
-              <button
-                onClick={() => { setShowDeleteConfirm(true); setShowActionMenu(false); }}
-                className="w-full px-6 py-3 text-left text-white hover:bg-red-600 transition-colors duration-300 flex items-center gap-3 border-t border-[#D4AC54] cursor-pointer"
-              >
-                <i className="fa-solid fa-trash"></i>
-                Clear Previous
-              </button>
+            <div className="flex gap-2">
+              {Array.from({ length: totalMonthlyPages }, (_, i) => i + 1)
+                .filter(pageNum => {
+                  // Always show 3 pages centered on the current page
+                  const start = Math.max(1, currentMonthlyPage - 1);
+                  const end = Math.min(totalMonthlyPages, start + 2);
+                  return pageNum >= start && pageNum <= end;
+                })
+                .map(pageNum => (
+                  <button
+                    key={pageNum}
+                    onClick={() => goToPage(pageNum)}
+                    className={`px-4.5 py-2 rounded-[50%] text-lg font-[sans-serif] font-bold transition-all duration-300 ${
+                      currentMonthlyPage === pageNum
+                        ? 'bg-[#D4AC54] text-white scale-110'
+                        : 'bg-[#13394A] text-white border-2 border-[#D4AC54] hover:bg-[#D4AC54] hover:opacity-75 cursor-pointer'
+                    }`}
+                  >
+                    {pageNum}
+                  </button>
+                ))}
             </div>
-          )}
-        </div>
-      </div>
+
+            {/* Next Button */}
+            <button
+              onClick={goToNextPage}
+              disabled={currentMonthlyPage === totalMonthlyPages}
+              className={`px-3 py-2 rounded-[50%] text-[0.9em] font-[sans-serif] font-bold transition-all duration-300 ${
+                currentMonthlyPage === totalMonthlyPages
+                  ? 'bg-[#13394A] opacity-75 text-gray-300 cursor-not-allowed'
+                  : 'bg-[#D4AC54] text-white hover:opacity-85 cursor-pointer'
+              }`}
+            >
+              <i className="fa-solid fa-chevron-right"></i>
+            </button>
+          </div>
+        )}
 
       {/* Save Modal */}
       {showSaveMonthlyRecords && (
@@ -406,6 +428,49 @@ function MonthlyTable({ tableID, handleCapsLockDown, handleCapsLockUp, isCapsLoc
             >
               Cancel
             </button>
+          </div>
+        </div>
+      )}
+
+      {moreOptionsMonthly && (
+        <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center"
+          onClick={() => setMoreOptionsMonthly(false)}
+        >
+          <div className="bg-[#082137] px-10 py-13 rounded-3xl shadow-lg w-lg text-center font-[sans-serif] border-4 border-[#D4AC54]"
+            onClick={(e) => e.stopPropagation()}
+          >
+
+            <div className="flex justify-end">
+              <i onClick={() => setMoreOptionsMonthly(false)} className="fa-solid fa-xmark 2xl:text-3xl text-2xl mb-5 text-[#E0A02F] hover:scale-120 transition-transform duration-300 cursor-pointer"></i>
+            </div>
+
+            <h1 className='text-[1.5em] sm:text-[1.7em] font-bold text-[#FFA500] mb-7 text-center uppercase'>Table {tableID} Monthly Sales</h1>
+
+            <div className='text-left bg-[#13394A] border-2 border-[#D4AC54] px-5 py-4 rounded-md mb-10'>
+              <h2 className='text-white font-[sans-serif] text-[0.9em]'>Total Sales</h2>
+              <h1 className='text-[#FFA500] font-bold text-2xl sm:text-4xl'>₱ {calculateTotalSales().toLocaleString('en-PH', {minimumFractionDigits : 2, maximumFractionDigits : 2})}</h1>
+            </div>
+
+            <div className='flex justify-center gap-x-5'>
+              <button 
+                className='block bg-[#E74C3C] px-5 sm:px-7 py-2 rounded-md cursor-pointer hover:opacity-85 transition-opacity duration-500 text-white'
+                onClick={() => {exportMonthlySalesToPDF(); setMoreOptionsMonthly(false)}}
+              >
+                  Save as <i className="fa-solid fa-file-pdf text-lg sm:text-xl"/>
+              </button>
+
+              <button 
+                className='block bg-[#27AE60] px-5 sm:px-7 py-2 rounded-md cursor-pointer hover:opacity-85 transition-opacity duration-500 text-white'
+                onClick={() => {setMoreOptionsMonthly(false); exportMonthlySalesToCSV()}}
+              >
+                  Save as <i className="fa-solid fa-file-csv text-lg sm:text-xl"/>
+              </button>
+
+              <i 
+                className="fa-solid fa-trash bg-red-500 pe-7.5 ps-4 py-3.5 rounded-[50%] text-white cursor-pointer hover:opacity-85 transition-opacity duration-500"
+                onClick={() => {setShowDeleteConfirm(true); setMoreOptionsMonthly(false)}}
+              />
+            </div>
           </div>
         </div>
       )}

@@ -5,7 +5,7 @@ function Switch ({buttonState, setButtonStateModal, tableID}) {
 
   return (
       <StyledWrapper>
-        <div className="neo-toggle-container ms-5">
+        <div className="neo-toggle-container ms-2.5 sm:ms-5">
           <input
             className="neo-toggle-input" 
             id={`neo-toggle-${tableID}`}
@@ -59,6 +59,13 @@ const StyledWrapper = styled.div`
     flex-direction: column;
     font-family: "Segoe UI", Tahoma, sans-serif;
     user-select: none;
+  }
+
+  @media (max-width:640px){
+    .neo-toggle-container{
+      --toggle-width: 40px;
+      --toggle-height: 15px;
+    }
   }
 
   .neo-toggle-input {
@@ -147,6 +154,14 @@ const StyledWrapper = styled.div`
     transform-style: preserve-3d;
     transition: transform var(--toggle-transition);
     z-index: 1;
+  }
+
+  @media (max-width:640px){
+    .neo-thumb{
+      top: 2.5px;
+      width: 10px;
+      height: 10px;
+    }
   }
 
   .neo-thumb-ring {
@@ -301,6 +316,12 @@ const StyledWrapper = styled.div`
   /* ON state */
   .neo-toggle-input:checked + .neo-toggle .neo-thumb {
     transform: translateX(calc(var(--toggle-width) - 23px));
+  }
+
+  @media (max-width:640px){
+    .neo-toggle-input:checked + .neo-toggle .neo-thumb {
+      transform: translateX(calc(var(--toggle-width) - 19px));
+    }
   }
 
   .neo-toggle-input:checked + .neo-toggle .neo-thumb-ring {

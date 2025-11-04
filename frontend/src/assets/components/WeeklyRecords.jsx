@@ -7,32 +7,41 @@ import RJLogo from '../images/RJ-Logo.png'
 import LoadingAnimation from './Loading';
 import PasswordModal from './PasswordModal';
 
-function WeeklyTable({ tableID, handleCapsLockDown, handleCapsLockUp, isCapsLock }) {
+function WeeklyTable({ tableID, handleCapsLockDown, handleCapsLockUp, isCapsLock, moreOptionsWeekly, setMoreOptionsWeekly }) {
   const [weeklyData, setWeeklyData] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [showSaveModal, setShowSaveModal] = useState(false);
   const [showNoRecordsFound, setShowNoRecordsFound] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [showDeleteSuccess, setShowDeleteSuccess] = useState(false);
   const [showActionMenu, setShowActionMenu] = useState(false);
+  const [currentWeeklyPage, setCurrentWeeklyPage] = useState(1);
+    
+  const weeklyRowsPerPage = 4;
 
-  // Handle clicks outside the dropdown
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      const dropdown = document.querySelector('.actions-dropdown');
-      const button = document.querySelector('.actions-button');
-      if (dropdown && !dropdown.contains(event.target) && !button.contains(event.target)) {
-        setShowActionMenu(false);
-      }
-    };
+  // Pagination calculations
+  const totalWeeklyPages = Math.ceil(weeklyData.length / weeklyRowsPerPage);
+  const indexOfLastRow = currentWeeklyPage * weeklyRowsPerPage;
+  const indexOfFirstRow = indexOfLastRow - weeklyRowsPerPage;
+  const weeklyCurrentRows = weeklyData.slice(indexOfFirstRow, indexOfLastRow);
 
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, []);
+  // Pagination handlers
+  const goToNextPage = () => {
+    if (currentWeeklyPage < totalWeeklyPages) {
+      setCurrentWeeklyPage(prev => prev + 1);
+    }
+  };
+
+  const goToPreviousPage = () => {
+    if (currentWeeklyPage > 1) {
+      setCurrentWeeklyPage(prev => prev - 1);
+    }
+  };
+
+  const goToPage = (pageNumber) => {
+    setCurrentWeeklyPage(pageNumber);
+  };
 
   useEffect(() => {
     fetchSalesData();
@@ -227,7 +236,7 @@ function WeeklyTable({ tableID, handleCapsLockDown, handleCapsLockUp, isCapsLock
   return (
     <>
       <div className='flex justify-center'>
-        <div className="overflow-y-auto max-h-107 CustomScroll pr-4 mb-2" style={{ maxHeight: '400px' }}>
+        <div className="overflow-y-auto max-h-107 CustomScroll pr-4 mb-2" style={{ maxHeight: '700px' }}>
           <table className='table-auto overflow-hidden border-separate border-spacing-y-7'>
             <thead className="bg-[#D4AC54] font-[sans-serif] text-[#5E1F2B] font-extrabold text-transform: uppercase text-[1.2em]">
               <tr>
@@ -237,12 +246,12 @@ function WeeklyTable({ tableID, handleCapsLockDown, handleCapsLockUp, isCapsLock
             </thead>
 
             <tbody className="text-center bg-[#13394A] text-white border font-[sans-serif] text-[1.1em]">
-              {weeklyData.length === 0 ? (
+              {weeklyCurrentRows.length === 0 ? (
                 <tr>
                   <td colSpan="2" className="py-8 text-gray-400">No records found</td>
                 </tr>
               ) : (
-                weeklyData.map((record, index) => (
+                weeklyCurrentRows.map((record, index) => (
                   <tr key={index}>
                     <td className="py-6 rounded-tl-md rounded-bl-md border-2 border-[#D4AC54] border-r-0">
                       {formatWeek(record.week_start, record.week_end)}
@@ -258,78 +267,59 @@ function WeeklyTable({ tableID, handleCapsLockDown, handleCapsLockUp, isCapsLock
         </div>
       </div>
 
-      <div className='flex justify-center items-center flex-col xl:flex-row mb-15 gap-7 xl:gap-15 mt-5'>
-        <button 
-          onClick={() => window.location.href = '/home'}
-          className='bg-[#D4AC54] py-2.5 px-12 rounded-[5px] text-[0.9em] text-white font-bold font-[sans-serif] hover:opacity-75 transition-opacity duration-500 cursor-pointer uppercase'
-        >
-          Back
-        </button>
+      {/* Pagination Controls */}
+        {weeklyData.length > 0 && (
+          <div className="flex justify-center items-center gap-3 mt-7 mb-10">
+            {/* Previous Button */}
+            <button
+              onClick={goToPreviousPage}
+              disabled={currentWeeklyPage === 1}
+              className={`px-3 py-2 rounded-[50%] text-[0.9em] font-[sans-serif] font-bold transition-all duration-300 ${
+                currentWeeklyPage === 1
+                  ? 'bg-[#13394A] opacity-75 text-gray-300 cursor-not-allowed'
+                  : 'bg-[#D4AC54] text-white hover:opacity-85 cursor-pointer'
+              }`}
+            >
+              <i className="fa-solid fa-chevron-left"></i>
+            </button>
 
-        <div className='border-2 py-2.5 px-12 bg-[#13394A] border-[#D4AC54] text-white rounded-[5px] text-[0.9em] font-bold font-[sans-serif] w-45 text-center'>
-          ₱ {calculateTotalSales().toLocaleString('en-PH', {minimumFractionDigits : 2, maximumFractionDigits : 2})}
-        </div>
-
-        <div className="relative">
-          <button
-            onClick={() => setShowActionMenu(!showActionMenu)}
-            className="actions-button bg-[#D4AC54] py-2.5 px-12 rounded-[5px] text-[0.9em] text-white font-bold font-[sans-serif] hover:opacity-75 transition-opacity duration-500 cursor-pointer uppercase flex items-center gap-2"
-          >
-            Actions
-            <i className={`fa-solid fa-chevron-${showActionMenu ? 'up' : 'down'} text-xs`}></i>
-          </button>
-
-          {showActionMenu && (
-            <div className="actions-dropdown absolute bottom-full mb-2 right-0 bg-[#13394A] border-2 border-[#D4AC54] rounded-lg shadow-lg overflow-hidden z-10 min-w-[200px]">
-              <button
-                onClick={() => { setShowSaveModal(true); setShowActionMenu(false); }}
-                className="w-full px-6 py-3 text-left text-white hover:bg-[#D4AC54] transition-colors duration-300 flex items-center gap-3 cursor-pointer"
-              >
-                <i className="fa-solid fa-floppy-disk"></i>
-                Save Records
-              </button>
-              <button
-                onClick={() => { setShowDeleteConfirm(true); setShowActionMenu(false); }}
-                className="w-full px-6 py-3 text-left text-white hover:bg-red-600 transition-colors duration-300 flex items-center gap-3 border-t border-[#D4AC54] cursor-pointer"
-              >
-                <i className="fa-solid fa-trash"></i>
-                Clear Previous
-              </button>
+            <div className="flex gap-2">
+              {Array.from({ length: totalWeeklyPages }, (_, i) => i + 1)
+                .filter(pageNum => {
+                  // Always show 3 pages centered on the current page
+                  const start = Math.max(1, currentWeeklyPage - 1);
+                  const end = Math.min(totalWeeklyPages, start + 2);
+                  return pageNum >= start && pageNum <= end;
+                })
+                .map(pageNum => (
+                  <button
+                    key={pageNum}
+                    onClick={() => goToPage(pageNum)}
+                    className={`px-4.5 py-2 rounded-[50%] text-lg font-[sans-serif] font-bold transition-all duration-300 ${
+                      currentWeeklyPage === pageNum
+                        ? 'bg-[#D4AC54] text-white scale-110'
+                        : 'bg-[#13394A] text-white border-2 border-[#D4AC54] hover:bg-[#D4AC54] hover:opacity-75 cursor-pointer'
+                    }`}
+                  >
+                    {pageNum}
+                  </button>
+                ))}
             </div>
-          )}
-        </div>
-      </div>
 
-      {/* Save Modal */}
-      {showSaveModal && (
-        <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center"
-          onClick={() => setShowSaveModal(false)}
-        >
-          <div className="bg-[#13394A] px-10 py-12 rounded-3xl shadow-lg max-w-md text-center font-[sans-serif] border-4 border-[#D4AC54]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex justify-end">
-              <i onClick={() => setShowSaveModal(false)} className="fa-solid fa-xmark 2xl:text-4xl text-3xl mb-3 text-[#D4AC54] hover:scale-120 transition-transform duration-300 cursor-pointer"></i>
-            </div>
-            <i className="fa-solid fa-floppy-disk text-[#D4AC54] text-[5em] mb-3"></i>
-            <h1 className='mb-10 uppercase text-white font-bold'>Save Weekly Records</h1>
-            <div className="flex justify-center gap-3">
-              <button
-                onClick={() => { exportWeekSalesToPDF(); setShowSaveModal(false); }}
-                className="bg-[#D4AC54] text-white px-9 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
-              >
-                Save as PDF
-              </button>
-              <button
-                onClick={() => {exportWeeklySalesToCSV(); setShowSaveModal(false)}}
-                className="bg-[#D4AC54] px-10 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer text-white"
-              >
-                Save as CSV
-              </button>
-            </div>
+            {/* Next Button */}
+            <button
+              onClick={goToNextPage}
+              disabled={currentWeeklyPage === totalWeeklyPages}
+              className={`px-3 py-2 rounded-[50%] text-[0.9em] font-[sans-serif] font-bold transition-all duration-300 ${
+                currentWeeklyPage === totalWeeklyPages
+                  ? 'bg-[#13394A] opacity-75 text-gray-300 cursor-not-allowed'
+                  : 'bg-[#D4AC54] text-white hover:opacity-85 cursor-pointer'
+              }`}
+            >
+              <i className="fa-solid fa-chevron-right"></i>
+            </button>
           </div>
-        </div>
-      )}
+        )}
 
       {/* Delete Confirmation Modal */}
       {showDeleteConfirm && (
@@ -411,6 +401,49 @@ function WeeklyTable({ tableID, handleCapsLockDown, handleCapsLockUp, isCapsLock
             >
               Cancel
             </button>
+          </div>
+        </div>
+      )}
+
+      {moreOptionsWeekly && (
+        <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center"
+          onClick={() => setMoreOptionsWeekly(false)}
+        >
+          <div className="bg-[#082137] px-16 py-13 rounded-3xl shadow-lg w-lg text-center font-[sans-serif] border-4 border-[#D4AC54]"
+            onClick={(e) => e.stopPropagation()}
+          >
+
+            <div className="flex justify-end">
+              <i onClick={() => setMoreOptionsWeekly(false)} className="fa-solid fa-xmark 2xl:text-3xl text-2xl mb-5 text-[#E0A02F] hover:scale-120 transition-transform duration-300 cursor-pointer"></i>
+            </div>
+
+            <h1 className='text-[1.5em] sm:text-[1.7em] font-bold text-[#FFA500] mb-7 text-center uppercase'>Table {tableID} Weekly Sales</h1>
+
+            <div className='text-left bg-[#13394A] border-2 border-[#D4AC54] px-5 py-4 rounded-md mb-10'>
+              <h2 className='text-white font-[sans-serif] text-[0.9em]'>Total Sales</h2>
+              <h1 className='text-[#FFA500] font-bold text-2xl sm:text-4xl'>₱ {calculateTotalSales().toLocaleString('en-PH', {minimumFractionDigits : 2, maximumFractionDigits : 2})}</h1>
+            </div>
+
+            <div className='flex justify-center gap-x-5'>
+              <button 
+                className='block bg-[#E74C3C] px-5 sm:px-7 py-2 rounded-md cursor-pointer hover:opacity-85 transition-opacity duration-500 text-white'
+                onClick={() => {exportWeekSalesToPDF(); setMoreOptionsWeekly(false)}}
+              >
+                  Save as <i className="fa-solid fa-file-pdf text-lg sm:text-xl"/>
+              </button>
+
+              <button 
+                className='block bg-[#27AE60] px-5 sm:px-7 py-2 rounded-md cursor-pointer hover:opacity-85 transition-opacity duration-500 text-white'
+                onClick={() => {setMoreOptionsWeekly(false); exportWeeklySalesToCSV()}}
+              >
+                  Save as <i className="fa-solid fa-file-csv text-lg sm:text-xl"/>
+              </button>
+
+              <i 
+                className="fa-solid fa-trash bg-red-500 pe-7.5 ps-4 py-3.5 rounded-[50%] text-white cursor-pointer hover:opacity-85 transition-opacity duration-500"
+                onClick={() => {setShowDeleteConfirm(true); setMoreOptionsWeekly(false)}}
+              />
+            </div>
           </div>
         </div>
       )}

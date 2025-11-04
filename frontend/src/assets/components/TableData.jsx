@@ -131,10 +131,10 @@ function TableContent({tableID, name, time, status, onStartSession, onEndSession
 
         <div className='absolute inset-0 flex flex-row items-center justify-center gap-x-25 opacity-0 group-hover:opacity-100 transition-opacity duration-300'>
           <div>
-            <p className='text-white text-[1.1em] font-[sans-serif] text-center font-bold mb-3'>{name}</p>
+            <p className='text-white text-[0.8em] sm:text-[1.1em] font-[sans-serif] text-center font-bold mb-3'>{name}</p>
             <img
               src={imageStatus[status] || DoneBall}
-              className={`w-23 mx-auto mb-3 ${
+              className={`w-15 sm:w-23 mx-auto mb-3 ${
                 status !== 'Done' ? 'cursor-pointer hover:opacity-70 transition-all duration-500' : ' pointer-events-none'}`}
               onClick={handleImageClick}
             />
