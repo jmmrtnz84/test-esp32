@@ -18,6 +18,7 @@ function TableContent({tableID, name, time, status, onStartSession, onEndSession
   const [startModal, setStartModal] = useState(false);
   const [buttonState, setButtonState] = useState(false);
   const [buttonStateModal, setButtonStateModal] = useState(false);
+  const [currentButtonState, setCurrentButtonState] = useState(false);
 
   useEffect(() => {
     // Only fetch price if session is active and done
@@ -50,6 +51,46 @@ function TableContent({tableID, name, time, status, onStartSession, onEndSession
     // Cleanup on unmount
     return () => clearInterval(interval);
   }, [tableID, status]);
+
+  useEffect(() => {
+    const fetchButtonState = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/table/${tableID}/button-state`);
+        if (response.ok) {
+          const data = await response.json();
+          setCurrentButtonState(data.button_enabled);
+          setButtonState(data.button_enabled);
+        }
+      } catch (error) {
+        console.error(`Error fetching button state for table ${tableID}:`, error);
+      }
+    };
+
+    fetchButtonState();
+  }, [tableID]);
+
+  const handleButtonStateConfirm = async (newState) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/table/${tableID}/button-state`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ enabled: newState }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setButtonState(data.button_enabled);
+        setCurrentButtonState(data.button_enabled);
+        console.log(`Button ${newState ? 'enabled' : 'disabled'} for table ${tableID}`);
+      } else {
+        console.error('Failed to update button state');
+      }
+    } catch (error) {
+      console.error('Error updating button state:', error);
+    }
+  };
 
   const displayPrice = priceData?.total_amount?.toLocaleString('en-PH', {
     minimumFractionDigits: 2,
@@ -238,7 +279,7 @@ function TableContent({tableID, name, time, status, onStartSession, onEndSession
               <p className="mb-8 text-white">Are you sure you want to enable the button? <span className='font-bold text-[#D4AC54] uppercase'>{name}</span> button will be <span className='font-bold text-[#D4AC54] uppercase'> activated </span> and can initiate a session.</p>
               <div className="flex justify-center gap-3 mb-7">
                 <button
-                  onClick={() => { setButtonState(true); setButtonStateModal(false) }}
+                  onClick={() => { handleButtonStateConfirm(true); setButtonStateModal(false) }}
                   className="bg-[#4CAF50] font-bold text-white px-9 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
                 >
                   Enable
@@ -264,9 +305,8 @@ function TableContent({tableID, name, time, status, onStartSession, onEndSession
               <h1 className='mb-5 text-white uppercase font-bold'>Confirm Action</h1>
               <p className="mb-8 text-white">Are you sure you want to disable the button? <span className='font-bold text-[#D4AC54] uppercase'>{name}</span> button will <span className='font-bold text-[#D4AC54] uppercase'>no longer</span> be able to initiate a session.</p>
               <div className="flex justify-center gap-3 mb-7">
-                {/* Dito mo lagay MARK yung logic nung pag enable or disable*/}
                 <button
-                  onClick={() => { setButtonState(false); setButtonStateModal(false) }}
+                  onClick={() => { handleButtonStateConfirm(false); setButtonStateModal(false) }}
                   className="bg-[#F44336] font-bold text-white px-9 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
                 >
                   Disable

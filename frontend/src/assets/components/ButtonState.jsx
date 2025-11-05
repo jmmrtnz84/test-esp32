@@ -1,48 +1,109 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import styled from 'styled-components';
+import { API_BASE_URL } from '../utils/config';
 
-function Switch ({buttonState, setButtonStateModal, tableID}) {
+function Switch({buttonState, setButtonStateModal, tableID}) {
+  const [isEnabled, setIsEnabled] = useState(buttonState);
+  const [loading, setLoading] = useState(false);
+
+  // Fetch current button state on mount and when tableID changes
+  useEffect(() => {
+    const fetchButtonState = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/table/${tableID}/button-state`);
+        if (response.ok) {
+          const data = await response.json();
+          setIsEnabled(data.button_enabled);
+        }
+      } catch (error) {
+        console.error(`Error fetching button state for table ${tableID}:`, error);
+      }
+    };
+
+    fetchButtonState();
+  }, [tableID]);
+
+  // Update local state when parent prop changes
+  useEffect(() => {
+    setIsEnabled(buttonState);
+  }, [buttonState]);
+
+  const handleToggle = () => {
+    // Show modal for confirmation instead of directly toggling
+    setButtonStateModal(true);
+  };
+
+  // This function should be called from the parent after modal confirmation
+  const updateButtonState = async (newState) => {
+    setLoading(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/table/${tableID}/button-state`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ enabled: newState }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setIsEnabled(data.button_enabled);
+        console.log(`Button ${newState ? 'enabled' : 'disabled'} for table ${tableID}`);
+        return true;
+      } else {
+        console.error('Failed to update button state');
+        return false;
+      }
+    } catch (error) {
+      console.error('Error updating button state:', error);
+      return false;
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
-      <StyledWrapper>
-        <div className="neo-toggle-container ms-2.5 sm:ms-5">
-          <input
-            className="neo-toggle-input" 
-            id={`neo-toggle-${tableID}`}
-            type="checkbox" 
-            onClick={() => setButtonStateModal(true)}
-            checked={buttonState}
-          />
-          <label className="neo-toggle" htmlFor={`neo-toggle-${tableID}`}>
-            <div className="neo-track">
-              <div className="neo-background-layer" />
-              <div className="neo-grid-layer" />
-              <div className="neo-track-highlight" />
-            </div>
-            <div className="neo-thumb">
-              <div className="neo-thumb-ring" />
-              <div className="neo-thumb-core">
-                <div className="neo-thumb-icon">
-                  <div className="neo-thumb-wave" />
-                  <div className="neo-thumb-pulse" />
-                </div>
+    <StyledWrapper>
+      <div className="neo-toggle-container ms-2.5 sm:ms-5">
+        <input
+          className="neo-toggle-input" 
+          id={`neo-toggle-${tableID}`}
+          type="checkbox" 
+          onClick={handleToggle}
+          checked={isEnabled}
+          disabled={loading}
+          readOnly
+        />
+        <label className="neo-toggle" htmlFor={`neo-toggle-${tableID}`}>
+          <div className="neo-track">
+            <div className="neo-background-layer" />
+            <div className="neo-grid-layer" />
+            <div className="neo-track-highlight" />
+          </div>
+          <div className="neo-thumb">
+            <div className="neo-thumb-ring" />
+            <div className="neo-thumb-core">
+              <div className="neo-thumb-icon">
+                <div className="neo-thumb-wave" />
+                <div className="neo-thumb-pulse" />
               </div>
             </div>
-            <div className="neo-gesture-area" />
-            <div className="neo-interaction-feedback">
-              <div className="neo-ripple" />
-              <div className="neo-progress-arc" />
+          </div>
+          <div className="neo-gesture-area" />
+          <div className="neo-interaction-feedback">
+            <div className="neo-ripple" />
+            <div className="neo-progress-arc" />
+          </div>
+          <div className="neo-status">
+            <div className="neo-status-indicator">
+              <div className="neo-status-dot" />
+              <div className="neo-status-text" />
             </div>
-            <div className="neo-status">
-              <div className="neo-status-indicator">
-                <div className="neo-status-dot" />
-                <div className="neo-status-text" />
-              </div>
-            </div>
-          </label>
-        </div>
-      </StyledWrapper>
-  )
+          </div>
+        </label>
+      </div>
+    </StyledWrapper>
+  );
 }
 
 const StyledWrapper = styled.div`
@@ -73,6 +134,11 @@ const StyledWrapper = styled.div`
     opacity: 0;
     width: 0;
     height: 0;
+  }
+
+  .neo-toggle-input:disabled + .neo-toggle {
+    opacity: 0.6;
+    cursor: not-allowed;
   }
 
   .neo-toggle {
@@ -466,6 +532,7 @@ const StyledWrapper = styled.div`
 
   .neo-toggle-input:not(:checked) + .neo-toggle .neo-status-text::before {
     content: "OFFLINE";
-  }`;
+  }
+`;
 
 export default Switch;
