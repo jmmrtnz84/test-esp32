@@ -2,6 +2,7 @@ import paho.mqtt.client as mqtt
 import json
 import threading
 from services.session_service import SessionService, set_mqtt_client
+from services.button_control_service import set_mqtt_client_for_buttons
 
 class MQTTService:
     def __init__(self, broker_host='localhost', broker_port=1883):
@@ -25,6 +26,9 @@ class MQTTService:
             
             # Pass the MQTT client to SessionService so it can publish messages
             set_mqtt_client(client)
+            
+            # Pas to ButtonControlService
+            set_mqtt_client_for_buttons(client)
         else:
             print(f"MQTT: Failed to connect, return code {rc}")
             

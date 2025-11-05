@@ -1,5 +1,6 @@
 import sqlite3
 import os
+import json
 from datetime import datetime, timedelta
 import pytz
 from db_helpers import get_db_connection
@@ -789,3 +790,59 @@ def hide_previous_monthly_records(table_id):
         raise e
     finally:
         conn.close()
+
+def save_button_state(table_id, enabled):
+    """Save button state to database"""
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        cursor.execute('''
+            INSERT OR REPLACE INTO button_states (table_id, enabled, updated_at)
+            VALUES (?, ?, CURRENT_TIMESTAMP)
+        ''', (table_id, 1 if enabled else 0))
+        
+        conn.commit()
+        conn.close()
+        print(f"DEBUG: Saved button state for table {table_id}: {enabled}")
+    except Exception as e:
+        print(f"ERROR: Failed to save button state: {e}")
+
+def load_button_states():
+    """Load all button states from database"""
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        cursor.execute('SELECT table_id, enabled FROM button_states')
+        rows = cursor.fetchall()
+        conn.close()
+        
+        states = {}
+        for row in rows:
+            states[row['table_id']] = bool(row['enabled'])
+        
+        return states
+    except Exception as e:
+        print(f"ERROR: Failed to load button states: {e}")
+        return {}
+
+def init_button_states_db():
+    """Initialize button states table"""
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS button_states (
+                table_id INTEGER PRIMARY KEY,
+                enabled INTEGER NOT NULL DEFAULT 1,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        ''')
+        
+        conn.commit()
+        conn.close()
+        print("DEBUG: Button states table initialized")
+    except Exception as e:
+        print(f"ERROR: Failed to initialize button states table: {e}")
