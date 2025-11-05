@@ -252,7 +252,7 @@ function DailyTable({ tableID, moreOptionsDaily, setMoreOptionsDaily }) {
     const totalSales = todaySessions.reduce((total, session) => total + (session.total_amount || 0), 0);
 
     tableRows.push([
-      calculateTodayTotalTimePlayed(), // or leave empty if you want to align it differently
+      "Total:", // or leave empty if you want to align it differently
       `P ${totalSales.toLocaleString('en-PH', {minimumFractionDigits : 2, maximumFractionDigits : 2})}`,
       '',
       '',
@@ -336,7 +336,7 @@ const exportDailySalesCSV = async () => {
     ];
 
     // This push the total in a empty cell.
-    csvRows.push(`\nTotal:,${calculateTodayTotalTimePlayed()},P ${(totalSalesToday || 0).toFixed(2)}`); 
+    csvRows.push(`\nTotal:,P ${(totalSalesToday || 0).toFixed(2)}`); 
 
     // This prepares the data to be downloaded as a CSV file
     const csvContent = "data:text/csv;charset=utf-8," + csvRows.join("\n");
@@ -513,7 +513,7 @@ const generatePDFForDate = async (sessions, targetDate, sessionIds) => {
 
   const totalSales = sessions.reduce((total, session) => total + (session.total_amount || 0), 0);
   tableRows.push([
-    calculateTodayTotalTimePlayed(),, 
+    "Total:",
     `P ${totalSales.toLocaleString('en-PH', {minimumFractionDigits : 2, maximumFractionDigits : 2})}`, 
     '', 
     '']);
@@ -560,7 +560,7 @@ const generateCSVForDate = async (sessions, targetDate, sessionIds) => {
     ].join(","))
   ];
 
-  csvRows.push(`\nTotal:,${calculateTodayTotalTimePlayed},P ${totalSales.toLocaleString('en-PH', {minimumFractionDigits : 2, maximumFractionDigits : 2})}`);
+  csvRows.push(`\nTotal:,P ${totalSales.toFixed(2)}`);
 
   const csvContent = "data:text/csv;charset=utf-8," + csvRows.join("\n");
   const encodedUri = encodeURI(csvContent);
