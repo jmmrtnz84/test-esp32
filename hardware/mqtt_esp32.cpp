@@ -17,6 +17,7 @@ const char* mqtt_client_id = "ESP32_Table_1";  // Unique ID for ESP32
 // MQTT topic
 String mqtt_topic = "billiards/table/" + String(TABLE_ID) + "/button";
 String status_topic = "billiards/table/" + String(TABLE_ID) + "/status";
+String control_topic = "billiards/table/" + String(TABLE_ID) + "/button-control";
 
 WiFiClient espClient;
 PubSubClient client(espClient);
@@ -60,6 +61,9 @@ unsigned long finalTime = 0;  // Store the final time when session ends
 bool startButtonPressed = false;
 bool endButtonPressed = false;
 unsigned long pressTime = 0;
+
+// Button control
+bool buttonEnabled = true;
 
 // Price Logic
 int totalPrice = 150;
@@ -122,6 +126,10 @@ void reconnect_mqtt() {
       // Subscribe to status updates from backend
       client.subscribe(status_topic.c_str());
       Serial.println("Subscribed to: " + status_topic);
+      
+      // Subscribe to button control topic
+      client.subscribe(control_topic.c_str());
+      Serial.println("Subscribed to: " + control_topic);
     } else {
       Serial.print(" failed, rc=");
       Serial.print(client.state());
@@ -139,9 +147,20 @@ void on_message(char* topic, byte* payload, unsigned int length) {
   }
   
   Serial.println("RECEIVED: " + message + " on " + String(topic));
+
+  if (String(topic) == control_topic) {
+    if (message == "enable") {
+      buttonEnabled = true;
+      Serial.println("BUTTON ENABLED - Players can start/end sessions");
+    }
+    else if (message == "disable") {
+      buttonEnabled = false;
+      Serial.println("BUTTON DISABLED - Players cannot start/end sessions");
+    }
+  }
   
   // Handle status updates from backend
-  if (String(topic) == status_topic) {
+  else if (String(topic) == status_topic) {
     if (message == "start_timer") {
       Serial.println("Starting timer");
       
@@ -264,8 +283,8 @@ void loop() {
 
   unsigned long currentMillis = millis();
 
-  // Start Button logic (Long Press) - Only allow if table is vacant
-  if (digitalRead(START_BUTTON_PIN) == LOW) {
+  // Start Button logic (Long Press) - Only allow if button is enabled AND table is vacant
+  if (digitalRead(START_BUTTON_PIN) == LOW && buttonEnabled) {
     if (!startButtonPressed) {
       pressTime = millis();
       startButtonPressed = true;
@@ -301,7 +320,7 @@ void loop() {
   }
 
   // End Button Logic (Long Press) - Only allow if session is active
-  if (sessionState == ACTIVE && counting && digitalRead(END_BUTTON_PIN) == LOW) {
+  if (sessionState == ACTIVE && counting && digitalRead(END_BUTTON_PIN) == LOW && buttonEnabled) { 
     if (!endButtonPressed) {
       pressTime = millis();
       endButtonPressed = true;
