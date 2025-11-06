@@ -554,7 +554,7 @@ const generateCSVForDate = async (sessions, targetDate, sessionIds) => {
     headers.join(","),
     ...sessions.map(session => [
       formatTimeToHMS(session),
-      `P ${(session.total_amount || 0).toLocaleString('en-PH', {minimumFractionDigits : 2, maximumFractionDigits : 2})}`,
+      `P ${(session.total_amount || 0).toFixed(2)}`,
       formatPaymentMethod(session.payment_method),
       formatDateTime(session.created_at)
     ].join(","))
