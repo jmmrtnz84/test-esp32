@@ -1,5 +1,6 @@
 import './Components.css'
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '../utils/config';
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable';
@@ -21,6 +22,7 @@ function DailyTable({ tableID, moreOptionsDaily, setMoreOptionsDaily }) {
   const [currentPage, setCurrentPage] = useState(1);
   
   const rowsPerPage = 4;
+  const navigateTo = useNavigate();
 
   // Debug logging
   console.log('DailyTable received tableID:', tableID);
@@ -816,7 +818,7 @@ const confirmExportForDate = async (sessionIds) => {
 
         {showUnsavedModal && (
           <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center">
-            <div className="bg-[#13394A] px-10 py-10 rounded-3xl shadow-lg max-w-lg text-center font-[sans-serif] border-4 border-[#D4AC54]">
+            <div className="bg-[#13394A] px-10 py-10 rounded-3xl shadow-lg max-w-lg text-center font-[sans-serif] border-4 border-[#D4AC54] overflow-y-auto CustomScroll max-h-[100vh]">
               <i className="fa-solid fa-triangle-exclamation text-[#D4AC54] text-[5em] mb-3"></i>
               <h1 className='mb-5 text-white uppercase font-bold'>Unsaved Records Detected</h1>
               <p className="mb-6 text-white leading-6">
@@ -868,7 +870,7 @@ const confirmExportForDate = async (sessionIds) => {
               
               <div className="flex justify-center gap-4">
                 <button
-                  onClick={() => window.location.href = '/home'}
+                  onClick={() => navigateTo('/home')}
                   className="bg-[#D4AC54] text-white px-6 py-2 rounded text-sm font-bold hover:opacity-85 transition-opacity duration-500 cursor-pointer"
                 >
                   Back to Home

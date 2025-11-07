@@ -181,7 +181,7 @@ function TotalSalesSummary({ tableData, setShowSummary, setShowOptions, tableID 
       className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center" 
       onClick={() => {setShowSummary(false); setShowOptions(false)}}
       >
-      <div className="bg-[#082137] px-7 sm:px-10 py-13 rounded-2xl shadow-lg w-lg sm:w-2xl text-center font-[sans-serif] border-4 border-[#D4AC54] text-white h-auto"
+      <div className="bg-[#082137] px-7 sm:px-10 py-13 rounded-2xl shadow-lg w-lg sm:w-2xl text-center font-[sans-serif] border-4 border-[#D4AC54] text-white max-h-[100vh] overflow-y-auto CustomScroll"
       onClick={(e) => e.stopPropagation()}
       >
 

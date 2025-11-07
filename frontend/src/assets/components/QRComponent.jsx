@@ -124,7 +124,7 @@ function FloatingWindowContent({ isOpen, show, selectedMethod, data, onClose, pa
       {show && (
         <>
           <div
-            className="fixed top-1/2 left-1/2 bg-[#13394A] rounded-lg shadow-lg p-10 2xl:min-h-170 2xl:min-w-200 md:min-w-180 min-w-120 min-h-130 text-center z-20 transition-all duration-300 font-[sans-serif]"
+            className="fixed top-1/2 left-1/2 bg-[#13394A] rounded-lg shadow-lg p-10 2xl:min-w-200 md:min-w-180 min-w-120 max-h-[100vh] text-center z-20 transition-all duration-300 font-[sans-serif] overflow-y-auto CustomScroll"
             style={{
               transform: `translate(-50%, -50%) scale(${isOpen ? 1 : 0.9})`,
               opacity: isOpen ? 1 : 0,
