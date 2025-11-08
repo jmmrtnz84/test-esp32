@@ -1,4 +1,4 @@
-# SARGO: Smart Automated Rental Game Operation
+# SARGO: Smart Assisted Rental Game Operation
 
 ![Project Status](https://img.shields.io/badge/Status-In%20Progress-yellow?style=for-the-badge)
 ![ESP32](https://img.shields.io/badge/ESP32-000000?style=for-the-badge&logo=espressif&logoColor=white)
