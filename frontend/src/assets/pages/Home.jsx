@@ -4,6 +4,7 @@ import TableContent from '../components/TableData';
 import LogoutButton from '../components/LogoutButton';
 import { API_BASE_URL } from '../utils/config';
 import TotalSalesSummary from '../components/Summary';
+import ActivityLog from '../components/ActivityLog';
 import LoadingAnimation from '../components/Loading';
 
 function Home () {
@@ -12,6 +13,7 @@ function Home () {
   const [displayTime, setDisplayTime] = useState(new Date());
   const [showOptions, setShowOptions] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
+  const [showActivityLog, setShowActivityLog] = useState(false);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -147,6 +149,7 @@ function Home () {
                 <i 
                   className="fas fa-history text-[#D4AC54] text-[2em] transition-all duration-300 transform hover:scale-115 active:scale-95 cursor-pointer"
                   title="Activity Log"
+                  onClick={() => setShowActivityLog(true)}
                 />
                 <i 
                   className="fa-solid fa-chart-simple text-[#D4AC54] text-[2em] transition-all duration-300 transform hover:scale-115 active:scale-95 cursor-pointer"
@@ -200,6 +203,13 @@ function Home () {
           setShowSummary={setShowSummary}
           setShowOptions={setShowOptions}
           tableID={tableData.map(t => t.id)}
+        />
+      )}
+
+      {showActivityLog && (
+        <ActivityLog
+          setShowActivityLog={setShowActivityLog}
+          setShowOptions={setShowOptions}
         />
       )}
     </>
