@@ -1,6 +1,7 @@
 from datetime import datetime
 from utils.pricing import calculate_price
 from utils.formatters import format_session_time, calculate_elapsed_time
+from services.activity_log_service import ActivityLogService
 from services.database_service import (
     save_session_to_db, 
     save_active_session, 
@@ -108,6 +109,13 @@ class SessionService:
         # Persist to database
         save_active_session(table_id, active_sessions[table_id])
         
+        # Log the activity
+        ActivityLogService.log_activity(
+            action=f"Session started at Table {table_id}",
+            activity_type='Session',
+            table_id=table_id
+        )
+        
         print(f"DEBUG: Session started for table {table_id}. Active sessions: {list(active_sessions.keys())}")
         
         # Send MQTT message to ESP32 to start the timer
@@ -154,15 +162,23 @@ class SessionService:
         # Store session data for payment - IMPORTANT: Keep all the data
         active_sessions[table_id].update({
             'end_time': end_time,
-            'duration_minutes': billing_duration_minutes,  # For billing
-            'actual_duration_seconds': duration_seconds,    # For display
+            'duration_minutes': billing_duration_minutes,
+            'actual_duration_seconds': duration_seconds,
             'total_amount': total_amount,
             'status': 'ended',
-            'session_time': session_time_string  # Store actual formatted time
+            'session_time': session_time_string
         })
         
         # Persist updated session to database
         save_active_session(table_id, active_sessions[table_id])
+        
+        # Log the activity
+        ActivityLogService.log_activity(
+            action=f"Session ended at Table {table_id} (Duration: {session_time_string})",
+            activity_type='Session',
+            table_id=table_id,
+            details=f"Amount: ₱{total_amount:.2f}"
+        )
         
         print(f"DEBUG: Session ended for table {table_id}.")
         print(f"DEBUG: Start time: {start_time}")

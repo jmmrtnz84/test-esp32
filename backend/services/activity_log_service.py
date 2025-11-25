@@ -1,0 +1,202 @@
+from datetime import datetime, timedelta
+import pytz
+from db_helpers import get_db_connection
+
+ph_tz = pytz.timezone('Asia/Manila')
+
+def init_activity_log_db():
+    """Initialize activity log database table"""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS activity_logs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        timestamp DATETIME NOT NULL,
+        action TEXT NOT NULL,
+        type TEXT NOT NULL,
+        table_id INTEGER,
+        user_id INTEGER,
+        username TEXT,
+        details TEXT,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+    """)
+    
+    # Create index for faster queries
+    cursor.execute("""
+    CREATE INDEX IF NOT EXISTS idx_activity_logs_timestamp 
+    ON activity_logs(timestamp DESC)
+    """)
+    
+    cursor.execute("""
+    CREATE INDEX IF NOT EXISTS idx_activity_logs_date 
+    ON activity_logs(DATE(timestamp))
+    """)
+    
+    conn.commit()
+    conn.close()
+    print("DEBUG: Activity log table initialized")
+
+class ActivityLogService:
+    @staticmethod
+    def log_activity(action, activity_type, table_id=None, user_id=None, username=None, details=None):
+        """Log an activity to the database"""
+        try:
+            conn = get_db_connection()
+            cursor = conn.cursor()
+            
+            # Get current time in Philippine timezone
+            local_now = datetime.now(ph_tz)
+            
+            cursor.execute("""
+                INSERT INTO activity_logs (timestamp, action, type, table_id, user_id, username, details)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            """, (
+                local_now.strftime('%Y-%m-%d %H:%M:%S'),
+                action,
+                activity_type,
+                table_id,
+                user_id,
+                username,
+                details
+            ))
+            
+            conn.commit()
+            conn.close()
+            
+            print(f"DEBUG: Activity logged - {activity_type}: {action}")
+            return True
+            
+        except Exception as e:
+            print(f"ERROR: Failed to log activity: {e}")
+            return False
+    
+    @staticmethod
+    def get_today_activities():
+        """Get all activities for today"""
+        try:
+            conn = get_db_connection()
+            cursor = conn.cursor()
+            
+            # Get today's date in Philippine timezone
+            local_now = datetime.now(ph_tz)
+            today_date = local_now.strftime('%Y-%m-%d')
+            
+            cursor.execute("""
+                SELECT id, timestamp, action, type, table_id, username, details
+                FROM activity_logs
+                WHERE DATE(timestamp) = ?
+                ORDER BY timestamp DESC
+            """, (today_date,))
+            
+            activities = []
+            for row in cursor.fetchall():
+                activities.append({
+                    'id': row[0],
+                    'timestamp': row[1],
+                    'action': row[2],
+                    'type': row[3],
+                    'table_id': row[4],
+                    'username': row[5],
+                    'details': row[6]
+                })
+            
+            conn.close()
+            return activities
+            
+        except Exception as e:
+            print(f"ERROR: Failed to get activities: {e}")
+            return []
+    
+    @staticmethod
+    def get_activities_by_date(target_date):
+        """Get activities for a specific date"""
+        try:
+            conn = get_db_connection()
+            cursor = conn.cursor()
+            
+            cursor.execute("""
+                SELECT id, timestamp, action, type, table_id, username, details
+                FROM activity_logs
+                WHERE DATE(timestamp) = ?
+                ORDER BY timestamp DESC
+            """, (target_date,))
+            
+            activities = []
+            for row in cursor.fetchall():
+                activities.append({
+                    'id': row[0],
+                    'timestamp': row[1],
+                    'action': row[2],
+                    'type': row[3],
+                    'table_id': row[4],
+                    'username': row[5],
+                    'details': row[6]
+                })
+            
+            conn.close()
+            return activities
+            
+        except Exception as e:
+            print(f"ERROR: Failed to get activities by date: {e}")
+            return []
+    
+    @staticmethod
+    def get_recent_activities(limit=100):
+        """Get recent activities with limit"""
+        try:
+            conn = get_db_connection()
+            cursor = conn.cursor()
+            
+            cursor.execute("""
+                SELECT id, timestamp, action, type, table_id, username, details
+                FROM activity_logs
+                ORDER BY timestamp DESC
+                LIMIT ?
+            """, (limit,))
+            
+            activities = []
+            for row in cursor.fetchall():
+                activities.append({
+                    'id': row[0],
+                    'timestamp': row[1],
+                    'action': row[2],
+                    'type': row[3],
+                    'table_id': row[4],
+                    'username': row[5],
+                    'details': row[6]
+                })
+            
+            conn.close()
+            return activities
+            
+        except Exception as e:
+            print(f"ERROR: Failed to get recent activities: {e}")
+            return []
+    
+    @staticmethod
+    def clear_old_logs(days_to_keep=90):
+        """Clear activity logs older than specified days"""
+        try:
+            conn = get_db_connection()
+            cursor = conn.cursor()
+            
+            local_now = datetime.now(ph_tz)
+            cutoff_date = (local_now - timedelta(days=days_to_keep)).strftime('%Y-%m-%d')
+            
+            cursor.execute("""
+                DELETE FROM activity_logs
+                WHERE DATE(timestamp) < ?
+            """, (cutoff_date,))
+            
+            deleted_count = cursor.rowcount
+            conn.commit()
+            conn.close()
+            
+            print(f"DEBUG: Cleared {deleted_count} old activity logs")
+            return deleted_count
+            
+        except Exception as e:
+            print(f"ERROR: Failed to clear old logs: {e}")
+            return 0

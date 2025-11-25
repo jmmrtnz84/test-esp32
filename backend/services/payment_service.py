@@ -1,6 +1,7 @@
 from datetime import datetime
 import uuid
 from services.session_service import SessionService
+from services.activity_log_service import ActivityLogService
 from services.database_service import (
     save_session_to_db, 
     save_pending_payment, 
@@ -163,6 +164,16 @@ class PaymentService:
             raise ValueError('Session data not found')
         
         save_session_to_db(session_data, payment)
+        
+        # Log the payment activity
+        payment_method = payment['payment_method'].upper()
+        amount = payment['amount']
+        ActivityLogService.log_activity(
+            action=f"Payment completed for Table {table_id} via {payment_method} (₱{amount:.2f})",
+            activity_type='Payment',
+            table_id=table_id,
+            details=f"Method: {payment_method}, Amount: ₱{amount:.2f}"
+        )
         
         # Notify ESP32 that payment is completed
         from services.mqtt_service import mqtt_service

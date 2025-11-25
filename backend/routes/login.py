@@ -2,6 +2,7 @@ from flask import Blueprint, request, jsonify, session
 from werkzeug.security import check_password_hash, generate_password_hash
 from functools import wraps
 from db_helpers import get_db_connection
+from services.activity_log_service import ActivityLogService
 
 login_bp = Blueprint('login', __name__)
 
@@ -35,6 +36,14 @@ def login():
             session['username'] = user['username']
             session['role'] = user['role']
 
+            # Log the login activity
+            ActivityLogService.log_activity(
+                action=f"Account '{user['username']}' logged in",
+                activity_type='Authentication',
+                user_id=user['id'],
+                username=user['username']
+            )
+
             return jsonify({
                 'success': True,
                 'message': 'Login successful',
@@ -52,6 +61,17 @@ def login():
 @login_bp.route('/api/logout', methods=['POST'])
 @login_required
 def logout():
+    # Log the logout activity before clearing session
+    username = session.get('username', 'Unknown')
+    user_id = session.get('user_id')
+    
+    ActivityLogService.log_activity(
+        action=f"User '{username}' logged out",
+        activity_type='Authentication',
+        user_id=user_id,
+        username=username
+    )
+    
     session.clear()
     return jsonify({'success': True, 'message': 'Logged out successfully'}), 200
 
@@ -170,6 +190,15 @@ def reset_password():
         if cursor.rowcount > 0:
             conn.commit()
             conn.close()
+            
+            # Log password reset activity
+            ActivityLogService.log_activity(
+                action=f"Password reset for user '{username}'",
+                activity_type='Authentication',
+                username=username,
+                details='Admin reset' if is_admin_reset else 'Self reset'
+            )
+            
             return jsonify({'success': True, 'message': 'Password reset successfully'}), 200
         else:
             conn.close()
