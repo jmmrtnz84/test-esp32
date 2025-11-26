@@ -79,7 +79,7 @@ function WeeklyTable({ tableID, handleCapsLockDown, handleCapsLockUp, isCapsLock
     minute: '2-digit'
   })
 
-  const exportWeekSalesToPDF = () => {
+  const exportWeekSalesToPDF = async () => {
       console.log("Ako ay Napindot")
       if (weeklyData.length === 0) {
         setShowNoRecordsFound(true);
@@ -149,10 +149,26 @@ function WeeklyTable({ tableID, handleCapsLockDown, handleCapsLockUp, isCapsLock
       });
   
       doc.save(`Weekly Sales for Table ${tableID} as of ${displayDate}.pdf`);
-    };
+
+      try {
+        await fetch(`${API_BASE_URL}/api/sales/${tableID}/export-weekly`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            export_type: 'PDF',
+            record_count: weeklyData.length,
+            total_sales: calculateTotalSales()
+          })
+        });
+      } catch (error) {
+        console.error('Failed to log weekly export:', error);
+      }
+  };
 
 
-    const exportWeeklySalesToCSV = () => {
+    const exportWeeklySalesToCSV = async () => {
     if (weeklyData.length === 0) {
       setShowNoRecordsFound(true);
       return;
@@ -186,6 +202,22 @@ function WeeklyTable({ tableID, handleCapsLockDown, handleCapsLockUp, isCapsLock
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+
+    try {
+      await fetch(`${API_BASE_URL}/api/sales/${tableID}/export-weekly`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          export_type: 'CSV',
+          record_count: weeklyData.length,
+          total_sales: calculateTotalSales()
+        })
+      });
+    } catch (error) {
+      console.error('Failed to log weekly export:', error);
+    }
   };
 
   const handleDeleteConfirm = () => {

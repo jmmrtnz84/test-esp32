@@ -6,6 +6,7 @@ from services.database_service import (
     hide_previous_weekly_records,
     hide_previous_monthly_records
 )
+from services.activity_log_service import ActivityLogService
 from utils.formatters import convert_session_to_dict
 from db_helpers import verify_operator_password
 from datetime import datetime
@@ -55,6 +56,58 @@ def get_sales_data(table_id):
         print(f"ERROR in get_sales_data: {e}")
         return jsonify({'error': str(e)}), 500
 
+@sales_bp.route('/api/sales/<int:table_id>/export-weekly', methods=['POST'])
+def export_weekly_sales(table_id):
+    """Log weekly sales export activity"""
+    try:
+        data = request.get_json()
+        export_type = data.get('export_type', 'PDF')  # 'PDF' or 'CSV'
+        record_count = data.get('record_count', 0)
+        total_sales = data.get('total_sales', 0)
+        
+        # Log the activity
+        ActivityLogService.log_activity(
+            action=f"Saved weekly sales records at Table {table_id} as {export_type}",
+            activity_type='Sales',
+            table_id=table_id,
+            details=f"Exported {record_count} weekly records, Total: ₱{total_sales:,.2f}"
+        )
+        
+        return jsonify({
+            'success': True,
+            'message': 'Weekly export logged successfully'
+        })
+        
+    except Exception as e:
+        print(f"ERROR in export_weekly_sales: {e}")
+        return jsonify({'error': str(e)}), 500
+
+@sales_bp.route('/api/sales/<int:table_id>/export-monthly', methods=['POST'])
+def export_monthly_sales(table_id):
+    """Log monthly sales export activity"""
+    try:
+        data = request.get_json()
+        export_type = data.get('export_type', 'PDF')  # 'PDF' or 'CSV'
+        record_count = data.get('record_count', 0)
+        total_sales = data.get('total_sales', 0)
+        
+        # Log the activity
+        ActivityLogService.log_activity(
+            action=f"Saved monthly sales records at Table {table_id} as {export_type}",
+            activity_type='Sales',
+            table_id=table_id,
+            details=f"Exported {record_count} monthly records, Total: ₱{total_sales:,.2f}"
+        )
+        
+        return jsonify({
+            'success': True,
+            'message': 'Monthly export logged successfully'
+        })
+        
+    except Exception as e:
+        print(f"ERROR in export_monthly_sales: {e}")
+        return jsonify({'error': str(e)}), 500
+
 @sales_bp.route('/api/hide-weekly-records/<int:table_id>', methods=['POST'])
 def hide_weekly_records(table_id):
     """Hide previous weekly records from display (keeping current week)"""
@@ -71,6 +124,14 @@ def hide_weekly_records(table_id):
         
         # Hide previous weekly records
         result = hide_previous_weekly_records(table_id)
+        
+        # Log the activity
+        ActivityLogService.log_activity(
+            action=f"Cleared previous weekly records at Table {table_id}",
+            activity_type='Sales',
+            table_id=table_id,
+            details=f"Hidden {result['hidden_count']} previous weeks, Current week preserved: {result['current_week']}"
+        )
         
         return jsonify({
             'message': 'Previous weekly records hidden from display',
@@ -98,6 +159,14 @@ def hide_monthly_records(table_id):
         
         # Hide previous monthly records
         result = hide_previous_monthly_records(table_id)
+        
+        # Log the activity
+        ActivityLogService.log_activity(
+            action=f"Cleared previous monthly records at Table {table_id}",
+            activity_type='Sales',
+            table_id=table_id,
+            details=f"Hidden {result['hidden_count']} previous months, Current month preserved: {result['current_month']}"
+        )
         
         return jsonify({
             'message': 'Previous monthly records hidden from display',

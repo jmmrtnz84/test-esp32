@@ -80,7 +80,7 @@ function MonthlyTable({ tableID, handleCapsLockDown, handleCapsLockUp, isCapsLoc
     minute: '2-digit'
   })
   
-  const exportMonthlySalesToPDF = () => {
+  const exportMonthlySalesToPDF = async () => {
     console.log("Ako ay Napindot")
     if (monthlyData.length === 0) {
       setShowNoMonthlyRecords(true);
@@ -150,9 +150,24 @@ function MonthlyTable({ tableID, handleCapsLockDown, handleCapsLockUp, isCapsLoc
     });
 
     doc.save(`Monthly Sales for Table ${tableID} as of ${displayDate}.pdf`);
+    try {
+      await fetch(`${API_BASE_URL}/api/sales/${tableID}/export-monthly`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          export_type: 'PDF',
+          record_count: monthlyData.length,
+          total_sales: calculateTotalSales()
+        })
+      });
+    } catch (error) {
+      console.error('Failed to log monthly export:', error);
+    }
   };
 
-  const exportMonthlySalesToCSV = () => {
+  const exportMonthlySalesToCSV = async () => {
     if (monthlyData.length === 0) {
       setShowNoMonthlyRecords(true);
       return;
@@ -186,6 +201,22 @@ function MonthlyTable({ tableID, handleCapsLockDown, handleCapsLockUp, isCapsLoc
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+
+    try {
+      await fetch(`${API_BASE_URL}/api/sales/${tableID}/export-monthly`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          export_type: 'CSV',
+          record_count: monthlyData.length,
+          total_sales: calculateTotalSales()
+        })
+      });
+    } catch (error) {
+      console.error('Failed to log monthly export:', error);
+    }
   };
 
   const handleDeleteConfirm = () => {

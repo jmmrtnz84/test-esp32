@@ -169,7 +169,7 @@ class PaymentService:
         payment_method = payment['payment_method'].upper()
         amount = payment['amount']
         ActivityLogService.log_activity(
-            action=f"Payment completed for Table {table_id} via {payment_method} (₱{amount:.2f})",
+            action=f"Payment completed at Table {table_id} via {payment_method} (₱{amount:.2f})",
             activity_type='Payment',
             table_id=table_id,
             details=f"Method: {payment_method}, Amount: ₱{amount:.2f}"
