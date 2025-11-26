@@ -10,6 +10,7 @@ try.txt
 sample/
 docker/resources.txt
 docker/start.bat
+docker/sargo_*
 
 # Environment files (contain secrets)
 .env
