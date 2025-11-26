@@ -1,11 +1,13 @@
 from flask import Blueprint, request, jsonify
 from datetime import datetime
+import pytz
 from services.database_service import (
     get_sessions_by_date, 
     mark_sessions_as_exported, 
     get_unsaved_records,
     cleanup_old_exported_sessions
 )
+from services.activity_log_service import ActivityLogService
 from utils.formatters import convert_session_to_dict
 
 exports_bp = Blueprint('exports', __name__)
@@ -84,7 +86,7 @@ def prepare_daily_export(table_id):
             'message': 'Export data prepared successfully',
             'sessions': sessions_data,
             'total_sales': total_sales,
-            'session_ids': session_ids,  # Include IDs for later confirmation
+            'session_ids': session_ids,
             'export_count': len(session_ids)
         })
     
@@ -98,11 +100,44 @@ def confirm_daily_export(table_id):
     try:
         data = request.get_json()
         session_ids = data.get('session_ids', [])
+        export_type = data.get('export_type', 'Unknown')  # 'PDF' or 'CSV'
+        record_date = data.get('record_date')  # Date of export (for previous days)
         
         if not session_ids:
             return jsonify({'error': 'No session IDs provided'}), 400
         
         updated_count = mark_sessions_as_exported(session_ids)
+        
+        # Determine if this is today's export or a previous day
+        ph_tz = pytz.timezone('Asia/Manila')
+        today = datetime.now(ph_tz).date()
+        today_str = today.strftime('%Y-%m-%d')
+
+        if record_date:
+            record_date_obj = datetime.strptime(record_date, '%Y-%m-%d').date()
+            is_previous_day = record_date_obj < today
+        else:
+            # If no record_date provided, assume it's today's records
+            is_previous_day = False
+            record_date = today_str
+            record_date_obj = today
+        
+        # Log the activity
+        if is_previous_day:
+            # This is a previous day export (from unsaved records modal)
+            formatted_date = record_date_obj.strftime('%B %d, %Y')
+            action = f"Saved unsaved daily records for {formatted_date} at Table {table_id} as {export_type}"
+            details = f"Exported {updated_count} sessions from {record_date}"
+        else:
+            action = f"Saved today's daily records at Table {table_id} as {export_type}"
+            details = f"Exported {updated_count} sessions for {today_str}"
+        
+        ActivityLogService.log_activity(
+            action=action,
+            activity_type='Sales',
+            table_id=table_id,
+            details=details
+        )
         
         print(f"DEBUG: Confirmed export for {updated_count} sessions for table {table_id}")
         

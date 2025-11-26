@@ -373,13 +373,19 @@ const exportDailySalesCSV = async () => {
 // Function to confirm export and mark as exported in database
 const confirmExport = async () => {
   try {
+    
+    const phDate = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Manila' }));
+    const today = phDate.toISOString().split('T')[0];
+
     const response = await fetch(`${API_BASE_URL}/api/sessions/${tableID}/confirm-export`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        session_ids: pendingSessionIds
+        session_ids: pendingSessionIds,
+        export_type: pendingExportType,
+        record_date: today
       })
     });
 
@@ -538,7 +544,7 @@ const generatePDFForDate = async (sessions, targetDate, sessionIds) => {
   doc.save(`${displayYesterdayDate} - Sales for Table ${tableID}.pdf`);
 
   // Confirm export and refresh
-  await confirmExportForDate(sessionIds);
+  await confirmExportForDate(sessionIds, 'PDF', targetDate);
 };
 
 const generateCSVForDate = async (sessions, targetDate, sessionIds) => {
@@ -575,17 +581,20 @@ const generateCSVForDate = async (sessions, targetDate, sessionIds) => {
   document.body.removeChild(link);
 
   // Confirm export and refresh
-  await confirmExportForDate(sessionIds);
+  await confirmExportForDate(sessionIds, 'CSV', targetDate);
 };
 
-const confirmExportForDate = async (sessionIds) => {
+const confirmExportForDate = async (sessionIds, exportType, targetDate) => {
   try {
     await fetch(`${API_BASE_URL}/api/sessions/${tableID}/confirm-export`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({ session_ids: sessionIds })
+      body: JSON.stringify({ 
+        session_ids: sessionIds }),
+        export_type: exportType,
+        record_date: targetDate
     });
     
     // Refresh both unsaved check and main data
@@ -808,7 +817,7 @@ const confirmExportForDate = async (sessionIds) => {
               <p className="mb-5 text-white">No records found for <strong className='text-[#D4AC54]'>{today.toDateString()}</strong></p>
                  <button
                   onClick={() => setShowNoRecordsModal(false)}
-                  className="bg-[#007BFF] text-white px-10 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer "
+                  className="bg-[#D4AC54] text-white px-10 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer "
                 >
                   Cancel
                 </button>
