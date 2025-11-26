@@ -216,7 +216,7 @@ function ActivityLog({ setShowActivityLog, setShowOptions }) {
       const tableColumn = ["Timestamp", "Action", "Type"];
       const tableRows = todayActivities.map(activity => [
         formatFullDateTime(activity.timestamp),
-        activity.action,
+        activity.action ? activity.action.replace(/₱/g, 'P') : activity.action,
         activity.type
       ]);
 
@@ -358,7 +358,7 @@ function ActivityLog({ setShowActivityLog, setShowOptions }) {
     const tableColumn = ["Timestamp", "Action", "Type"];
     const tableRows = activities.map(activity => [
       formatFullDateTime(activity.timestamp),
-      activity.action,
+      activity.action ? activity.action.replace(/₱/g, 'P') : activity.action,
       activity.type
     ]);
 
