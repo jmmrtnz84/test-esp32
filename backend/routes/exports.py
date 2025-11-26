@@ -12,12 +12,16 @@ from utils.formatters import convert_session_to_dict
 
 exports_bp = Blueprint('exports', __name__)
 
+# Define timezone at module level for consistency
+PH_TZ = pytz.timezone('Asia/Manila')
+
 @exports_bp.route('/api/sessions/<int:table_id>/export-daily', methods=['POST'])
 def export_daily_sessions(table_id):
     """Export today's sessions and mark them as exported (for daily records)"""
     try:
-        # Get today's date
-        today = datetime.now().date()
+        # Get today's date in Philippine timezone
+        ph_now = datetime.now(PH_TZ)
+        today = ph_now.date()
         today_str = today.strftime('%Y-%m-%d')
         
         # Get sessions for today that are not exported
@@ -60,8 +64,9 @@ def export_daily_sessions(table_id):
 def prepare_daily_export(table_id):
     """Get today's sessions for export WITHOUT marking as exported"""
     try:
-        # Get today's date
-        today = datetime.now().date()
+        # Get today's date in Philippine timezone
+        ph_now = datetime.now(PH_TZ)
+        today = ph_now.date()
         today_str = today.strftime('%Y-%m-%d')
         
         # Get sessions for today that are not exported (but don't mark them yet)
@@ -112,9 +117,9 @@ def confirm_daily_export(table_id):
         if action == 'clear':
             updated_count = mark_sessions_as_exported(session_ids)
         
-        # Determine if this is today's export or a previous day
-        ph_tz = pytz.timezone('Asia/Manila')
-        today = datetime.now(ph_tz).date()
+        # Get current date in Philippine timezone
+        ph_now = datetime.now(PH_TZ)
+        today = ph_now.date()
         today_str = today.strftime('%Y-%m-%d')
 
         if record_date:
@@ -219,7 +224,9 @@ def cleanup_exported_sessions(table_id):
 def check_unsaved_records(table_id):
     """Check for unsaved records from previous days"""
     try:
-        today = datetime.now().date()
+        # Get today's date in Philippine timezone
+        ph_now = datetime.now(PH_TZ)
+        today = ph_now.date()
         today_str = today.strftime('%Y-%m-%d')
         
         unsaved_days = get_unsaved_records(table_id, exclude_date=today_str)
