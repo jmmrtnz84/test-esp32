@@ -16,7 +16,9 @@ function ActivityLog({ setShowActivityLog, setShowOptions }) {
   const [unsavedDays, setUnsavedDays] = useState([]);
   const [exportingUnsaved, setExportingUnsaved] = useState(false);
   const [pendingExportDate, setPendingExportDate] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
 
+  const rowsPerPage = 10;
   const today = new Date();
   const currentTime = today.toLocaleTimeString([], {
     hour: '2-digit',
@@ -27,6 +29,29 @@ function ActivityLog({ setShowActivityLog, setShowOptions }) {
     fetchActivities();
     checkUnsavedRecords();
   }, []);
+
+  // Pagination calculations
+  const totalPages = Math.ceil(activities.length / rowsPerPage);
+  const indexOfLastRow = currentPage * rowsPerPage;
+  const indexOfFirstRow = indexOfLastRow - rowsPerPage;
+  const currentRows = activities.slice(indexOfFirstRow, indexOfLastRow);
+
+  // Pagination handlers
+  const goToNextPage = () => {
+    if (currentPage < totalPages) {
+      setCurrentPage(prev => prev + 1);
+    }
+  };
+
+  const goToPreviousPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage(prev => prev - 1);
+    }
+  };
+
+  const goToPage = (pageNumber) => {
+    setCurrentPage(pageNumber);
+  };
 
   const fetchActivities = async () => {
     try {
@@ -404,13 +429,17 @@ function ActivityLog({ setShowActivityLog, setShowOptions }) {
         onClick={() => {setShowActivityLog(false); setShowOptions(false)}}
       >
         <div 
-          className="bg-[#082137] px-7 sm:px-10 py-13 rounded-2xl shadow-lg w-lg sm:w-3xl lg:w-4xl text-center font-[sans-serif] border-4 border-[#D4AC54] text-white max-h-[90vh] overflow-y-auto CustomScroll"
+          className="bg-[#082137] px-7 sm:px-10 py-7 rounded-2xl shadow-lg w-lg sm:w-3xl lg:w-4xl text-center font-[sans-serif] border-4 border-[#D4AC54] text-white flex flex-col"
           onClick={(e) => e.stopPropagation()}
+          style={{ maxHeight: '90vh' }}
         >
-          <h2 className="text-[1.5em] sm:text-[1.7em] font-bold text-[#D4AC54] mb-2 text-center uppercase">
-            {displayDate}
-          </h2>
-          <h3 className="text-[1.2em] font-semibold text-white mb-7">Activity Log</h3>
+          {/* Sticky Header */}
+          <div className="flex-shrink-0">
+            <h2 className="text-[1.5em] sm:text-[1.7em] font-bold text-[#D4AC54] mb-2 text-center uppercase">
+              {displayDate}
+            </h2>
+            <h3 className="text-[1.2em] font-semibold text-white mb-7">Activity Log</h3>
+          </div>
 
           {error ? (
             <div className="text-red-500 text-center py-10">
@@ -422,42 +451,106 @@ function ActivityLog({ setShowActivityLog, setShowOptions }) {
               <p>No activities recorded today</p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left">
-                <thead className="border-b-2 border-[#D4AC54]">
-                  <tr>
-                    <th className="pb-3 text-[#D4AC54] font-bold text-[0.9em] sm:text-[1em]">TIMESTAMP</th>
-                    <th className="pb-3 text-[#D4AC54] font-bold text-[0.9em] sm:text-[1em] text-center">ACTION</th>
-                    <th className="pb-3 text-[#D4AC54] font-bold text-[0.9em] sm:text-[1em] text-center">TYPE</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {activities.map((activity, index) => (
-                    <tr 
-                      key={activity.id} 
-                      className={`border-b border-gray-700 hover:bg-[#13394A] transition-colors ${
-                        index === activities.length - 1 ? 'border-b-0' : ''
+            <>
+              {/* Table Container */}
+              <div className="flex-1 overflow-hidden flex flex-col">
+                {/* Header */}
+                <table className="w-full text-left flex-shrink-0">
+                  <thead className="border-b-2 border-[#D4AC54] bg-[#082137]">
+                    <tr>
+                      <th className="pb-3 text-[#D4AC54] font-bold text-[0.9em] sm:text-[1em]">TIMESTAMP</th>
+                      <th className="pb-3 text-[#D4AC54] font-bold text-[0.9em] sm:text-[1em]">ACTION</th>
+                      <th className="pb-3 text-[#D4AC54] font-bold text-[0.9em] sm:text-[1em] text-center">TYPE</th>
+                    </tr>
+                  </thead>
+                </table>
+
+                {/* Body */}
+                <div className="overflow-x-auto overflow-y-auto CustomScroll flex-1" style={{ maxHeight: '400px' }}>
+                  <table className="w-full text-left">
+                    <tbody>
+                      {currentRows.map((activity, index) => (
+                        <tr 
+                          key={activity.id} 
+                          className={`border-b border-gray-700 hover:bg-[#13394A] transition-colors ${
+                            index === currentRows.length - 1 ? 'border-b-0' : ''
+                          }`}
+                        >
+                          <td className="py-4 text-[0.85em] sm:text-[0.95em] text-gray-300">
+                            {formatTimestamp(activity.timestamp)}
+                          </td>
+                          <td className="py-4 text-[0.85em] sm:text-[0.95em]">
+                            {activity.action}
+                          </td>
+                          <td className="py-4 text-center">
+                            <span className={`${getTypeBadgeColor(activity.type)} px-3 py-1 rounded-full text-[0.75em] sm:text-[0.85em] font-semibold text-white`}>
+                              {activity.type}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Pagination Control */}
+                {activities.length > 0 && (
+                  <div className="border-t-2 border-[#D4AC54] flex justify-end items-center gap-2 pt-4 mb-4 flex-shrink-0">
+                    {/* Previous Button */}
+                    <button
+                      onClick={goToPreviousPage}
+                      disabled={currentPage === 1}
+                      className={`px-2.5 py-1.5 rounded-[50%] text-[0.8em] font-[sans-serif] font-bold transition-all duration-300 ${
+                        currentPage === 1
+                          ? 'bg-[#13394A] opacity-75 text-gray-300 cursor-not-allowed'
+                          : 'bg-[#D4AC54] text-white hover:opacity-85 cursor-pointer'
                       }`}
                     >
-                      <td className="py-4 text-[0.85em] sm:text-[0.95em] text-gray-300">
-                        {formatTimestamp(activity.timestamp)}
-                      </td>
-                      <td className="py-4 text-[0.85em] sm:text-[0.95em]">
-                        {activity.action}
-                      </td>
-                      <td className="py-4 text-center">
-                        <span className={`${getTypeBadgeColor(activity.type)} px-3 py-1 rounded-full text-[0.75em] sm:text-[0.85em] font-semibold text-white`}>
-                          {activity.type}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                      <i className="fa-solid fa-chevron-left"></i>
+                    </button>
+
+                    <div className="flex gap-1.5">
+                      {Array.from({ length: totalPages }, (_, i) => i + 1)
+                        .filter(pageNum => {
+                          const start = Math.max(1, currentPage - 1);
+                          const end = Math.min(totalPages, start + 2);
+                          return pageNum >= start && pageNum <= end;
+                        })
+                        .map(pageNum => (
+                          <button
+                            key={pageNum}
+                            onClick={() => goToPage(pageNum)}
+                            className={`px-3 py-1.5 rounded-[50%] text-sm font-[sans-serif] font-bold transition-all duration-300 ${
+                              currentPage === pageNum
+                                ? 'bg-[#D4AC54] text-white scale-110'
+                                : 'bg-[#13394A] text-white border-2 border-[#D4AC54] hover:bg-[#D4AC54] hover:opacity-75 cursor-pointer'
+                            }`}
+                          >
+                            {pageNum}
+                          </button>
+                        ))}
+                    </div>
+
+                    {/* Next Button */}
+                    <button
+                      onClick={goToNextPage}
+                      disabled={currentPage === totalPages}
+                      className={`px-2.5 py-1.5 rounded-[50%] text-[0.8em] font-[sans-serif] font-bold transition-all duration-300 ${
+                        currentPage === totalPages
+                          ? 'bg-[#13394A] opacity-75 text-gray-300 cursor-not-allowed'
+                          : 'bg-[#D4AC54] text-white hover:opacity-85 cursor-pointer'
+                      }`}
+                    >
+                      <i className="fa-solid fa-chevron-right"></i>
+                    </button>
+                  </div>
+                )}
+              </div>
+            </>
           )}
 
-          <div className="flex justify-center gap-4 mt-7">
+          {/* Footer */}
+          <div className="flex justify-center gap-4  flex-shrink-0">
             {activities.length > 0 && (
               <button 
                 className="bg-[#E74C3C] px-7 py-2 rounded-md cursor-pointer hover:opacity-85 transition-opacity duration-500"
