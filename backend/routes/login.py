@@ -66,7 +66,7 @@ def logout():
     user_id = session.get('user_id')
     
     ActivityLogService.log_activity(
-        action=f"User '{username}' logged out",
+        action=f"Account '{username}' logged out",
         activity_type='Authentication',
         user_id=user_id,
         username=username

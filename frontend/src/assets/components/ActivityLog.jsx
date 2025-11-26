@@ -52,11 +52,13 @@ function ActivityLog({ setShowActivityLog, setShowOptions }) {
   const getTypeBadgeColor = (type) => {
     switch (type.toLowerCase()) {
       case 'authentication':
-        return 'bg-[#4A90E2]';
+        return 'bg-[#F44336]';
       case 'session':
         return 'bg-[#FFA500]';
       case 'payment':
         return 'bg-[#0EA920]';
+      case 'sales':
+        return 'bg-[#4A90E2]';
       default:
         return 'bg-gray-500';
     }
