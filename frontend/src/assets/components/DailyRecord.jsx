@@ -385,7 +385,8 @@ const confirmExport = async () => {
       body: JSON.stringify({
         session_ids: pendingSessionIds,
         export_type: pendingExportType,
-        record_date: today
+        record_date: today,
+        action: 'clear'
       })
     });
 
@@ -406,6 +407,41 @@ const confirmExport = async () => {
   } catch (error) {
     console.error('Error confirming export:', error);
     alert('Failed to confirm export: ' + error.message);
+  }
+};
+
+const logExportOnly = async () => {
+  try {
+    const phDate = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Manila' }));
+    const today = phDate.toISOString().split('T')[0];
+
+    const response = await fetch(`${API_BASE_URL}/api/sessions/${tableID}/confirm-export`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        session_ids: pendingSessionIds,
+        export_type: pendingExportType,
+        record_date: today,
+        action: 'keep' // Records are being kept
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to log export');
+    }
+
+    console.log('Export logged successfully (records kept)');
+    
+    // Close modal and cleanup
+    setShowPostSaveConfirm(false);
+    setPendingExportType(null);
+    setPendingSessionIds([]);
+    
+  } catch (error) {
+    console.error('Error logging export:', error);
+    alert('Failed to log export: ' + error.message);
   }
 };
 
@@ -592,9 +628,11 @@ const confirmExportForDate = async (sessionIds, exportType, targetDate) => {
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({ 
-        session_ids: sessionIds }),
+        session_ids: sessionIds,
         export_type: exportType,
-        record_date: targetDate
+        record_date: targetDate,
+        action: 'clear' // Unsaved records are always cleared
+      })
     });
     
     // Refresh both unsaved check and main data
@@ -790,6 +828,7 @@ const confirmExportForDate = async (sessionIds, exportType, targetDate) => {
                 </button>
                 <button
                   onClick={() => {
+                    logExportOnly();
                     setShowPostSaveConfirm(false);
                     setPendingExportType(null);
                     setPendingSessionIds([]);

@@ -96,17 +96,21 @@ def prepare_daily_export(table_id):
 
 @exports_bp.route('/api/sessions/<int:table_id>/confirm-export', methods=['POST'])
 def confirm_daily_export(table_id):
-    """Mark sessions as exported after successful download"""
+    """Mark sessions as exported after successful download OR just log the export"""
     try:
         data = request.get_json()
         session_ids = data.get('session_ids', [])
         export_type = data.get('export_type', 'Unknown')  # 'PDF' or 'CSV'
         record_date = data.get('record_date')  # Date of export (for previous days)
+        action = data.get('action', 'clear')  # 'clear' or 'keep'
         
         if not session_ids:
             return jsonify({'error': 'No session IDs provided'}), 400
         
-        updated_count = mark_sessions_as_exported(session_ids)
+        # Only mark as exported if action is 'clear'
+        updated_count = 0
+        if action == 'clear':
+            updated_count = mark_sessions_as_exported(session_ids)
         
         # Determine if this is today's export or a previous day
         ph_tz = pytz.timezone('Asia/Manila')
@@ -122,28 +126,31 @@ def confirm_daily_export(table_id):
             record_date = today_str
             record_date_obj = today
         
-        # Log the activity
+        # Log the activity with appropriate message
+        action_suffix = ' (Cleared)' if action == 'clear' else ' (Kept)'
+        
         if is_previous_day:
             # This is a previous day export (from unsaved records modal)
             formatted_date = record_date_obj.strftime('%B %d, %Y')
-            action = f"Saved unsaved daily records for {formatted_date} at Table {table_id} as {export_type}"
-            details = f"Exported {updated_count} sessions from {record_date}"
+            activity_action = f"Saved unsaved daily records for {formatted_date} at Table {table_id} as {export_type}{action_suffix}"
+            details = f"Exported {len(session_ids)} sessions from {record_date}"
         else:
-            action = f"Saved today's daily records at Table {table_id} as {export_type}"
-            details = f"Exported {updated_count} sessions for {today_str}"
+            activity_action = f"Saved today's daily records at Table {table_id} as {export_type}{action_suffix}"
+            details = f"Exported {len(session_ids)} sessions for {today_str}"
         
         ActivityLogService.log_activity(
-            action=action,
+            action=activity_action,
             activity_type='Sales',
             table_id=table_id,
             details=details
         )
         
-        print(f"DEBUG: Confirmed export for {updated_count} sessions for table {table_id}")
+        print(f"DEBUG: Confirmed export for {len(session_ids)} sessions for table {table_id} (action: {action})")
         
         return jsonify({
-            'message': f'Successfully marked {updated_count} sessions as exported',
-            'updated_count': updated_count
+            'message': f'Successfully processed export with action: {action}',
+            'updated_count': updated_count,
+            'action': action
         })
         
     except Exception as e:
