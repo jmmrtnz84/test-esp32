@@ -1,33 +1,45 @@
 import { useState, useEffect } from 'react';
 import { API_BASE_URL } from '../utils/config';
 import LoadingAnimation from './Loading';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+import RJLogo from '../images/RJ-Logo.png';
 
 function ActivityLog({ setShowActivityLog, setShowOptions }) {
   const [activities, setActivities] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [showConfirmPDF, setShowConfirmPDF] = useState(false);
+  const [showPostSaveConfirm, setShowPostSaveConfirm] = useState(false);
+  const [showNoRecordsModal, setShowNoRecordsModal] = useState(false);
+  const [showUnsavedModal, setShowUnsavedModal] = useState(false);
+  const [unsavedDays, setUnsavedDays] = useState([]);
+  const [exportingUnsaved, setExportingUnsaved] = useState(false);
+  const [pendingExportDate, setPendingExportDate] = useState(null);
+
+  const today = new Date();
+  const currentTime = today.toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit'
+  });
 
   useEffect(() => {
     fetchActivities();
+    checkUnsavedRecords();
   }, []);
 
   const fetchActivities = async () => {
     try {
       setLoading(true);
-      console.log('Fetching activities from:', `${API_BASE_URL}/api/activity-logs/today`);
       const response = await fetch(`${API_BASE_URL}/api/activity-logs/today`, {
         credentials: 'include'
       });
       
-      console.log('ayaw lumabas amfotcha:', response.status);
-      
       if (response.ok) {
         const data = await response.json();
-        console.log('Activities received:', data.activities);
         setActivities(data.activities);
       } else {
         const errorData = await response.json();
-        console.error('Failed to fetch activity logs:', response.status, errorData);
         setError(`Failed to fetch activity logs: ${response.status}`);
       }
     } catch (error) {
@@ -35,6 +47,29 @@ function ActivityLog({ setShowActivityLog, setShowOptions }) {
       setError('Network error occurred');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const checkUnsavedRecords = async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/activity-logs/check-unsaved`, {
+        credentials: 'include'
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        if (data.has_unsaved) {
+          setUnsavedDays(data.unsaved_days);
+          setShowUnsavedModal(true);
+        } else {
+          setUnsavedDays([]);
+          setTimeout(() => {
+            setShowUnsavedModal(false);
+          }, 300);
+        }
+      }
+    } catch (error) {
+      console.error('Error checking unsaved records:', error);
     }
   };
 
@@ -47,6 +82,22 @@ function ActivityLog({ setShowActivityLog, setShowOptions }) {
       minute: '2-digit',
       hour12: true
     });
+  };
+
+  const formatFullDateTime = (timestamp) => {
+    const date = new Date(timestamp);
+    const formattedDate = date.toLocaleDateString('en-US', { 
+      month: '2-digit', 
+      day: '2-digit', 
+      year: 'numeric'
+    });
+    const formattedTime = date.toLocaleTimeString('en-US', {
+      hour12: false,
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit'
+    });
+    return `${formattedDate} | ${formattedTime}`;
   };
 
   const getTypeBadgeColor = (type) => {
@@ -64,12 +115,270 @@ function ActivityLog({ setShowActivityLog, setShowOptions }) {
     }
   };
 
-  const today = new Date();
   const displayDate = today.toLocaleDateString('en-US', {
     month: 'long',
     day: 'numeric',
     year: 'numeric'
   });
+
+  const exportActivityLogPDF = async () => {
+    console.log("PDF Export initiated for activity log");
+    
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/activity-logs/prepare-export`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        credentials: 'include'
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        if (response.status === 404) {
+          setShowNoRecordsModal(true);
+          return;
+        }
+        throw new Error(errorData.error || 'Export failed');
+      }
+
+      const exportData = await response.json();
+      const todayActivities = exportData.activities;
+
+      if (!todayActivities || todayActivities.length === 0) {
+        setShowNoRecordsModal(true);
+        return;
+      }
+
+      // Generate PDF
+      const dateToday = new Date();
+      const displayDate = dateToday.toLocaleString('en-US', {
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric'
+      });
+
+      const doc = new jsPDF();
+      doc.setFontSize(12);
+      doc.addImage(RJLogo, 'PNG', 15, 20, 25, 25);
+      doc.text(`RJ Billiards`, 45, 27);
+      doc.text(`4th Floor KB Arizona Tower`, 45, 34);
+      doc.text(`838 Padre Campa Street. Sampaloc, Manila`, 45, 41);
+
+      doc.setLineWidth(0.5);
+      doc.line(14, 50, 196, 50);
+
+      doc.setFontSize(18);
+      doc.setFont('helvetica', 'bold');
+      doc.text(`Activity Log - ${displayDate}`, 15, 67);
+      
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(12.5);
+      doc.text(`Total Activities: ${todayActivities.length}`, 16, 82);
+
+      doc.setLineWidth(0.5);
+      doc.line(14, 92, 196, 92);
+
+      doc.setFont('helvetica', 'italic');
+      doc.setFontSize(11);
+      doc.text("Report Generated on: ", 16, 107);
+
+      doc.setFont('helvetica', 'bolditalic');
+      doc.text(`${displayDate}, ${currentTime}`, 55, 107);
+
+      doc.setFont('helvetica', 'normal');
+      
+      const tableColumn = ["Timestamp", "Action", "Type"];
+      const tableRows = todayActivities.map(activity => [
+        formatFullDateTime(activity.timestamp),
+        activity.action,
+        activity.type
+      ]);
+
+      autoTable(doc, {
+        head: [tableColumn],
+        body: tableRows,
+        startY: 112,
+        styles: { fontSize: 10, lineWidth: 0.3, lineColor: 'black' },
+        headStyles: { fillColor: [212, 172, 84] },
+        columnStyles: {
+          0: { cellWidth: 45 },
+          1: { cellWidth: 110 },
+          2: { cellWidth: 30 }
+        }
+      });
+
+      doc.setFont("helvetica", "bold");
+      doc.save(`${displayDate} - Activity Log.pdf`);
+
+      // Show post-save confirmation
+      setPendingExportDate(dateToday.toISOString().split('T')[0]);
+      setShowPostSaveConfirm(true);
+      
+      console.log(`Successfully prepared PDF export for ${exportData.export_count} activities`);
+
+    } catch (error) {
+      console.error('PDF Export error:', error);
+      alert('Failed to export PDF: ' + error.message);
+    }
+  };
+
+  const confirmExport = async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/activity-logs/confirm-export`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          export_date: pendingExportDate
+        }),
+        credentials: 'include'
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to confirm export');
+      }
+
+      console.log('Export confirmed successfully');
+      
+      // Refresh the activity log
+      await fetchActivities();
+      await checkUnsavedRecords();
+      
+      setShowPostSaveConfirm(false);
+      setPendingExportDate(null);
+      
+    } catch (error) {
+      console.error('Error confirming export:', error);
+      alert('Failed to confirm export: ' + error.message);
+    }
+  };
+
+  const exportUnsavedRecords = async (targetDate) => {
+    setExportingUnsaved(true);
+    
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/activity-logs/prepare-export-date`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ date: targetDate }),
+        credentials: 'include'
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to prepare export');
+      }
+
+      const exportData = await response.json();
+      const activities = exportData.activities;
+
+      await generatePDFForDate(activities, targetDate);
+      
+    } catch (error) {
+      console.error('Export error:', error);
+      alert('Failed to export: ' + error.message);
+    } finally {
+      setExportingUnsaved(false);
+    }
+  };
+
+  const generatePDFForDate = async (activities, targetDate) => {
+    const exportDate = new Date(targetDate);
+    const displayExportDate = exportDate.toLocaleDateString('en-US', {
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric'
+    });
+
+    const dateToday = new Date();
+    const displayTodayDate = dateToday.toLocaleString('en-US', {
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric'
+    });
+
+    const doc = new jsPDF();
+    doc.setFontSize(12);
+    doc.addImage(RJLogo, 'PNG', 15, 20, 25, 25);
+    doc.text(`RJ Billiards`, 45, 27);
+    doc.text(`4th Floor KB Arizona Tower`, 45, 34);
+    doc.text(`838 Padre Campa Street. Sampaloc, Manila`, 45, 41);
+
+    doc.setLineWidth(0.5);
+    doc.line(14, 50, 196, 50);
+
+    doc.setFontSize(18);
+    doc.setFont('helvetica', 'bold');
+    doc.text(`Activity Log - ${displayExportDate}`, 15, 67);
+    
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(12.5);
+    doc.text(`Total Activities: ${activities.length}`, 16, 82);
+
+    doc.setLineWidth(0.5);
+    doc.line(14, 92, 196, 92);
+
+    doc.setFont('helvetica', 'italic');
+    doc.setFontSize(11);
+    doc.text("Report Generated on: ", 16, 107);
+
+    doc.setFont('helvetica', 'bolditalic');
+    doc.text(`${displayTodayDate}, ${currentTime}`, 55, 107);
+
+    doc.setFont('helvetica', 'normal');
+
+    const tableColumn = ["Timestamp", "Action", "Type"];
+    const tableRows = activities.map(activity => [
+      formatFullDateTime(activity.timestamp),
+      activity.action,
+      activity.type
+    ]);
+
+    autoTable(doc, {
+      head: [tableColumn],
+      body: tableRows,
+      startY: 112,
+      styles: { fontSize: 10, lineWidth: 0.3, lineColor: 'black' },
+      headStyles: { fillColor: [212, 172, 84] },
+      columnStyles: {
+        0: { cellWidth: 45 },
+        1: { cellWidth: 110 },
+        2: { cellWidth: 30 }
+      }
+    });
+
+    doc.setFont("helvetica", "bold");
+    doc.save(`${displayExportDate} - Activity Log.pdf`);
+
+    // Confirm export and refresh
+    await confirmExportForDate(targetDate);
+  };
+
+  const confirmExportForDate = async (targetDate) => {
+    try {
+      await fetch(`${API_BASE_URL}/api/activity-logs/confirm-export`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ 
+          export_date: targetDate
+        }),
+        credentials: 'include'
+      });
+      
+      await Promise.all([
+        checkUnsavedRecords(),
+        fetchActivities()
+      ]);
+      
+    } catch (error) {
+      console.error('Error confirming export:', error);
+    }
+  };
 
   if (loading) {
     return (
@@ -89,72 +398,224 @@ function ActivityLog({ setShowActivityLog, setShowOptions }) {
   }
 
   return (
-    <div 
-      className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center"
-      onClick={() => {setShowActivityLog(false); setShowOptions(false)}}
-    >
+    <>
       <div 
-        className="bg-[#082137] px-7 sm:px-10 py-13 rounded-2xl shadow-lg w-lg sm:w-3xl lg:w-4xl text-center font-[sans-serif] border-4 border-[#D4AC54] text-white max-h-[90vh] overflow-y-auto CustomScroll"
-        onClick={(e) => e.stopPropagation()}
+        className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center"
+        onClick={() => {setShowActivityLog(false); setShowOptions(false)}}
       >
-        <h2 className="text-[1.5em] sm:text-[1.7em] font-bold text-[#D4AC54] mb-2 text-center uppercase">
-          {displayDate}
-        </h2>
-        <h3 className="text-[1.2em] font-semibold text-white mb-7">Activity Log</h3>
-
-        {error ? (
-          <div className="text-red-500 text-center py-10">
-            <p>{error}</p>
-          </div>
-        ) : activities.length === 0 ? (
-          <div className="text-gray-400 text-center py-10">
-            <i className="fas fa-clipboard-list text-5xl mb-4 opacity-30"></i>
-            <p>No activities recorded today</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left">
-              <thead className="border-b-2 border-[#D4AC54]">
-                <tr>
-                  <th className="pb-3 text-[#D4AC54] font-bold text-[0.9em] sm:text-[1em]">TIMESTAMP</th>
-                  <th className="pb-3 text-[#D4AC54] font-bold text-[0.9em] sm:text-[1em] text-center">ACTION</th>
-                  <th className="pb-3 text-[#D4AC54] font-bold text-[0.9em] sm:text-[1em] text-center">TYPE</th>
-                </tr>
-              </thead>
-              <tbody>
-                {activities.map((activity, index) => (
-                  <tr 
-                    key={activity.id} 
-                    className={`border-b border-gray-700 hover:bg-[#13394A] transition-colors ${
-                      index === activities.length - 1 ? 'border-b-0' : ''
-                    }`}
-                  >
-                    <td className="py-4 text-[0.85em] sm:text-[0.95em] text-gray-300">
-                      {formatTimestamp(activity.timestamp)}
-                    </td>
-                    <td className="py-4 text-[0.85em] sm:text-[0.95em]">
-                      {activity.action}
-                    </td>
-                    <td className="py-4 text-center">
-                      <span className={`${getTypeBadgeColor(activity.type)} px-3 py-1 rounded-full text-[0.75em] sm:text-[0.85em] font-semibold text-white`}>
-                        {activity.type}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        <button 
-          className="bg-[#D4AC54] px-7 py-2 rounded-md cursor-pointer hover:bg-[#c69944] transition-all duration-300 mt-7"
-          onClick={() => {setShowActivityLog(false); setShowOptions(false)}}
+        <div 
+          className="bg-[#082137] px-7 sm:px-10 py-13 rounded-2xl shadow-lg w-lg sm:w-3xl lg:w-4xl text-center font-[sans-serif] border-4 border-[#D4AC54] text-white max-h-[90vh] overflow-y-auto CustomScroll"
+          onClick={(e) => e.stopPropagation()}
         >
-          Close
-        </button>
+          <h2 className="text-[1.5em] sm:text-[1.7em] font-bold text-[#D4AC54] mb-2 text-center uppercase">
+            {displayDate}
+          </h2>
+          <h3 className="text-[1.2em] font-semibold text-white mb-7">Activity Log</h3>
+
+          {error ? (
+            <div className="text-red-500 text-center py-10">
+              <p>{error}</p>
+            </div>
+          ) : activities.length === 0 ? (
+            <div className="text-gray-400 text-center py-10">
+              <i className="fas fa-clipboard-list text-5xl mb-4 opacity-30"></i>
+              <p>No activities recorded today</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left">
+                <thead className="border-b-2 border-[#D4AC54]">
+                  <tr>
+                    <th className="pb-3 text-[#D4AC54] font-bold text-[0.9em] sm:text-[1em]">TIMESTAMP</th>
+                    <th className="pb-3 text-[#D4AC54] font-bold text-[0.9em] sm:text-[1em] text-center">ACTION</th>
+                    <th className="pb-3 text-[#D4AC54] font-bold text-[0.9em] sm:text-[1em] text-center">TYPE</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {activities.map((activity, index) => (
+                    <tr 
+                      key={activity.id} 
+                      className={`border-b border-gray-700 hover:bg-[#13394A] transition-colors ${
+                        index === activities.length - 1 ? 'border-b-0' : ''
+                      }`}
+                    >
+                      <td className="py-4 text-[0.85em] sm:text-[0.95em] text-gray-300">
+                        {formatTimestamp(activity.timestamp)}
+                      </td>
+                      <td className="py-4 text-[0.85em] sm:text-[0.95em]">
+                        {activity.action}
+                      </td>
+                      <td className="py-4 text-center">
+                        <span className={`${getTypeBadgeColor(activity.type)} px-3 py-1 rounded-full text-[0.75em] sm:text-[0.85em] font-semibold text-white`}>
+                          {activity.type}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <div className="flex justify-center gap-4 mt-7">
+            {activities.length > 0 && (
+              <button 
+                className="bg-[#E74C3C] px-7 py-2 rounded-md cursor-pointer hover:opacity-85 transition-opacity duration-500"
+                onClick={() => setShowConfirmPDF(true)}
+              >
+                Save as <i className="fa-solid fa-file-pdf text-xl"/>
+              </button>
+            )}
+            <button 
+              className="bg-[#D4AC54] px-7 py-2 rounded-md cursor-pointer hover:bg-[#c69944] transition-all duration-300"
+              onClick={() => {setShowActivityLog(false); setShowOptions(false)}}
+            >
+              Close
+            </button>
+          </div>
+        </div>
       </div>
-    </div>
+
+      {/* Confirm PDF Modal */}
+      {showConfirmPDF && (
+        <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center"
+        onClick={() => setShowConfirmPDF(false)}
+        >
+          <div className="bg-[#13394A] px-10 py-12 rounded-3xl shadow-lg max-w-md text-center font-[sans-serif] border-4 border-[#D4AC54]"
+          onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-end">
+              <i onClick={() => setShowConfirmPDF(false)} className="fa-solid fa-xmark 2xl:text-4xl text-3xl mb-3 text-[#E0A02F] hover:scale-120 transition-transform duration-300 cursor-pointer"></i>
+            </div>
+            <i className="fa-solid fa-triangle-exclamation text-[#D4AC54] text-[5em] mb-3"></i>
+            <h1 className='mb-5 text-white uppercase font-bold'>Confirm Action</h1>
+            <p className="mb-8 text-white">Would you like to export today's activity log as a <span className='font-bold text-[#D4AC54] uppercase'>PDF</span> and <span className='font-bold text-[#D4AC54] uppercase'>clear</span> today's record?</p>
+            <div className="flex justify-center gap-3">
+              <button
+                onClick={() => { exportActivityLogPDF(); setShowConfirmPDF(false); }}
+                className="bg-[#D4AC54] font-bold text-white px-6 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
+              >
+                Proceed
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Post Save Confirm Modal */}
+      {showPostSaveConfirm && (
+        <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center"
+        onClick={() => setShowPostSaveConfirm(false)}
+        >
+          <div className="bg-[#13394A] px-12 py-10 rounded-3xl shadow-lg max-w-md lg:max-w-xl text-center font-[sans-serif] border-4 border-[#D4AC54]"
+          onClick={(e) => e.stopPropagation()}
+          >
+            <i className="fa-solid fa-circle-question text-[#D4AC54] text-[5em] lg:text-[7em] mb-3"></i>
+            <h1 className='mb-5 uppercase font-bold text-white'>Confirm Export</h1>
+            <p className="mb-8 line leading-7 text-white">
+              A <span className='text-[#D4AC54] font-bold'>PDF</span> download for <strong className='text-[#D4AC54]'>{today.toDateString()}</strong> activity log was initiated as of <strong className='text-[#D4AC54]'>{currentTime}</strong>. Did you successfully save the file?
+            </p>
+            <div className="flex justify-center gap-3 mb-10">
+              <button
+                onClick={confirmExport}
+                className="bg-[#28a745] text-white px-7 lg:px-9 py-3.5 rounded-3xl hover:bg-[#218838] transition-bg duration-500 cursor-pointer"
+              >
+                Yes, Clear Records
+              </button>
+              <button
+                onClick={() => {
+                  setShowPostSaveConfirm(false);
+                  setPendingExportDate(null);
+                }}
+                className="bg-[#dc3545] text-white px-7 lg:px-10 py-3.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
+              >
+                No, Keep Records
+              </button>
+            </div>
+            <p className='text-[0.9em] text-white italic'><strong className='text-[#D4AC54]'>Note:</strong> Failure to save activity logs may lead to data loss.</p>
+          </div>
+        </div>
+      )}
+
+      {/* No Records Modal */}
+      {showNoRecordsModal && (
+        <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center"
+        onClick={() => setShowNoRecordsModal(false)}
+        >
+          <div className="bg-[#13394A] px-10 py-13 rounded-3xl shadow-lg max-w-sm text-center font-[sans-serif] border-4 border-[#D4AC54]"
+          onClick={(e) => e.stopPropagation()}
+          >
+            <i className="fa-solid fa-circle-info text-[#D4AC54] text-[5em] mb-3"></i>
+            <h1 className='mb-5 uppercase font-bold text-white'>Nothing to Save</h1>
+            <p className="mb-5 text-white">No activity log records found for <strong className='text-[#D4AC54]'>{today.toDateString()}</strong></p>
+            <button
+              onClick={() => setShowNoRecordsModal(false)}
+              className="bg-[#D4AC54] text-white px-10 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Unsaved Records Modal */}
+      {showUnsavedModal && unsavedDays.length > 0 && (
+        <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center">
+          <div className="bg-[#13394A] px-10 py-10 rounded-3xl shadow-lg max-w-lg text-center font-[sans-serif] border-4 border-[#D4AC54] overflow-y-auto CustomScroll max-h-[100vh]">
+            <i className="fa-solid fa-triangle-exclamation text-[#D4AC54] text-[5em] mb-3"></i>
+            <h1 className='mb-5 text-white uppercase font-bold'>Unsaved Activity Logs Detected</h1>
+            <p className="mb-6 text-white leading-6">
+              You have unsaved activity logs from previous days. Please save them <strong className='text-[#D4AC54]'>as PDF</strong> before proceeding:
+            </p>
+            
+            <div className="max-h-48 overflow-y-auto mb-6 CustomScroll">
+              {unsavedDays.map((day, index) => (
+                <div key={index} className="bg-[#0a2a36] p-4 rounded-lg mb-3 border border-[#D4AC54]/30">
+                  <div className="flex justify-between items-center mb-3">
+                    <div className="text-left">
+                      <div className="text-[#D4AC54] font-bold">
+                        {new Date(day.log_date).toLocaleDateString('en-US', {
+                          weekday: 'long',
+                          year: 'numeric',
+                          month: 'long',
+                          day: 'numeric'
+                        })}
+                      </div>
+                      <div className="text-white text-sm">
+                        {day.activity_count} activity log(s)
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="flex gap-2 justify-center">
+                    <button
+                      onClick={() => exportUnsavedRecords(day.log_date)}
+                      disabled={exportingUnsaved}
+                      className="bg-[#D4AC54] text-white px-4 py-2 rounded text-sm font-bold hover:opacity-85 transition-opacity duration-500 disabled:opacity-50 cursor-pointer"
+                    >
+                      {exportingUnsaved ? 'Saving...' : 'Save as PDF'}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            
+            <p className="text-[#D4AC54] text-sm italic mb-6">
+              Note: Today's activity logs will remain visible after saving previous days.
+            </p>
+            
+            <div className="flex justify-center gap-4">
+              <button
+                onClick={() => setShowUnsavedModal(false)}
+                className="bg-[#D4AC54] text-white px-6 py-2 rounded text-sm font-bold hover:opacity-85 transition-opacity duration-500 cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 

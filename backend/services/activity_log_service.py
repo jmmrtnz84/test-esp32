@@ -19,9 +19,21 @@ def init_activity_log_db():
         user_id INTEGER,
         username TEXT,
         details TEXT,
+        is_exported BOOLEAN DEFAULT 0,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )
     """)
+    
+    # Check if is_exported column exists, if not add it (migration for existing tables)
+    try:
+        cursor.execute("SELECT is_exported FROM activity_logs LIMIT 1")
+    except Exception:
+        print("DEBUG: Adding is_exported column to activity_logs table")
+        cursor.execute("""
+            ALTER TABLE activity_logs 
+            ADD COLUMN is_exported BOOLEAN DEFAULT 0
+        """)
+        conn.commit()
     
     # Create index for faster queries
     cursor.execute("""
@@ -32,6 +44,11 @@ def init_activity_log_db():
     cursor.execute("""
     CREATE INDEX IF NOT EXISTS idx_activity_logs_date 
     ON activity_logs(DATE(timestamp))
+    """)
+    
+    cursor.execute("""
+    CREATE INDEX IF NOT EXISTS idx_activity_logs_exported 
+    ON activity_logs(is_exported)
     """)
     
     conn.commit()
@@ -50,8 +67,8 @@ class ActivityLogService:
             local_now = datetime.now(ph_tz)
             
             cursor.execute("""
-                INSERT INTO activity_logs (timestamp, action, type, table_id, user_id, username, details)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO activity_logs (timestamp, action, type, table_id, user_id, username, details, is_exported)
+                VALUES (?, ?, ?, ?, ?, ?, ?, 0)
             """, (
                 local_now.strftime('%Y-%m-%d %H:%M:%S'),
                 action,
@@ -74,7 +91,7 @@ class ActivityLogService:
     
     @staticmethod
     def get_today_activities():
-        """Get all activities for today"""
+        """Get all activities for today that are not exported"""
         try:
             conn = get_db_connection()
             cursor = conn.cursor()
@@ -86,7 +103,7 @@ class ActivityLogService:
             cursor.execute("""
                 SELECT id, timestamp, action, type, table_id, username, details
                 FROM activity_logs
-                WHERE DATE(timestamp) = ?
+                WHERE DATE(timestamp) = ? AND is_exported = 0
                 ORDER BY timestamp DESC
             """, (today_date,))
             
@@ -110,18 +127,26 @@ class ActivityLogService:
             return []
     
     @staticmethod
-    def get_activities_by_date(target_date):
+    def get_activities_by_date(target_date, exported_only=False):
         """Get activities for a specific date"""
         try:
             conn = get_db_connection()
             cursor = conn.cursor()
             
-            cursor.execute("""
-                SELECT id, timestamp, action, type, table_id, username, details
-                FROM activity_logs
-                WHERE DATE(timestamp) = ?
-                ORDER BY timestamp DESC
-            """, (target_date,))
+            if exported_only:
+                cursor.execute("""
+                    SELECT id, timestamp, action, type, table_id, username, details
+                    FROM activity_logs
+                    WHERE DATE(timestamp) = ? AND is_exported = 0
+                    ORDER BY timestamp DESC
+                """, (target_date,))
+            else:
+                cursor.execute("""
+                    SELECT id, timestamp, action, type, table_id, username, details
+                    FROM activity_logs
+                    WHERE DATE(timestamp) = ? AND is_exported = 0
+                    ORDER BY timestamp DESC
+                """, (target_date,))
             
             activities = []
             for row in cursor.fetchall():
@@ -152,6 +177,7 @@ class ActivityLogService:
             cursor.execute("""
                 SELECT id, timestamp, action, type, table_id, username, details
                 FROM activity_logs
+                WHERE is_exported = 0
                 ORDER BY timestamp DESC
                 LIMIT ?
             """, (limit,))
@@ -173,6 +199,73 @@ class ActivityLogService:
             
         except Exception as e:
             print(f"ERROR: Failed to get recent activities: {e}")
+            return []
+    
+    @staticmethod
+    def mark_logs_as_exported(export_date):
+        """Mark activity logs as exported for a specific date"""
+        try:
+            conn = get_db_connection()
+            cursor = conn.cursor()
+            
+            cursor.execute("""
+                UPDATE activity_logs
+                SET is_exported = 1
+                WHERE DATE(timestamp) = ? AND is_exported = 0
+            """, (export_date,))
+            
+            updated_count = cursor.rowcount
+            conn.commit()
+            conn.close()
+            
+            print(f"DEBUG: Marked {updated_count} activity logs as exported for {export_date}")
+            return updated_count
+            
+        except Exception as e:
+            print(f"ERROR: Failed to mark logs as exported: {e}")
+            return 0
+    
+    @staticmethod
+    def get_unsaved_logs(exclude_date=None):
+        """Get days with unsaved (not exported) activity logs"""
+        try:
+            conn = get_db_connection()
+            cursor = conn.cursor()
+            
+            if exclude_date:
+                cursor.execute("""
+                    SELECT 
+                        DATE(timestamp) as log_date,
+                        COUNT(*) as activity_count
+                    FROM activity_logs
+                    WHERE is_exported = 0 
+                    AND DATE(timestamp) != ?
+                    GROUP BY DATE(timestamp)
+                    ORDER BY log_date DESC
+                """, (exclude_date,))
+            else:
+                cursor.execute("""
+                    SELECT 
+                        DATE(timestamp) as log_date,
+                        COUNT(*) as activity_count
+                    FROM activity_logs
+                    WHERE is_exported = 0
+                    GROUP BY DATE(timestamp)
+                    ORDER BY log_date DESC
+                """)
+            
+            unsaved_days = []
+            for row in cursor.fetchall():
+                unsaved_days.append({
+                    'log_date': row[0],
+                    'activity_count': row[1]
+                })
+            
+            conn.close()
+            return unsaved_days
+            
+        except Exception as e:
+            print(f"ERROR: Failed to get unsaved logs: {e}")
             return []
     
     @staticmethod
