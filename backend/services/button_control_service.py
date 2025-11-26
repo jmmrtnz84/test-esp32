@@ -1,4 +1,5 @@
 from services.database_service import save_button_state, load_button_states
+from services.activity_log_service import ActivityLogService
 
 # In-memory storage for button states (table_id -> enabled/disabled)
 button_states = {}
@@ -46,7 +47,7 @@ def restore_button_states_from_db():
 
 class ButtonControlService:
     @staticmethod
-    def set_button_state(table_id, enabled):
+    def set_button_state(table_id, enabled, username=None):
         """Enable or disable the button for a specific table"""
         print(f"DEBUG: Setting button state for table {table_id} to {'enabled' if enabled else 'disabled'}")
         
@@ -54,11 +55,25 @@ class ButtonControlService:
         if table_id < 1 or table_id > 6:
             raise ValueError(f'Invalid table ID: {table_id}')
         
+        # Get previous state for logging
+        previous_state = button_states.get(table_id, True)
+        
         # Update button state
         button_states[table_id] = enabled
         
         # Persist to database
         save_button_state(table_id, enabled)
+        
+        # Log the activity
+        action = f"Button {'enabled' if enabled else 'disabled'} for Table {table_id}"
+        details = f"Changed from {'enabled' if previous_state else 'disabled'} to {'enabled' if enabled else 'disabled'}"
+        
+        ActivityLogService.log_activity(
+            action=action,
+            activity_type="Session",
+            table_id=table_id,
+            details=details
+        )
         
         # Send MQTT message to ESP32
         if mqtt_client:
