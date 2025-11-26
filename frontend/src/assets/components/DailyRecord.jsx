@@ -719,7 +719,7 @@ const confirmExportForDate = async (sessionIds, exportType, targetDate) => {
           <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center"
           onClick={() => setShowConfirmPDF(false)}
           >
-            <div className="bg-[#13394A] px-10 py-12 rounded-3xl shadow-lg max-w-md text-center font-[sans-serif] border-4 border-[#D4AC54]"
+            <div className="bg-[#082137] px-10 py-12 rounded-3xl shadow-lg max-w-md text-center font-[sans-serif] border-4 border-[#D4AC54]"
             onClick={(e) => e.stopPropagation()}
             >
               <div className="flex justify-end">
@@ -745,7 +745,7 @@ const confirmExportForDate = async (sessionIds, exportType, targetDate) => {
           <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center"
           onClick={() => setShowConfirmCSV(false)}
           >
-            <div className="bg-[#13394A] px-10 py-12 rounded-3xl shadow-lg max-w-md text-center font-[sans-serif] border-4 border-[#D4AC54]"
+            <div className="bg-[#082137] px-10 py-12 rounded-3xl shadow-lg max-w-md text-center font-[sans-serif] border-4 border-[#D4AC54]"
             onClick={(e) => e.stopPropagation()}
             >
               <div className="flex justify-end">
@@ -771,7 +771,7 @@ const confirmExportForDate = async (sessionIds, exportType, targetDate) => {
           <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center"
           onClick={() => setShowPostSaveConfirm(false)}
           >
-            <div className="bg-[#13394A] px-12 py-10 rounded-3xl shadow-lg max-w-md lg:max-w-xl text-center font-[sans-serif] border-4 border-[#D4AC54]"
+            <div className="bg-[#082137] px-12 py-10 rounded-3xl shadow-lg max-w-md lg:max-w-xl text-center font-[sans-serif] border-4 border-[#D4AC54]"
             onClick={(e) => e.stopPropagation()}
             >
               <div className="flex justify-end">
@@ -809,7 +809,7 @@ const confirmExportForDate = async (sessionIds, exportType, targetDate) => {
           <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center"
           onClick={() => setShowNoRecordsModal(false)}
           >
-            <div className="bg-[#13394A] px-10 py-13 rounded-3xl shadow-lg max-w-sm text-center font-[sans-serif] border-4 border-[#D4AC54]"
+            <div className="bg-[#082137] px-10 py-13 rounded-3xl shadow-lg max-w-sm text-center font-[sans-serif] border-4 border-[#D4AC54]"
             onClick={(e) => e.stopPropagation()}
             >
               <i className="fa-solid fa-circle-info text-[#D4AC54] text-[5em] mb-3"></i>
@@ -827,7 +827,7 @@ const confirmExportForDate = async (sessionIds, exportType, targetDate) => {
 
         {showUnsavedModal && (
           <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center">
-            <div className="bg-[#13394A] px-10 py-10 rounded-3xl shadow-lg max-w-lg text-center font-[sans-serif] border-4 border-[#D4AC54] overflow-y-auto CustomScroll max-h-[100vh]">
+            <div className="bg-[#082137] px-10 py-10 rounded-3xl shadow-lg max-w-lg text-center font-[sans-serif] border-4 border-[#D4AC54] overflow-y-auto CustomScroll max-h-[100vh]">
               <i className="fa-solid fa-triangle-exclamation text-[#D4AC54] text-[5em] mb-3"></i>
               <h1 className='mb-5 text-white uppercase font-bold'>Unsaved Records Detected</h1>
               <p className="mb-6 text-white leading-6">
@@ -836,7 +836,7 @@ const confirmExportForDate = async (sessionIds, exportType, targetDate) => {
               
               <div className="max-h-48 overflow-y-auto mb-6 CustomScroll">
                 {unsavedDays.map((day, index) => (
-                  <div key={index} className="bg-[#0a2a36] p-4 rounded-lg mb-3 border border-[#D4AC54]/30">
+                  <div key={index} className="bg-[#13394A] p-4 rounded-lg mb-3 border border-[#D4AC54]/30">
                     <div className="flex justify-between items-center mb-3">
                       <div className="text-left">
                         <div className="text-[#D4AC54] font-bold">

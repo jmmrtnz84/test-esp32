@@ -38,7 +38,7 @@ function PasswordModal({ isOpen, onClose, onVerify, loading, handleCapsLockDown,
 
   return (
     <div className="fixed inset-0 backdrop-blur-md bg-black/50 flex items-center justify-center z-50">
-      <div className="bg-[#13394A] px-10 py-8 rounded-lg max-w-md w-full mx-4">
+      <div className="bg-[#082137] px-10 py-8 rounded-lg max-w-md w-full mx-4 border-3 border-[#E0A02F]">
 
         <div className="flex justify-end">
           <i onClick={onClose} className="fa-solid fa-xmark 2xl:text-4xl text-3xl mb-3 text-[#E0A02F] hover:scale-120 transition-transform duration-300 cursor-pointer"></i>

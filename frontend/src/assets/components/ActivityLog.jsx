@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '../utils/config';
 import LoadingAnimation from './Loading';
 import jsPDF from 'jspdf';
@@ -17,6 +18,8 @@ function ActivityLog({ setShowActivityLog, setShowOptions }) {
   const [exportingUnsaved, setExportingUnsaved] = useState(false);
   const [pendingExportDate, setPendingExportDate] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
+
+  const navigateTo = useNavigate();
 
   const rowsPerPage = 10;
   const today = new Date();
@@ -429,7 +432,9 @@ function ActivityLog({ setShowActivityLog, setShowOptions }) {
         onClick={() => {setShowActivityLog(false); setShowOptions(false)}}
       >
         <div 
-          className="bg-[#082137] px-7 sm:px-10 py-7 rounded-2xl shadow-lg w-lg sm:w-3xl lg:w-4xl text-center font-[sans-serif] border-4 border-[#D4AC54] text-white flex flex-col"
+          className={`bg-[#082137] px-7 sm:px-10 py-7 rounded-2xl shadow-lg w-lg sm:w-3xl lg:w-4xl text-center font-[sans-serif] border-4 border-[#D4AC54] text-white flex flex-col ${
+            showConfirmPDF ? 'lg:w-xl' : ''
+          }`}
           onClick={(e) => e.stopPropagation()}
           style={{ maxHeight: '90vh' }}
         >
@@ -454,104 +459,160 @@ function ActivityLog({ setShowActivityLog, setShowOptions }) {
             <>
               {/* Table Container */}
               <div className="flex-1 overflow-hidden flex flex-col">
-                {/* Header */}
-                <table className="w-full text-left flex-shrink-0">
-                  <thead className="border-b-2 border-[#D4AC54] bg-[#082137]">
-                    <tr>
-                      <th className="pb-3 text-[#D4AC54] font-bold text-[0.9em] sm:text-[1em]">TIMESTAMP</th>
-                      <th className="pb-3 text-[#D4AC54] font-bold text-[0.9em] sm:text-[1em]">ACTION</th>
-                      <th className="pb-3 text-[#D4AC54] font-bold text-[0.9em] sm:text-[1em] text-center">TYPE</th>
-                    </tr>
-                  </thead>
-                </table>
+                {!showConfirmPDF && !showPostSaveConfirm ? (
+                  <>
+                    {/* Header */}
+                      <table className="w-full flex-shrink-0">
+                        <thead className="border-b-2 border-t-2 border-[#D4AC54] bg-[#082137]">
+                          <tr>
+                            <th className="py-3 text-[#D4AC54] font-bold text-[0.9em] sm:text-[1em] text-left w-[22%]">TIMESTAMP</th>
+                            <th className="py-3 text-[#D4AC54] font-bold text-[0.9em] sm:text-[1em] text-left w-[61%]">ACTION</th>
+                            <th className="py-3 text-[#D4AC54] font-bold text-[0.9em] sm:text-[1em] text-center">TYPE</th>
+                          </tr>
+                        </thead>
+                      </table>
 
-                {/* Body */}
-                <div className="overflow-x-auto overflow-y-auto CustomScroll flex-1" style={{ maxHeight: '400px' }}>
-                  <table className="w-full text-left">
-                    <tbody>
-                      {currentRows.map((activity, index) => (
-                        <tr 
-                          key={activity.id} 
-                          className={`border-b border-gray-700 hover:bg-[#13394A] transition-colors ${
-                            index === currentRows.length - 1 ? 'border-b-0' : ''
-                          }`}
-                        >
-                          <td className="py-4 text-[0.85em] sm:text-[0.95em] text-gray-300">
-                            {formatTimestamp(activity.timestamp)}
-                          </td>
-                          <td className="py-4 text-[0.85em] sm:text-[0.95em]">
-                            {activity.action}
-                          </td>
-                          <td className="py-4 text-center">
-                            <span className={`${getTypeBadgeColor(activity.type)} px-3 py-1 rounded-full text-[0.75em] sm:text-[0.85em] font-semibold text-white`}>
-                              {activity.type}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      {/* Body */}
+                      <div className="overflow-x-auto overflow-y-auto CustomScroll flex-1" style={{ maxHeight: '300px' }}>
+                        <table className="w-full text-left">
+                          <tbody>
+                            {currentRows.map((activity, index) => (
+                              <tr 
+                                key={activity.id} 
+                                className={`border-b border-gray-700 hover:bg-[#13394A] transition-colors ${
+                                  index === currentRows.length - 1 ? 'border-b-0' : ''
+                                }`}
+                              >
+                                <td className="py-4 text-[0.85em] sm:text-[0.95em] text-gray-300">
+                                  {formatTimestamp(activity.timestamp)}
+                                </td>
+                                <td className="py-4 text-[0.85em] sm:text-[0.95em]">
+                                  {activity.action}
+                                </td>
+                                <td className="py-4 text-center">
+                                  <span className={`${getTypeBadgeColor(activity.type)} px-3 py-1 rounded-full text-[0.75em] sm:text-[0.85em] font-semibold text-white`}>
+                                    {activity.type}
+                                  </span>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
 
-                {/* Pagination Control */}
-                {activities.length > 0 && (
-                  <div className="border-t-2 border-[#D4AC54] flex justify-end items-center gap-2 pt-4 mb-4 flex-shrink-0">
-                    {/* Previous Button */}
-                    <button
-                      onClick={goToPreviousPage}
-                      disabled={currentPage === 1}
-                      className={`px-2.5 py-1.5 rounded-[50%] text-[0.8em] font-[sans-serif] font-bold transition-all duration-300 ${
-                        currentPage === 1
-                          ? 'bg-[#13394A] opacity-75 text-gray-300 cursor-not-allowed'
-                          : 'bg-[#D4AC54] text-white hover:opacity-85 cursor-pointer'
-                      }`}
-                    >
-                      <i className="fa-solid fa-chevron-left"></i>
-                    </button>
-
-                    <div className="flex gap-1.5">
-                      {Array.from({ length: totalPages }, (_, i) => i + 1)
-                        .filter(pageNum => {
-                          const start = Math.max(1, currentPage - 1);
-                          const end = Math.min(totalPages, start + 2);
-                          return pageNum >= start && pageNum <= end;
-                        })
-                        .map(pageNum => (
+                      {/* Pagination Control */}
+                      {activities.length > 0 && (
+                        <div className="border-t-2 border-[#D4AC54] flex justify-end items-center gap-2 pt-4 mb-4 flex-shrink-0">
+                          {/* Previous Button */}
                           <button
-                            key={pageNum}
-                            onClick={() => goToPage(pageNum)}
-                            className={`px-3 py-1.5 rounded-[50%] text-sm font-[sans-serif] font-bold transition-all duration-300 ${
-                              currentPage === pageNum
-                                ? 'bg-[#D4AC54] text-white scale-110'
-                                : 'bg-[#13394A] text-white border-2 border-[#D4AC54] hover:bg-[#D4AC54] hover:opacity-75 cursor-pointer'
+                            onClick={goToPreviousPage}
+                            disabled={currentPage === 1}
+                            className={`px-2.5 py-1.5 rounded-[50%] text-[0.8em] font-[sans-serif] font-bold transition-all duration-300 ${
+                              currentPage === 1
+                                ? 'bg-[#13394A] opacity-75 text-gray-300 cursor-not-allowed'
+                                : 'bg-[#D4AC54] text-white hover:opacity-85 cursor-pointer'
                             }`}
                           >
-                            {pageNum}
+                            <i className="fa-solid fa-chevron-left"></i>
                           </button>
-                        ))}
-                    </div>
 
-                    {/* Next Button */}
-                    <button
-                      onClick={goToNextPage}
-                      disabled={currentPage === totalPages}
-                      className={`px-2.5 py-1.5 rounded-[50%] text-[0.8em] font-[sans-serif] font-bold transition-all duration-300 ${
-                        currentPage === totalPages
-                          ? 'bg-[#13394A] opacity-75 text-gray-300 cursor-not-allowed'
-                          : 'bg-[#D4AC54] text-white hover:opacity-85 cursor-pointer'
-                      }`}
-                    >
-                      <i className="fa-solid fa-chevron-right"></i>
-                    </button>
-                  </div>
+                          <div className="flex gap-1.5">
+                            {Array.from({ length: totalPages }, (_, i) => i + 1)
+                              .filter(pageNum => {
+                                const start = Math.max(1, currentPage - 1);
+                                const end = Math.min(totalPages, start + 2);
+                                return pageNum >= start && pageNum <= end;
+                              })
+                              .map(pageNum => (
+                                <button
+                                  key={pageNum}
+                                  onClick={() => goToPage(pageNum)}
+                                  className={`px-3 py-1.5 rounded-[50%] text-sm font-[sans-serif] font-bold transition-all duration-300 ${
+                                    currentPage === pageNum
+                                      ? 'bg-[#D4AC54] text-white scale-110'
+                                      : 'bg-[#13394A] text-white border-2 border-[#D4AC54] hover:bg-[#D4AC54] hover:opacity-75 cursor-pointer'
+                                  }`}
+                                >
+                                  {pageNum}
+                                </button>
+                              ))}
+                          </div>
+
+                          {/* Next Button */}
+                          <button
+                            onClick={goToNextPage}
+                            disabled={currentPage === totalPages}
+                            className={`px-2.5 py-1.5 rounded-[50%] text-[0.8em] font-[sans-serif] font-bold transition-all duration-300 ${
+                              currentPage === totalPages
+                                ? 'bg-[#13394A] opacity-75 text-gray-300 cursor-not-allowed'
+                                : 'bg-[#D4AC54] text-white hover:opacity-85 cursor-pointer'
+                            }`}
+                          >
+                            <i className="fa-solid fa-chevron-right"></i>
+                          </button>
+                        </div>
+                      )}
+                  </>
+                ) : (
+                  <>
+                    {!showPostSaveConfirm ? (
+                      <>
+                        <div className='flex justify-center mb-7'>
+                          <div className='border border-[#D4AC54]/80 bg-[#13394A] w-100 p-10 rounded-md'>
+                            <i className="fa-solid fa-triangle-exclamation text-[#D4AC54] text-[5em] mb-3"></i>
+                            <h1 className='mb-5 text-white uppercase font-bold'>Confirm Action</h1>
+                            <p className="mb-8 text-white">Would you like to export today's activity log as a <span className='font-bold text-[#D4AC54] uppercase'>PDF</span> and <span className='font-bold text-[#D4AC54] uppercase'>clear</span> today's record?</p>
+                            <div className="flex justify-center gap-3">
+                              <button
+                                onClick={() => { exportActivityLogPDF(); setShowConfirmPDF(false); }}
+                                className="bg-[#D4AC54] font-bold text-white px-6 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
+                              >
+                                Proceed
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </>
+                    ) : (
+                      <div className='flex justify-center mb-7'>
+                        <div className='border border-[#D4AC54]/80 bg-[#13394A] w-140 p-10 rounded-md'>
+                           <i className="fa-solid fa-circle-question text-[#D4AC54] text-[5em] lg:text-[7em] mb-3"></i>
+                          <h1 className='mb-5 uppercase font-bold text-white'>Confirm Export</h1>
+                          <p className="mb-8 line leading-7 text-white">
+                            A <span className='text-[#D4AC54] font-bold'>PDF</span> download for <strong className='text-[#D4AC54]'>{today.toDateString()}</strong> activity log was initiated as of <strong className='text-[#D4AC54]'>{currentTime}</strong>. Did you successfully save the file?
+                          </p>
+                          <div className="flex justify-center gap-3">
+                            <button
+                              onClick={confirmExport}
+                              className="bg-[#28a745] text-white px-7 lg:px-9 py-3.5 rounded-3xl hover:bg-[#218838] transition-bg duration-500 cursor-pointer"
+                            >
+                              Yes, Clear Records
+                            </button>
+                            <button
+                              onClick={() => {
+                                setShowPostSaveConfirm(false);
+                                setPendingExportDate(null);
+                              }}
+                              className="bg-[#dc3545] text-white px-7 lg:px-10 py-3.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
+                            >
+                              No, Keep Records
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                    
+                  </>
                 )}
+
+                
               </div>
             </>
           )}
 
           {/* Footer */}
-          <div className="flex justify-center gap-4  flex-shrink-0">
-            {activities.length > 0 && (
+          <div className="flex justify-center gap-4 flex-shrink-0">
+            {activities.length > 0 && !showConfirmPDF && !showPostSaveConfirm &&(
               <button 
                 className="bg-[#E74C3C] px-7 py-2 rounded-md cursor-pointer hover:opacity-85 transition-opacity duration-500"
                 onClick={() => setShowConfirmPDF(true)}
@@ -559,76 +620,27 @@ function ActivityLog({ setShowActivityLog, setShowOptions }) {
                 Save as <i className="fa-solid fa-file-pdf text-xl"/>
               </button>
             )}
-            <button 
-              className="bg-[#D4AC54] px-7 py-2 rounded-md cursor-pointer hover:bg-[#c69944] transition-all duration-300"
-              onClick={() => {setShowActivityLog(false); setShowOptions(false)}}
-            >
-              Close
-            </button>
+
+            {!showPostSaveConfirm && (
+               <button 
+                  className="bg-[#D4AC54] px-7 py-2 rounded-md cursor-pointer hover:bg-[#c69944] transition-all duration-300"
+                  onClick={() => {setShowActivityLog(false); setShowOptions(false)}}
+                >
+                  Close
+                </button>
+            )}
+
+             {showConfirmPDF && (
+              <button 
+                className="bg-[#E74C3C] px-5.5 py-2 rounded-md cursor-pointer hover:opacity-85 transition-all duration-300"
+                onClick={() => {setShowConfirmPDF(false)}}
+              >
+                Cancel
+              </button>
+            )}
           </div>
         </div>
       </div>
-
-      {/* Confirm PDF Modal */}
-      {showConfirmPDF && (
-        <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center"
-        onClick={() => setShowConfirmPDF(false)}
-        >
-          <div className="bg-[#13394A] px-10 py-12 rounded-3xl shadow-lg max-w-md text-center font-[sans-serif] border-4 border-[#D4AC54]"
-          onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex justify-end">
-              <i onClick={() => setShowConfirmPDF(false)} className="fa-solid fa-xmark 2xl:text-4xl text-3xl mb-3 text-[#E0A02F] hover:scale-120 transition-transform duration-300 cursor-pointer"></i>
-            </div>
-            <i className="fa-solid fa-triangle-exclamation text-[#D4AC54] text-[5em] mb-3"></i>
-            <h1 className='mb-5 text-white uppercase font-bold'>Confirm Action</h1>
-            <p className="mb-8 text-white">Would you like to export today's activity log as a <span className='font-bold text-[#D4AC54] uppercase'>PDF</span> and <span className='font-bold text-[#D4AC54] uppercase'>clear</span> today's record?</p>
-            <div className="flex justify-center gap-3">
-              <button
-                onClick={() => { exportActivityLogPDF(); setShowConfirmPDF(false); }}
-                className="bg-[#D4AC54] font-bold text-white px-6 py-2.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
-              >
-                Proceed
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Post Save Confirm Modal */}
-      {showPostSaveConfirm && (
-        <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center"
-        onClick={() => setShowPostSaveConfirm(false)}
-        >
-          <div className="bg-[#13394A] px-12 py-10 rounded-3xl shadow-lg max-w-md lg:max-w-xl text-center font-[sans-serif] border-4 border-[#D4AC54]"
-          onClick={(e) => e.stopPropagation()}
-          >
-            <i className="fa-solid fa-circle-question text-[#D4AC54] text-[5em] lg:text-[7em] mb-3"></i>
-            <h1 className='mb-5 uppercase font-bold text-white'>Confirm Export</h1>
-            <p className="mb-8 line leading-7 text-white">
-              A <span className='text-[#D4AC54] font-bold'>PDF</span> download for <strong className='text-[#D4AC54]'>{today.toDateString()}</strong> activity log was initiated as of <strong className='text-[#D4AC54]'>{currentTime}</strong>. Did you successfully save the file?
-            </p>
-            <div className="flex justify-center gap-3 mb-10">
-              <button
-                onClick={confirmExport}
-                className="bg-[#28a745] text-white px-7 lg:px-9 py-3.5 rounded-3xl hover:bg-[#218838] transition-bg duration-500 cursor-pointer"
-              >
-                Yes, Clear Records
-              </button>
-              <button
-                onClick={() => {
-                  setShowPostSaveConfirm(false);
-                  setPendingExportDate(null);
-                }}
-                className="bg-[#dc3545] text-white px-7 lg:px-10 py-3.5 rounded-3xl hover:opacity-85 transition-opacity duration-500 cursor-pointer"
-              >
-                No, Keep Records
-              </button>
-            </div>
-            <p className='text-[0.9em] text-white italic'><strong className='text-[#D4AC54]'>Note:</strong> Failure to save activity logs may lead to data loss.</p>
-          </div>
-        </div>
-      )}
 
       {/* No Records Modal */}
       {showNoRecordsModal && (
@@ -654,7 +666,7 @@ function ActivityLog({ setShowActivityLog, setShowOptions }) {
       {/* Unsaved Records Modal */}
       {showUnsavedModal && unsavedDays.length > 0 && (
         <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center">
-          <div className="bg-[#13394A] px-10 py-10 rounded-3xl shadow-lg max-w-lg text-center font-[sans-serif] border-4 border-[#D4AC54] overflow-y-auto CustomScroll max-h-[100vh]">
+          <div className="bg-[#082137] px-10 py-10 rounded-3xl shadow-lg max-w-lg text-center font-[sans-serif] border-4 border-[#D4AC54] overflow-y-auto CustomScroll max-h-[100vh]">
             <i className="fa-solid fa-triangle-exclamation text-[#D4AC54] text-[5em] mb-3"></i>
             <h1 className='mb-5 text-white uppercase font-bold'>Unsaved Activity Logs Detected</h1>
             <p className="mb-6 text-white leading-6">
@@ -663,7 +675,7 @@ function ActivityLog({ setShowActivityLog, setShowOptions }) {
             
             <div className="max-h-48 overflow-y-auto mb-6 CustomScroll">
               {unsavedDays.map((day, index) => (
-                <div key={index} className="bg-[#0a2a36] p-4 rounded-lg mb-3 border border-[#D4AC54]/30">
+                <div key={index} className="bg-[#13394A] p-4 rounded-lg mb-3 border border-[#D4AC54]/30">
                   <div className="flex justify-between items-center mb-3">
                     <div className="text-left">
                       <div className="text-[#D4AC54] font-bold">
@@ -699,7 +711,7 @@ function ActivityLog({ setShowActivityLog, setShowOptions }) {
             
             <div className="flex justify-center gap-4">
               <button
-                onClick={() => setShowUnsavedModal(false)}
+                onClick={() => {navigateTo(0)}}
                 className="bg-[#D4AC54] text-white px-6 py-2 rounded text-sm font-bold hover:opacity-85 transition-opacity duration-500 cursor-pointer"
               >
                 Close

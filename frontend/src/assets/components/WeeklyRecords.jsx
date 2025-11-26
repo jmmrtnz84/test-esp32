@@ -358,7 +358,7 @@ function WeeklyTable({ tableID, handleCapsLockDown, handleCapsLockUp, isCapsLock
         <div className="fixed inset-0 z-50 backdrop-blur-md bg-black/20 flex items-center justify-center"
           onClick={() => setShowDeleteConfirm(false)}
         >
-          <div className="bg-[#13394A] px-10 py-12 rounded-3xl shadow-lg max-w-md text-center font-[sans-serif] border-4 border-[#D4AC54]"
+          <div className="bg-[#082137] px-10 py-12 rounded-3xl shadow-lg max-w-md text-center font-[sans-serif] border-3 border-[#D4AC54]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex justify-end">
