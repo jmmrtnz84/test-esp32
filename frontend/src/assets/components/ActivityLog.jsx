@@ -462,42 +462,44 @@ function ActivityLog({ setShowActivityLog, setShowOptions }) {
                 {!showConfirmPDF && !showPostSaveConfirm ? (
                   <>
                     {/* Header */}
-                      <table className="w-full flex-shrink-0">
-                        <thead className="border-b-2 border-t-2 border-[#D4AC54] bg-[#082137]">
-                          <tr>
-                            <th className="py-3 text-[#D4AC54] font-bold text-[0.9em] sm:text-[1em] text-left w-[22%]">TIMESTAMP</th>
-                            <th className="py-3 text-[#D4AC54] font-bold text-[0.9em] sm:text-[1em] text-left w-[61%]">ACTION</th>
-                            <th className="py-3 text-[#D4AC54] font-bold text-[0.9em] sm:text-[1em] text-center">TYPE</th>
-                          </tr>
-                        </thead>
-                      </table>
-
-                      {/* Body */}
-                      <div className="overflow-x-auto overflow-y-auto CustomScroll flex-1" style={{ maxHeight: '300px' }}>
-                        <table className="w-full text-left">
-                          <tbody>
-                            {currentRows.map((activity, index) => (
-                              <tr 
-                                key={activity.id} 
-                                className={`border-b border-gray-700 hover:bg-[#13394A] transition-colors ${
-                                  index === currentRows.length - 1 ? 'border-b-0' : ''
-                                }`}
-                              >
-                                <td className="py-4 text-[0.85em] sm:text-[0.95em] text-gray-300">
-                                  {formatTimestamp(activity.timestamp)}
-                                </td>
-                                <td className="py-4 text-[0.85em] sm:text-[0.95em]">
-                                  {activity.action}
-                                </td>
-                                <td className="py-4 text-center">
-                                  <span className={`${getTypeBadgeColor(activity.type)} px-3 py-1 rounded-full text-[0.75em] sm:text-[0.85em] font-semibold text-white`}>
-                                    {activity.type}
-                                  </span>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
+                      <div className="flex flex-col flex-1" style={{ maxHeight: '300px' }}>
+                        
+                        <table className="w-full flex-shrink-0">
+                          <thead className="border-b-2 border-t-2 border-[#D4AC54] bg-[#082137]">
+                            <tr>
+                              <th className="py-3 text-[#D4AC54] font-bold text-[0.9em] sm:text-[1em] text-left" style={{ width: '160px' }}>TIMESTAMP</th>
+                              <th className="py-3 text-[#D4AC54] font-bold text-[0.9em] sm:text-[1em] text-left">ACTION</th>
+                              <th className="py-3 text-[#D4AC54] font-bold text-[0.9em] sm:text-[1em] text-center w-[135px]">TYPE</th>
+                            </tr>
+                          </thead>
                         </table>
+
+                        <div className="overflow-y-auto CustomScroll flex-1">
+                          <table className="w-full">
+                            <tbody>
+                              {currentRows.map((activity, index) => (
+                                <tr 
+                                  key={activity.id} 
+                                  className={`border-b border-gray-700 hover:bg-[#13394A] transition-colors ${
+                                    index === currentRows.length - 1 ? 'border-b-0' : ''
+                                  }`}
+                                >
+                                  <td className="py-4 text-[0.85em] sm:text-[0.95em] text-gray-300 text-left" style={{ width: '160px' }}>
+                                    {formatTimestamp(activity.timestamp)}
+                                  </td>
+                                  <td className="py-4 text-[0.85em] sm:text-[0.95em] text-left">
+                                    {activity.action}
+                                  </td>
+                                  <td className="py-4 text-center" style={{ width: '112px' }}>
+                                    <span className={`${getTypeBadgeColor(activity.type)} px-3 py-1 rounded-full text-[0.75em] sm:text-[0.85em] font-semibold text-white`}>
+                                      {activity.type}
+                                    </span>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
                       </div>
 
                       {/* Pagination Control */}
@@ -507,7 +509,7 @@ function ActivityLog({ setShowActivityLog, setShowOptions }) {
                           <button
                             onClick={goToPreviousPage}
                             disabled={currentPage === 1}
-                            className={`px-2.5 py-1.5 rounded-[50%] text-[0.8em] font-[sans-serif] font-bold transition-all duration-300 ${
+                            className={`px-1.5 py-1 rounded-[50%] text-[0.6em] font-[sans-serif] font-bold transition-all duration-300 ${
                               currentPage === 1
                                 ? 'bg-[#13394A] opacity-75 text-gray-300 cursor-not-allowed'
                                 : 'bg-[#D4AC54] text-white hover:opacity-85 cursor-pointer'
@@ -527,7 +529,7 @@ function ActivityLog({ setShowActivityLog, setShowOptions }) {
                                 <button
                                   key={pageNum}
                                   onClick={() => goToPage(pageNum)}
-                                  className={`px-3 py-1.5 rounded-[50%] text-sm font-[sans-serif] font-bold transition-all duration-300 ${
+                                  className={`px-3 py-1 rounded-[50%] text-sm font-[sans-serif] font-bold transition-all duration-300 ${
                                     currentPage === pageNum
                                       ? 'bg-[#D4AC54] text-white scale-110'
                                       : 'bg-[#13394A] text-white border-2 border-[#D4AC54] hover:bg-[#D4AC54] hover:opacity-75 cursor-pointer'
@@ -542,7 +544,7 @@ function ActivityLog({ setShowActivityLog, setShowOptions }) {
                           <button
                             onClick={goToNextPage}
                             disabled={currentPage === totalPages}
-                            className={`px-2.5 py-1.5 rounded-[50%] text-[0.8em] font-[sans-serif] font-bold transition-all duration-300 ${
+                            className={`px-1.5 py-1 rounded-[50%] text-[0.6em] font-[sans-serif] font-bold transition-all duration-300 ${
                               currentPage === totalPages
                                 ? 'bg-[#13394A] opacity-75 text-gray-300 cursor-not-allowed'
                                 : 'bg-[#D4AC54] text-white hover:opacity-85 cursor-pointer'
