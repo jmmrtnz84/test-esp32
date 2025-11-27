@@ -175,6 +175,7 @@ void on_message(char* topic, byte* payload, unsigned int length) {
         openPanel();
         delay(2500);
         stopMotor();
+        lastExtraPriceTime = 0;
         
         Serial.println("Timer started");
         Serial.println("Start time: " + String(startMillis));
@@ -194,6 +195,8 @@ void on_message(char* topic, byte* payload, unsigned int length) {
         closePanel();
         delay(2500);
         stopMotor();
+        totalPrice = 150;
+        lastExtraPriceTime = 0; 
         
         Serial.println("Timer stopped - Final time: " + String(finalTime) + " seconds");
       } else {
@@ -299,6 +302,7 @@ void loop() {
       openPanel();
       delay(2500);
       stopMotor();
+      lastExtraPriceTime = 0;
       Serial.println("NEW SESSION STARTED - Timer initialized");
       Serial.println("Start time: " + String(startMillis));
       startButtonPressed = false;
@@ -335,6 +339,8 @@ void loop() {
       stopMotor();
       Serial.println("Session ended - Final time: " + String(finalTime) + " seconds");
       endButtonPressed = false;
+      totalPrice = 150;
+      lastExtraPriceTime = 0;
     }
   } else {
     endButtonPressed = false;
