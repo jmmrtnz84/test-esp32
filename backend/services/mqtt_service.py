@@ -1,6 +1,7 @@
 import paho.mqtt.client as mqtt
 import json
 import threading
+import time
 from services.session_service import SessionService, set_mqtt_client
 from services.button_control_service import set_mqtt_client_for_buttons
 
@@ -9,6 +10,11 @@ class MQTTService:
         self.broker_host = broker_host
         self.broker_port = broker_port
         self.client = mqtt.Client()
+        
+        # Duplicate prevention: track recent button presses
+        self.last_actions = {}  # {table_id: {'action': 'start', 'timestamp': time.time()}}
+        self.duplicate_window = 2.0  # 2 seconds window to prevent duplicates
+        
         self.setup_client()
         
     def setup_client(self):
@@ -27,10 +33,32 @@ class MQTTService:
             # Pass the MQTT client to SessionService so it can publish messages
             set_mqtt_client(client)
             
-            # Pas to ButtonControlService
+            # Pass to ButtonControlService
             set_mqtt_client_for_buttons(client)
         else:
             print(f"MQTT: Failed to connect, return code {rc}")
+    
+    def is_duplicate_action(self, table_id, action):
+        """Check if this action is a duplicate within the time window"""
+        current_time = time.time()
+        
+        # Check if we have a recent action for this table
+        if table_id in self.last_actions:
+            last_action = self.last_actions[table_id]
+            time_diff = current_time - last_action['timestamp']
+            
+            # If same action within duplicate window, it's a duplicate
+            if last_action['action'] == action and time_diff < self.duplicate_window:
+                print(f"MQTT: DUPLICATE DETECTED - {action} for table {table_id} (within {time_diff:.2f}s)")
+                return True
+        
+        # Record this action
+        self.last_actions[table_id] = {
+            'action': action,
+            'timestamp': current_time
+        }
+        
+        return False
             
     def on_message(self, client, userdata, msg):
         """Handle incoming MQTT messages from ESP32"""
@@ -53,6 +81,11 @@ class MQTTService:
                 except json.JSONDecodeError:
                     # If not JSON, treat payload as action directly
                     action = payload.strip().lower()
+                
+                # Check for duplicate action
+                if self.is_duplicate_action(table_id, action):
+                    print(f"MQTT: Ignoring duplicate {action} for table {table_id}")
+                    return
                 
                 print(f"MQTT: Processing action '{action}' for table {table_id}")
                 
