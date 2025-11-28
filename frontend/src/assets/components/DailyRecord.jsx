@@ -373,10 +373,7 @@ const exportDailySalesCSV = async () => {
 // Function to confirm export and mark as exported in database
 const confirmExport = async () => {
   try {
-    
-    const phDate = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Manila' }));
-    const today = phDate.toISOString().split('T')[0];
-
+    // DON'T calculate date on frontend - let backend use PH timezone
     const response = await fetch(`${API_BASE_URL}/api/sessions/${tableID}/confirm-export`, {
       method: 'POST',
       headers: {
@@ -385,7 +382,7 @@ const confirmExport = async () => {
       body: JSON.stringify({
         session_ids: pendingSessionIds,
         export_type: pendingExportType,
-        record_date: today,
+        // Remove record_date - backend will use current PH date
         action: 'clear'
       })
     });

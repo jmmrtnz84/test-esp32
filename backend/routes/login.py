@@ -193,7 +193,7 @@ def reset_password():
             
             # Log password reset activity
             ActivityLogService.log_activity(
-                action=f"Password reset for user '{username}'",
+                action=f"Password reset for account '{username}'",
                 activity_type='Authentication',
                 username=username,
                 details='Admin reset' if is_admin_reset else 'Self reset'

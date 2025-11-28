@@ -6,6 +6,9 @@ import pytz
 
 activity_log_bp = Blueprint('activity_log', __name__)
 
+# Define timezone at module level for consistency
+ph_tz = pytz.timezone('Asia/Manila')
+
 @activity_log_bp.route('/api/activity-logs/today', methods=['GET'])
 @login_required
 def get_today_activities():
@@ -58,9 +61,12 @@ def get_recent_activities():
 def prepare_activity_log_export():
     """Get today's activity logs for export WITHOUT marking as exported"""
     try:
-        ph_tz = pytz.timezone('Asia/Manila')
-        today = datetime.now(ph_tz).date()
+        # Get today's date in Philippine timezone
+        ph_now = datetime.now(ph_tz)
+        today = ph_now.date()
         today_str = today.strftime('%Y-%m-%d')
+        
+        print(f"DEBUG prepare_activity_log_export: Current PH time = {ph_now}, Today = {today_str}")
         
         activities = ActivityLogService.get_activities_by_date(today_str, exported_only=False)
         
@@ -71,7 +77,7 @@ def prepare_activity_log_export():
             'message': 'Export data prepared successfully',
             'activities': activities,
             'export_count': len(activities),
-            'export_date': today_str
+            'export_date': today_str  # Return the correct PH date to frontend
         })
     
     except Exception as e:
@@ -119,8 +125,8 @@ def confirm_activity_log_export():
         updated_count = ActivityLogService.mark_logs_as_exported(export_date)
         
         # Determine if this is today's export or a previous day
-        ph_tz = pytz.timezone('Asia/Manila')
-        today = datetime.now(ph_tz).date()
+        ph_now = datetime.now(ph_tz)
+        today = ph_now.date()
         today_str = today.strftime('%Y-%m-%d')
         
         export_date_obj = datetime.strptime(export_date, '%Y-%m-%d').date()
@@ -157,11 +163,16 @@ def confirm_activity_log_export():
 def check_unsaved_activity_logs():
     """Check for unsaved activity logs from previous days"""
     try:
-        ph_tz = pytz.timezone('Asia/Manila')
-        today = datetime.now(ph_tz).date()
+        # Get today's date in Philippine timezone
+        ph_now = datetime.now(ph_tz)
+        today = ph_now.date()
         today_str = today.strftime('%Y-%m-%d')
         
+        print(f"DEBUG check_unsaved_activity_logs: Current PH time = {ph_now}, Today = {today_str}")
+        
         unsaved_days = ActivityLogService.get_unsaved_logs(exclude_date=today_str)
+        
+        print(f"DEBUG check_unsaved_activity_logs: Found {len(unsaved_days)} unsaved days (excluding {today_str})")
         
         return jsonify({
             'has_unsaved': len(unsaved_days) > 0,

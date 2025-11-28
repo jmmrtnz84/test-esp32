@@ -240,7 +240,8 @@ function ActivityLog({ setShowActivityLog, setShowOptions }) {
       doc.save(`${displayDate} - Activity Log.pdf`);
 
       // Show post-save confirmation
-      setPendingExportDate(dateToday.toISOString().split('T')[0]);
+      // Use the export_date from backend response (backend determines correct PH date)
+      setPendingExportDate(exportData.export_date);
       setShowPostSaveConfirm(true);
       
       console.log(`Successfully prepared PDF export for ${exportData.export_count} activities`);
@@ -259,7 +260,7 @@ function ActivityLog({ setShowActivityLog, setShowOptions }) {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          export_date: pendingExportDate
+          export_date: pendingExportDate // This comes from backend's prepare-export response
         }),
         credentials: 'include'
       });

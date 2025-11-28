@@ -13,14 +13,14 @@ from utils.formatters import convert_session_to_dict
 exports_bp = Blueprint('exports', __name__)
 
 # Define timezone at module level for consistency
-PH_TZ = pytz.timezone('Asia/Manila')
+ph_tz = pytz.timezone('Asia/Manila')
 
 @exports_bp.route('/api/sessions/<int:table_id>/export-daily', methods=['POST'])
 def export_daily_sessions(table_id):
     """Export today's sessions and mark them as exported (for daily records)"""
     try:
         # Get today's date in Philippine timezone
-        ph_now = datetime.now(PH_TZ)
+        ph_now = datetime.now(ph_tz)
         today = ph_now.date()
         today_str = today.strftime('%Y-%m-%d')
         
@@ -65,12 +65,16 @@ def prepare_daily_export(table_id):
     """Get today's sessions for export WITHOUT marking as exported"""
     try:
         # Get today's date in Philippine timezone
-        ph_now = datetime.now(PH_TZ)
+        ph_now = datetime.now(ph_tz)
         today = ph_now.date()
         today_str = today.strftime('%Y-%m-%d')
         
+        print(f"DEBUG prepare_daily_export: Current PH time = {ph_now}, Preparing export for date = {today_str}")
+        
         # Get sessions for today that are not exported (but don't mark them yet)
         sessions = get_sessions_by_date(table_id, today_str, exported_only=False)
+        
+        print(f"DEBUG prepare_daily_export: Found {len(sessions) if sessions else 0} sessions for {today_str}")
         
         if not sessions:
             return jsonify({'error': 'No sessions found for today'}), 404
@@ -85,6 +89,7 @@ def prepare_daily_export(table_id):
             sessions_data.append(session_dict)
             total_sales += session_dict['total_amount']
             session_ids.append(session_dict['id'])
+            print(f"DEBUG prepare_daily_export: Session {session_dict['id']} created_at = {session_dict.get('created_at', 'N/A')}")
         
         # Return data for frontend processing (WITHOUT marking as exported)
         return jsonify({
@@ -92,7 +97,8 @@ def prepare_daily_export(table_id):
             'sessions': sessions_data,
             'total_sales': total_sales,
             'session_ids': session_ids,
-            'export_count': len(session_ids)
+            'export_count': len(session_ids),
+            'export_date': today_str  # So frontend knows the correct date
         })
     
     except Exception as e:
@@ -109,6 +115,8 @@ def confirm_daily_export(table_id):
         record_date = data.get('record_date')  # Date of export (for previous days)
         action = data.get('action', 'clear')  # 'clear' or 'keep'
         
+        print(f"DEBUG confirm_daily_export: Received data = {data}")
+        
         if not session_ids:
             return jsonify({'error': 'No session IDs provided'}), 400
         
@@ -118,18 +126,22 @@ def confirm_daily_export(table_id):
             updated_count = mark_sessions_as_exported(session_ids)
         
         # Get current date in Philippine timezone
-        ph_now = datetime.now(PH_TZ)
+        ph_now = datetime.now(ph_tz)
         today = ph_now.date()
         today_str = today.strftime('%Y-%m-%d')
 
+        # If record_date is provided, check if it's a previous day
+        # If not provided, use today's date (this is the normal case for daily exports)
         if record_date:
             record_date_obj = datetime.strptime(record_date, '%Y-%m-%d').date()
             is_previous_day = record_date_obj < today
         else:
-            # If no record_date provided, assume it's today's records
+            # No record_date provided means this is today's export
             is_previous_day = False
             record_date = today_str
             record_date_obj = today
+        
+        print(f"DEBUG confirm_daily_export: Using record_date = {record_date}, is_previous_day = {is_previous_day}")
         
         # Log the activity with appropriate message
         action_suffix = ' (Cleared)' if action == 'clear' else ' (Kept)'
@@ -225,11 +237,15 @@ def check_unsaved_records(table_id):
     """Check for unsaved records from previous days"""
     try:
         # Get today's date in Philippine timezone
-        ph_now = datetime.now(PH_TZ)
+        ph_now = datetime.now(ph_tz)
         today = ph_now.date()
         today_str = today.strftime('%Y-%m-%d')
         
+        print(f"DEBUG check_unsaved_records: Current PH time = {ph_now}, Today = {today_str}")
+        
         unsaved_days = get_unsaved_records(table_id, exclude_date=today_str)
+        
+        print(f"DEBUG check_unsaved_records: Found {len(unsaved_days)} unsaved days (excluding {today_str})")
         
         return jsonify({
             'has_unsaved': len(unsaved_days) > 0,

@@ -2,6 +2,7 @@ from datetime import datetime, timedelta
 import pytz
 from db_helpers import get_db_connection
 
+# Define timezone at module level for consistency
 ph_tz = pytz.timezone('Asia/Manila')
 
 def init_activity_log_db():
@@ -82,7 +83,7 @@ class ActivityLogService:
             conn.commit()
             conn.close()
             
-            print(f"DEBUG: Activity logged - {activity_type}: {action}")
+            print(f"DEBUG: Activity logged - {activity_type}: {action} at {local_now}")
             return True
             
         except Exception as e:
@@ -99,6 +100,8 @@ class ActivityLogService:
             # Get today's date in Philippine timezone
             local_now = datetime.now(ph_tz)
             today_date = local_now.strftime('%Y-%m-%d')
+            
+            print(f"DEBUG get_today_activities: Current PH time = {local_now}, Querying for date = {today_date}")
             
             cursor.execute("""
                 SELECT id, timestamp, action, type, table_id, username, details
@@ -120,6 +123,9 @@ class ActivityLogService:
                 })
             
             conn.close()
+            
+            print(f"DEBUG get_today_activities: Found {len(activities)} activities for {today_date}")
+            
             return activities
             
         except Exception as e:
@@ -132,6 +138,8 @@ class ActivityLogService:
         try:
             conn = get_db_connection()
             cursor = conn.cursor()
+            
+            print(f"DEBUG get_activities_by_date: Querying for date = {target_date}, exported_only = {exported_only}")
             
             if exported_only:
                 cursor.execute("""
@@ -161,6 +169,9 @@ class ActivityLogService:
                 })
             
             conn.close()
+            
+            print(f"DEBUG get_activities_by_date: Found {len(activities)} activities for {target_date}")
+            
             return activities
             
         except Exception as e:
@@ -208,6 +219,8 @@ class ActivityLogService:
             conn = get_db_connection()
             cursor = conn.cursor()
             
+            print(f"DEBUG mark_logs_as_exported: Marking logs for date = {export_date}")
+            
             cursor.execute("""
                 UPDATE activity_logs
                 SET is_exported = 1
@@ -231,6 +244,11 @@ class ActivityLogService:
         try:
             conn = get_db_connection()
             cursor = conn.cursor()
+            
+            # Get current time in Philippine timezone
+            local_now = datetime.now(ph_tz)
+            
+            print(f"DEBUG get_unsaved_logs: Current PH time = {local_now}, exclude_date = {exclude_date}")
             
             if exclude_date:
                 cursor.execute("""
@@ -262,6 +280,11 @@ class ActivityLogService:
                 })
             
             conn.close()
+            
+            print(f"DEBUG get_unsaved_logs: Found {len(unsaved_days)} unsaved days")
+            for day in unsaved_days:
+                print(f"  - {day['log_date']}: {day['activity_count']} activities")
+            
             return unsaved_days
             
         except Exception as e:
@@ -275,6 +298,7 @@ class ActivityLogService:
             conn = get_db_connection()
             cursor = conn.cursor()
             
+            # Get current time in Philippine timezone
             local_now = datetime.now(ph_tz)
             cutoff_date = (local_now - timedelta(days=days_to_keep)).strftime('%Y-%m-%d')
             
@@ -287,7 +311,7 @@ class ActivityLogService:
             conn.commit()
             conn.close()
             
-            print(f"DEBUG: Cleared {deleted_count} old activity logs")
+            print(f"DEBUG: Cleared {deleted_count} old activity logs (older than {cutoff_date})")
             return deleted_count
             
         except Exception as e:
