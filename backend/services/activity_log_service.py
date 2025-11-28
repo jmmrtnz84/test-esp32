@@ -1,9 +1,14 @@
 from datetime import datetime, timedelta
 import pytz
 from db_helpers import get_db_connection
+import time
 
 # Define timezone at module level for consistency
 ph_tz = pytz.timezone('Asia/Manila')
+
+# Duplicate prevention tracking
+last_logged_activities = {}  # {(table_id, action_type): timestamp}
+DUPLICATE_PREVENTION_SECONDS = 2  # Prevent same action within 2 seconds
 
 def init_activity_log_db():
     """Initialize activity log database table"""
@@ -59,8 +64,32 @@ def init_activity_log_db():
 class ActivityLogService:
     @staticmethod
     def log_activity(action, activity_type, table_id=None, user_id=None, username=None, details=None):
-        """Log an activity to the database"""
+        """Log an activity to the database with duplicate prevention"""
         try:
+            # Duplicate prevention for table-related activities
+            if table_id is not None:
+                # Create a unique key for this activity type and table
+                activity_key = (table_id, action)
+                current_time = time.time()
+                
+                # Check if this same action was recently logged for this table
+                if activity_key in last_logged_activities:
+                    time_diff = current_time - last_logged_activities[activity_key]
+                    if time_diff < DUPLICATE_PREVENTION_SECONDS:
+                        print(f"DEBUG: DUPLICATE PREVENTED - {action} for table {table_id} (within {time_diff:.2f}s)")
+                        return False
+                
+                # Record this activity
+                last_logged_activities[activity_key] = current_time
+                
+                # Clean up old entries (older than 10 seconds)
+                keys_to_remove = [
+                    key for key, timestamp in last_logged_activities.items()
+                    if current_time - timestamp > 10
+                ]
+                for key in keys_to_remove:
+                    del last_logged_activities[key]
+            
             conn = get_db_connection()
             cursor = conn.cursor()
             
