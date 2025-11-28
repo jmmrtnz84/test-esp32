@@ -96,11 +96,7 @@ class SessionService:
         print(f"DEBUG: Starting session for table {table_id}")
         
         if table_id in active_sessions:
-            # Check if session is already active
-            current_status = active_sessions[table_id].get('status')
-            if current_status == 'active':
-                print(f"DEBUG: Session already active for table {table_id}, ignoring duplicate start")
-                raise ValueError('Session already active for this table')
+            raise ValueError('Session already active for this table')
         
         # Start new session
         start_time = datetime.now()
@@ -148,22 +144,8 @@ class SessionService:
         if table_id not in active_sessions:
             raise ValueError('No active session for this table')
         
-        # Get current session data
-        session_data = active_sessions[table_id]
-        current_status = session_data.get('status')
-        
-        # Prevent duplicate end session calls
-        if current_status == 'ended':
-            print(f"DEBUG: Session for table {table_id} already ended, ignoring duplicate end call")
-            # Return the existing session data without logging again
-            return {
-                'table_id': table_id,
-                'duration_minutes': session_data.get('duration_minutes', 0),
-                'total_amount': session_data.get('total_amount', 0),
-                'session_time': session_data.get('session_time', '0:00:00')
-            }
-        
         # Calculate session details
+        session_data = active_sessions[table_id]
         end_time = datetime.now()
         start_time = session_data['start_time']
         
