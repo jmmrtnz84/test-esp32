@@ -183,7 +183,8 @@ function DailyTable({ tableID, moreOptionsDaily, setMoreOptionsDaily }) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
-      }
+      },
+      credentials: 'include'
     });
 
     if (!response.ok) {
@@ -241,6 +242,12 @@ function DailyTable({ tableID, moreOptionsDaily, setMoreOptionsDaily }) {
     doc.setFont('helvetica', 'bolditalic');
     doc.text(`${displayDate}, ${currentTime}`, 55, 107);
 
+    doc.setFont('helvetica', 'italic');
+    doc.text("Receptionist: ", 16, 114);
+
+    doc.setFont('helvetica', 'bolditalic');
+    doc.text(`${exportData.username}`, 55, 114);
+
     doc.setFont('helvetica', 'normal');
     
     const tableColumn = ["Time Played", "Price", "Mode of Payment", "Payment Timestamp"];
@@ -263,7 +270,7 @@ function DailyTable({ tableID, moreOptionsDaily, setMoreOptionsDaily }) {
     autoTable(doc, {
       head: [tableColumn],
       body: tableRows,
-      startY: 112,
+      startY: 121,
       styles: { fontSize: 11.5, lineWidth: 0.3, lineColor: 'black' },
       headStyles: { fillColor: [212, 172, 84] },
       didParseCell: function(lastRow) {
@@ -301,7 +308,8 @@ const exportDailySalesCSV = async () => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
-      }
+      },
+      credentials: 'include'
     });
 
     if (!response.ok) {
@@ -328,6 +336,9 @@ const exportDailySalesCSV = async () => {
     
     // Setup CSV Content (Data) in readable way
     const csvRows = [
+      `Receptionist: ${exportData.username}`,
+      `Report Generated on: ${displayDate}, ${currentTime}`,
+      "",
       headers.join(","),
       ...todaySessions.map(session => [
         formatTimeToHMS(session),
@@ -338,8 +349,7 @@ const exportDailySalesCSV = async () => {
     ];
 
     // This push the total in a empty cell.
-    csvRows.push(`\nTotal:,P ${(totalSalesToday || 0).toFixed(2)}`); 
-
+    csvRows.push(`\nTotal:,P ${(totalSalesToday || 0).toFixed(2)}`);
     // This prepares the data to be downloaded as a CSV file
     const csvContent = "data:text/csv;charset=utf-8," + csvRows.join("\n");
     const encodedUri = encodeURI(csvContent);
@@ -379,6 +389,7 @@ const confirmExport = async () => {
       headers: {
         'Content-Type': 'application/json'
       },
+      credentials: 'include',
       body: JSON.stringify({
         session_ids: pendingSessionIds,
         export_type: pendingExportType,
@@ -417,6 +428,7 @@ const logExportOnly = async () => {
       headers: {
         'Content-Type': 'application/json'
       },
+      credentials: 'include',
       body: JSON.stringify({
         session_ids: pendingSessionIds,
         export_type: pendingExportType,
@@ -444,7 +456,9 @@ const logExportOnly = async () => {
 
 const checkUnsavedRecords = async () => {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/sessions/${tableID}/check-unsaved`);
+    const response = await fetch(`${API_BASE_URL}/api/sessions/${tableID}/check-unsaved`, {
+      credentials: 'include'
+    });
     if (response.ok) {
       const data = await response.json();
       if (data.has_unsaved) {
@@ -473,6 +487,7 @@ const exportUnsavedRecords = async (exportType, targetDate) => {
       headers: {
         'Content-Type': 'application/json'
       },
+      credentials: 'include',
       body: JSON.stringify({ date: targetDate })
     });
 
@@ -484,9 +499,9 @@ const exportUnsavedRecords = async (exportType, targetDate) => {
     const sessions = exportData.sessions;
 
     if (exportType === 'PDF') {
-      await generatePDFForDate(sessions, targetDate, exportData.session_ids);
+      await generatePDFForDate(sessions, targetDate, exportData.session_ids, exportData.username);
     } else {
-      await generateCSVForDate(sessions, targetDate, exportData.session_ids);
+      await generateCSVForDate(sessions, targetDate, exportData.session_ids, exportData.username);
     }
     
   } catch (error) {
@@ -497,7 +512,7 @@ const exportUnsavedRecords = async (exportType, targetDate) => {
   }
 };
 
-const generatePDFForDate = async (sessions, targetDate, sessionIds) => {
+const generatePDFForDate = async (sessions, targetDate, sessionIds, username) => {
   const exportDate = new Date(targetDate);
   const displayYesterdayDate = exportDate.toLocaleDateString('en-US', {
     month: 'long',
@@ -542,6 +557,12 @@ const generatePDFForDate = async (sessions, targetDate, sessionIds) => {
   doc.setFont('helvetica', 'bolditalic');
   doc.text(`${displayTodayDate}, ${currentTime}`, 55, 107);
 
+  doc.setFont('helvetica', 'italic');
+  doc.text("Receptionist: ", 16, 114);
+
+  doc.setFont('helvetica', 'bolditalic');
+  doc.text(`${username}`, 55, 114);
+
   doc.setFont('helvetica', 'normal');
 
   const tableColumn = ["Time Played", "Price", "Mode of Payment", "Payment Timestamp"];
@@ -562,7 +583,7 @@ const generatePDFForDate = async (sessions, targetDate, sessionIds) => {
   autoTable(doc, {
     head: [tableColumn],
     body: tableRows,
-    startY: 113,
+    startY: 121,
     styles: { fontSize: 11.5, lineWidth: 0.3, lineColor: 'black' },
     headStyles: { fillColor: [212, 172, 84] },
     didParseCell: function(lastRow) {
@@ -580,7 +601,7 @@ const generatePDFForDate = async (sessions, targetDate, sessionIds) => {
   await confirmExportForDate(sessionIds, 'PDF', targetDate);
 };
 
-const generateCSVForDate = async (sessions, targetDate, sessionIds) => {
+const generateCSVForDate = async (sessions, targetDate, sessionIds, username) => {
   const exportDate = new Date(targetDate);
   const displayDate = exportDate.toLocaleDateString('en-US', {
     month: 'long',
@@ -592,6 +613,9 @@ const generateCSVForDate = async (sessions, targetDate, sessionIds) => {
   const headers = ["Time Played", "Price", "Mode of Payment", "Payment Timestamp"];
   
   const csvRows = [
+    `Receptionist: ${username}`,
+    `Report Generated on: ${displayDate}, ${currentTime}`,
+    "",
     headers.join(","),
     ...sessions.map(session => [
       formatTimeToHMS(session),

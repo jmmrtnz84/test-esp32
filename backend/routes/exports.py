@@ -1,4 +1,4 @@
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify, session
 from datetime import datetime
 import pytz
 from services.database_service import (
@@ -35,8 +35,8 @@ def export_daily_sessions(table_id):
         total_sales = 0
         session_ids = []
         
-        for session in sessions:
-            session_dict = convert_session_to_dict(session)
+        for sess in sessions:
+            session_dict = convert_session_to_dict(sess)
             sessions_data.append(session_dict)
             total_sales += session_dict['total_amount']
             session_ids.append(session_dict['id'])
@@ -46,12 +46,16 @@ def export_daily_sessions(table_id):
         
         print(f"DEBUG: Marked {updated_count} sessions as exported for table {table_id}")
         
+        # Get username from Flask session
+        username = session.get('username', 'Unknown')
+        
         # Return data for frontend processing
         return jsonify({
             'message': 'Daily sessions exported successfully',
             'sessions': sessions_data,
             'total_sales': total_sales,
-            'exported_count': updated_count
+            'exported_count': updated_count,
+            'username': username
         })
     
     except Exception as e:
@@ -84,12 +88,15 @@ def prepare_daily_export(table_id):
         total_sales = 0
         session_ids = []
         
-        for session in sessions:
-            session_dict = convert_session_to_dict(session)
+        for sess in sessions:
+            session_dict = convert_session_to_dict(sess)
             sessions_data.append(session_dict)
             total_sales += session_dict['total_amount']
             session_ids.append(session_dict['id'])
             print(f"DEBUG prepare_daily_export: Session {session_dict['id']} created_at = {session_dict.get('created_at', 'N/A')}")
+        
+        # Get username from Flask session
+        username = session.get('username', 'Unknown')
         
         # Return data for frontend processing (WITHOUT marking as exported)
         return jsonify({
@@ -98,7 +105,8 @@ def prepare_daily_export(table_id):
             'total_sales': total_sales,
             'session_ids': session_ids,
             'export_count': len(session_ids),
-            'export_date': today_str  # So frontend knows the correct date
+            'export_date': today_str,
+            'username': username
         })
     
     except Exception as e:
@@ -143,6 +151,9 @@ def confirm_daily_export(table_id):
         
         print(f"DEBUG confirm_daily_export: Using record_date = {record_date}, is_previous_day = {is_previous_day}")
         
+        # Get username from session
+        username = session.get('username', 'Unknown')
+        
         # Log the activity with appropriate message
         action_suffix = ' (Cleared)' if action == 'clear' else ' (Kept)'
         
@@ -159,6 +170,7 @@ def confirm_daily_export(table_id):
             action=activity_action,
             activity_type='Sales',
             table_id=table_id,
+            username=username,
             details=details
         )
         
@@ -194,11 +206,14 @@ def prepare_export_by_date(table_id):
         total_sales = 0
         session_ids = []
         
-        for session in sessions:
-            session_dict = convert_session_to_dict(session)
+        for sess in sessions:
+            session_dict = convert_session_to_dict(sess)
             sessions_data.append(session_dict)
             total_sales += session_dict['total_amount']
             session_ids.append(session_dict['id'])
+        
+        # Get username from Flask session
+        username = session.get('username', 'Unknown')
         
         return jsonify({
             'message': 'Export data prepared successfully',
@@ -206,7 +221,8 @@ def prepare_export_by_date(table_id):
             'total_sales': total_sales,
             'session_ids': session_ids,
             'export_count': len(session_ids),
-            'date': target_date
+            'date': target_date,
+            'username': username
         })
     
     except Exception as e:
