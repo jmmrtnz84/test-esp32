@@ -6,6 +6,7 @@ import Home from "./assets/pages/Home";
 import SalesPage from "./assets/pages/Sales";
 import PaymentPage from "./assets/pages/Payment";
 import ForgotPassword from "./assets/pages/ForgotPassword";
+import ChangeUsername from "./assets/pages/ChangeUsername";
 import ProtectedRoute from './assets/components/ProtectedRoute';
 import MobilePaymentPage from "./assets/components/MobilePaymentPage";
 import AccessDenied from "./assets/components/AccessDenied";
@@ -66,6 +67,7 @@ function App() {
         {/* Public routes */}
         <Route path="/" element={<Login handleCapsLockDown={handleCapsLockDown} handleCapsLockUp={handleCapsLockUp} isCapsLock={isCapsLock}/>} />
         <Route path="/forgot-password" element={<ForgotPassword handleCapsLockDown={handleCapsLockDown} handleCapsLockUp={handleCapsLockUp} isCapsLock={isCapsLock}/>} />
+        <Route path="/change-username" element={<ChangeUsername handleCapsLockDown={handleCapsLockDown} handleCapsLockUp={handleCapsLockUp} isCapsLock={isCapsLock}/>} />
         <Route path="/mobile-payment/:paymentId" element={<MobilePaymentPage />} />
         
         {/* Protected routes - require authentication */}

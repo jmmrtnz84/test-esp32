@@ -206,3 +206,104 @@ def reset_password():
             
     except Exception as e:
         return jsonify({'error': f'Server error: {str(e)}'}), 500
+
+@login_bp.route('/api/change-username', methods=['POST'])
+def change_username():
+    """Change username - Admin only"""
+    try:
+        # Verify admin authentication
+        if 'user_id' not in session or session.get('role') != 'admin':
+            return jsonify({'error': 'Admin authentication required'}), 401
+        
+        data = request.get_json()
+        old_username = data.get('old_username', '').strip()
+        new_username = data.get('new_username', '').strip()
+        
+        if not old_username or not new_username:
+            return jsonify({'error': 'Both old and new username are required'}), 400
+        
+        if len(new_username) < 3:
+            return jsonify({'error': 'Username must be at least 3 characters long'}), 400
+        
+        # Check if old username exists
+        conn = get_db_connection()
+        old_user = conn.execute(
+            'SELECT id, role FROM accounts WHERE username = ?',
+            (old_username,)
+        ).fetchone()
+        
+        if not old_user:
+            conn.close()
+            return jsonify({'error': 'Old username not found'}), 404
+        
+        # Prevent changing admin username
+        if old_user['role'] == 'admin':
+            conn.close()
+            return jsonify({'error': 'Cannot change admin username'}), 403
+        
+        # Check if new username already exists
+        existing_user = conn.execute(
+            'SELECT id FROM accounts WHERE username = ?',
+            (new_username,)
+        ).fetchone()
+        
+        if existing_user:
+            conn.close()
+            return jsonify({'error': 'New username already exists'}), 409
+        
+        # Update username
+        cursor = conn.execute(
+            'UPDATE accounts SET username = ? WHERE username = ?',
+            (new_username, old_username)
+        )
+        
+        if cursor.rowcount > 0:
+            conn.commit()
+            conn.close()
+            
+            # Log username change activity
+            ActivityLogService.log_activity(
+                action=f"Username changed from '{old_username}' to '{new_username}'",
+                activity_type='Authentication',
+                user_id=session.get('user_id'),
+                username=session.get('username'),
+                details='Admin action'
+            )
+            
+            return jsonify({
+                'success': True,
+                'message': 'Username changed successfully',
+                'new_username': new_username
+            }), 200
+        else:
+            conn.close()
+            return jsonify({'error': 'Failed to update username'}), 500
+            
+    except Exception as e:
+        return jsonify({'error': f'Server error: {str(e)}'}), 500
+
+@login_bp.route('/api/get-user-accounts', methods=['GET'])
+@login_required
+def get_user_accounts():
+    """Get list of user accounts (non-admin) - Admin only"""
+    try:
+        # Verify admin authentication
+        if session.get('role') != 'admin':
+            return jsonify({'error': 'Admin authentication required'}), 401
+        
+        conn = get_db_connection()
+        users = conn.execute(
+            'SELECT username FROM accounts WHERE role != ? ORDER BY username',
+            ('admin',)
+        ).fetchall()
+        conn.close()
+        
+        user_list = [user['username'] for user in users]
+        
+        return jsonify({
+            'success': True,
+            'users': user_list
+        }), 200
+        
+    except Exception as e:
+        return jsonify({'error': f'Server error: {str(e)}'}), 500

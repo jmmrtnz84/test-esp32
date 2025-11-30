@@ -106,6 +106,8 @@ function Login({handleCapsLockDown, handleCapsLockUp, isCapsLock}) {
       navigate('/home');
     } else if (choice === 'reset') {
       navigate('/forgot-password?admin=true');
+    } else if (choice === 'changeUsername') {
+      navigate('/change-username');
     }
   };
 

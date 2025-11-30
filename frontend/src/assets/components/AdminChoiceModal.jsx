@@ -26,6 +26,13 @@ const AdminChoiceModal = ({ onChoice }) => {
           >
             Reset Password
           </button>
+
+          <button
+            onClick={() => onChoice('changeUsername')}
+            className="bg-[#4B4A4A] py-3 px-6 rounded-[5px] text-[0.9em] text-white font-bold font-[sans-serif] hover:bg-[#5A5959] transition-colors duration-300 cursor-pointer"
+          >
+            Change Username
+          </button>
         </div>
       </div>
     </div>
